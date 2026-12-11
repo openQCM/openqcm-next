@@ -822,6 +822,18 @@ class Constants:
     TIME_ELAPSED_TIMEOUT = 4.0
     
     WRITE_SERIAL_WAIT = 0.1 
+
+    # 2026-12-11 serial link on macOS 27 (common/serialLink.py): a sweep that has
+    # gone this long without a byte gets one empty line, which releases data the
+    # host driver is holding; the board streams ~230 KB/s, so 0.5 s of silence
+    # inside a sweep is otherwise rare, and a kick then is harmless
+    SERIAL_STALL_KICK_S = 0.5
+    # resync: the port counts as quiet after this long without a byte ...
+    SERIAL_QUIET_S = 0.3
+    # ... and draining gives up after this long (a 18 001-point sweep is ~1.3 s)
+    SERIAL_DRAIN_CAP_S = 6.0
+    # deadline for a one-line reply such as the TEC current to 'A'
+    SERIAL_REPLY_TIMEOUT_S = 0.5
     
     
     # VER 0.1.4
