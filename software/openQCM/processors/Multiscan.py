@@ -8,6 +8,7 @@ from openQCM.common import sweepDump as SweepDump
 from openQCM.common import runtimeFiles
 from openQCM.common.pidQuery import read_pid
 from openQCM.common.tecReset import reset_sequence
+from openQCM.common.serialLink import StallGuard, drain_until_quiet, read_reply_line
 from openQCM.common.tecStatus import decode_error_register, report_error_changes
 from openQCM.common.logger import Logger as Log
 from time import time
@@ -47,6 +48,7 @@ def _shipped_half_level(half_level_S, baseline_mS):
     if half_level_S is None:
         return float("nan")
     return float(half_level_S) * 1000.0 - float(baseline_mS)
+import sys
 import serial
 from serial.tools import list_ports
 import numpy as np
@@ -1721,11 +1723,19 @@ class MultiscanProcess(multiprocessing.Process):
                             # WRITE SWEEP COMMAND MESSAGE TO SERIAL PORT
                             # -------------------------------------------------
                             cmd = str(startF[overtone_index]) + ';' + str(stopF[overtone_index]) + ';' + str(int(stepF[overtone_index])) + '\n'
+                            # nothing should be waiting here; anything that is (a late
+                            # reply, the tail of a sweep given up) would be read as the
+                            # head of this sweep -- discard it, with the board quiet
+                            if self._serial.inWaiting():
+                                self._resync_serial("bytes waiting before the sweep command", overtone_index)
                             self._serial.write(cmd.encode())
                             
                             # DEBUG_0.1.1a
                             # added a short sleep before read serial
                             sleep(Constants.WRITE_SERIAL_WAIT)
+                            # releases a sweep the host driver holds (macOS 27, see serialLink)
+                            _guard = StallGuard(self._serial,
+                                                lambda silence, ot=overtone_index: self._on_serial_kick(silence, ot))
                             
                             # Initializes buffer and strs record
                             buffer = ''
@@ -1753,6 +1763,10 @@ class MultiscanProcess(multiprocessing.Process):
                                         sleep(0.001)
                                     chunk = self._serial.read(self.byte_at_port).decode(Constants.app_encoding)
                                     buffer += chunk
+                                    if chunk:
+                                        _guard.data()
+                                    else:
+                                        _guard.idle()
                                     
                                     # check the time elapsed in serial read loop
                                     _time_elapsed = time() - timeStart
@@ -1802,11 +1816,10 @@ class MultiscanProcess(multiprocessing.Process):
                                     # DEBUG_0.1.1a
                                     # break the for ?
                                     self.TIME_OUT = 0
-                                    sleep(0.5)
-                                    # reset serial input/output buffer
-                                    self._serial.reset_input_buffer()
-                                    self._serial.reset_output_buffer()
-                                    sleep(0.5)
+                                    # wait for the board to finish whatever it is still
+                                    # sending, then flush: a flush during the stream left
+                                    # its tail to be read as the next reply
+                                    self._resync_serial("sweep timeout", overtone_index)
                                     self._flag_error_usb = 1
                                     # print(TAG, "INFO: current overtone index = ", overtone_index , end='\n')
                                     
@@ -1866,11 +1879,8 @@ class MultiscanProcess(multiprocessing.Process):
                                         # reset buffer
                                         buffer = ""
                                         
-                                        # reset serial input/output buffer
-                                        sleep(0.5)
-                                        self._serial.reset_input_buffer()
-                                        self._serial.reset_output_buffer()
-                                        sleep(0.5)
+                                        # resync with the board quiet (see serialLink)
+                                        self._resync_serial("sweep longer than expected", overtone_index)
                                         self._flag_error_usb = 1
                                         print(TAG, "Info: current overtone index = ", overtone_index , end='\n')
                                         # break
@@ -1990,8 +2000,19 @@ class MultiscanProcess(multiprocessing.Process):
 # =============================================================================
                             
                             except:
-                                 print(TAG, "Info: exception at serial port read process, overtone =", overtone_index, end='\n')
-                                 Log.i(TAG, "Info: exception at serial port read process")
+                                 # 2026-11-10 diagnostic: say WHICH exception, not only that
+                                 # one happened (a run on board 1886 stopped producing rows
+                                 # with nothing but this line on the console). The System Log
+                                 # -- and so the log file -- gets it once per distinct text.
+                                 _exc_type, _exc, _ = sys.exc_info()
+                                 _exc_text = "{}: {}".format(_exc_type.__name__, str(_exc)[:200])
+                                 print(TAG, "Info: exception at serial port read process, overtone =", overtone_index,
+                                       "--", _exc_text, end='\n')
+                                 Log.i(TAG, "Info: exception at serial port read process: " + _exc_text)
+                                 if _exc_text != getattr(self, "_last_read_exc", None):
+                                     self._last_read_exc = _exc_text
+                                     self._parser6.add_message(
+                                         "Serial read failed (overtone {}): {}".format(overtone_index, _exc_text))
                                  
                                  # DEBUG_0.1.1a
                                  # reset buffer 
@@ -2028,18 +2049,23 @@ class MultiscanProcess(multiprocessing.Process):
                                 in_message = 'A' + '\n'
                                 # sleep(0.2)
                                 self._serial.write(in_message.encode())
-                                sleep(0.1)
-                                byte_at_port = self._serial.inWaiting()
-                                out_message = ''
-                                out_message = self._serial.read(byte_at_port).decode(Constants.app_encoding)
-                                out_message = out_message.rstrip('\n')
+                                # one line within a deadline: the reply can be late when
+                                # the board is busy with the MTD415T (TEC on, out of
+                                # window), and a fixed 0.1 s wait left it for the sweep
+                                out_message = read_reply_line(self._serial)
                                 
                                 # VER 0.1.6 store the value of current only at fundamantal 
                                 if (overtone_index == 0):
                                     self._current_tec = float(out_message)
                                 
                             except:
-                                print ("Unable to read TEC current ")
+                                # 2026-11-10 diagnostic, as above: the exception and the reply
+                                _exc_type, _exc, _ = sys.exc_info()
+                                _exc_text = "{}: {}".format(_exc_type.__name__, str(_exc)[:200])
+                                print ("Unable to read TEC current -- " + _exc_text)
+                                if _exc_text != getattr(self, "_last_tec_exc", None):
+                                    self._last_tec_exc = _exc_text
+                                    self._parser6.add_message("TEC current not read: " + _exc_text)
                                 # VER 0.1.6 TODO set te current value of current to nan 
                             
                             # Read PID asked from the window while this process owns the
@@ -2309,9 +2335,34 @@ class MultiscanProcess(multiprocessing.Process):
             _path = Constants.manual_frequencies_path
             # reset temperature control boolean variable
             np.savetxt( _path,  np.row_stack( [param[0], param[1], param[2], param[3],param[4], 0.0, param[6]] ), fmt='%d' )
-            
-    
-    # STOP 
+
+
+    # SERIAL LINK (2026-12-11, see common/serialLink.py)
+    def _on_serial_kick(self, silence, overtone_index):
+        """A sweep went silent and got an empty line: count it and say so.
+
+        The System Log gets the first three and then one every fifty, so that a
+        board that is really gone does not flood it; the console and the log
+        file get every one.
+        """
+        self._serial_kicks = getattr(self, "_serial_kicks", 0) + 1
+        text = ("Serial stall: no data for {:.1f} s in the overtone {} sweep, empty line sent "
+                "to release it (host USB serial driver, macOS 27) -- #{}").format(
+                    silence, overtone_index, self._serial_kicks)
+        print(TAG, text)
+        Log.i(TAG, text)
+        if self._serial_kicks <= 3 or self._serial_kicks % 50 == 0:
+            self._parser6.add_message(text)
+
+    def _resync_serial(self, why, overtone_index):
+        """Discard what the board is still sending, then flush, with the port quiet."""
+        dropped = drain_until_quiet(self._serial)
+        self._serial.reset_output_buffer()
+        text = "Serial resync ({}, overtone {}): {} bytes discarded".format(why, overtone_index, dropped)
+        print(TAG, text)
+        Log.i(TAG, text)
+
+    # STOP
     def stop(self):
         
         # close serial port

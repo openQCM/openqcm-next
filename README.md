@@ -371,6 +371,23 @@ sudo usermod -a -G uucp $USER
 
 Log out and back in for the change to take effect.
 
+### macOS 27 — USB serial stalls
+
+On macOS 27 (seen on 27.2, build 26B123), Apple's USB serial driver (`AppleUSBACMData`)
+hands the incoming data to the application at most 1020 bytes at a time. Occasionally,
+about once every 600 sweeps with this branch's 18 001-point sweeps, it stops handing it
+over. The data is not lost: the driver keeps the sweep until the computer writes
+something to the board. Disconnecting the board is not needed, and DTR or a buffer flush
+does not release it either. Before the fix the run fell out of step after the first such
+stall, with `IndexError` / "TEC current not read" on every sweep. The same board on
+macOS 13 and 14 never showed it, and the TEC plays no part in it.
+
+The acquisition now handles it (`software/openQCM/common/serialLink.py`). After 0.5 s
+without data inside a sweep it sends an empty line, which the firmware ignores. The rest
+of the sweep then arrives within milliseconds and the run goes on. Each release appears
+in the System Log as `Serial stall: ... empty line sent`. A few per hour on macOS 27 are
+expected; on other systems there should be none.
+
 ---
 
 ## Usage

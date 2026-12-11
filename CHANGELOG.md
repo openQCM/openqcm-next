@@ -5,6 +5,50 @@ Conventional Commits. Versions are marked by Git tags.
 
 ## [Unreleased] — `impedance-analysis`
 
+### Fixed — macOS 27: a sweep held by the USB serial driver no longer derails the run (2026-12-11)
+
+On the M5 Pro Mac mini (macOS 27.2, 26B123) multiscan runs fell out of step after minutes to tens of minutes, with or
+without the TEC. Symptoms: `timeout at overtone index`, then `IndexError` / "TEC current not read" on every sweep
+until STOP. Same board, firmware and software were clean on macOS 13 (Intel) and 14 (M2).
+
+The cause was traced with a passive pyserial tracer (every read and write timestamped), on firmware `0.1.5`, TEC off:
+- **The macOS driver holds the data.** `AppleUSBACMData` hands data to the tty at most 1020 bytes at a time and keeps
+  the rest of a sweep (~300 KB here) in the driver. About once every 600 sweeps of the real acquisition it stops handing
+  it over while the whole sweep has already crossed the bus.
+- **Nothing is lost.** After the release, 282 KB arrived within 20 ms, all 18 001 lines contiguous.
+- **What releases it:** neither a DTR toggle nor `tcflush` does. One written byte does, within 6 ms. Before this fix the
+  release came only from the next sweep command, after the 4 s timeout. By then the acquisition had flushed mid-stream,
+  so from that point it read each reply in place of the next.
+- **Not established:** what makes it happen. Copies of the read loop never stalled in ~4400 sweeps, while the real
+  process did (168–1099 sweeps).
+
+The fix is in the new `common/serialLink.py`, used by `Multiscan.py` and `Serial.py`:
+- **`StallGuard`:** after `SERIAL_STALL_KICK_S` = 0.5 s without a byte inside a sweep, write one empty line. The
+  firmware ignores it (no field parsed, no answer) on every version from 0.1.5 on. The release is logged; the System
+  Log gets the first three and then one every fifty.
+- **`drain_until_quiet`:** replaces the sleep/flush/sleep resyncs after a timeout or an over-long sweep. It flushes only
+  once the board has gone quiet, kicking once so that held data cannot pass for silence. It also runs before a sweep
+  command when bytes are unexpectedly waiting.
+- **`read_reply_line`:** the TEC current (`A`) is read as one line within 0.5 s, instead of whatever had arrived after
+  a fixed 0.1 s. A late reply used to become the head of the next sweep.
+- The exception handlers in `Multiscan.py` now say which exception and what was read (the 2026-11-10 diagnostic, kept).
+
+Verified:
+- 76 tests OK, 1 skipped (6 new in `tests/test_serial_link.py`); uses a fake port that holds data until written to.
+- Replay before/after: multiscan 604 messages equal apart from the diagnostic's own "TEC current not read" line; single
+  121 messages identical.
+- On the board (Mac mini, `/dev/tty.usbmodem193300101`, firmware 0.1.5), with the fix, neither run had a timeout, a
+  read error or a resync, and no stall occurred, so the guard was never triggered:
+  - the real acquisition without the GUI: 1073 sweeps;
+  - the app: about 1600 multiscan sweeps (~45 min), with the TEC switched on mid-run.
+  
+  The release action itself, an empty line written during a stall, had been measured before the fix with a tracer
+  probe: the held 284 KB and the end mark arrived 6 ms after it. With the old code ~4–5 stalls would have been
+  expected over ~2700 sweeps (P(0) ≈ 1 %). The new `A` read or resync may therefore also lower how often the stall
+  occurs; that is not established.
+
+README: new section "macOS 27 — USB serial stalls".
+
 ### Carried from `main` — the plots are redrawn only when new data or the view changed (B1, 2026-11-10)
 
 `d1d6861` cherry-picked as `e99bb98` (one conflict, in `MainWindow.__init__`: the B1 state lines next to this branch's
