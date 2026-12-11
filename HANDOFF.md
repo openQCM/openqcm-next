@@ -884,6 +884,22 @@ things fix it, and all three are needed.
 Without it the GUI never takes the port back and the two device queries stay greyed out until the
 user disconnects and reconnects.
 
+### ⚠️ macOS 27: the USB serial driver can hold a sweep (2026-12-11)
+
+On macOS 27.2 `AppleUSBACMData` hands data to the application at most 1020 bytes at a time and keeps the rest of a
+sweep (~300 KB) in the driver. About once every 600 sweeps it stops handing it over. The data has already arrived and
+is not lost; it stays held until the host **writes** to the board. DTR and `tcflush` do not release it.
+
+The acquisition loops (`Multiscan.py`, `Serial.py`) therefore go through `common/serialLink.py`:
+- `StallGuard` writes one empty line after `SERIAL_STALL_KICK_S` = 0.5 s of silence inside a sweep;
+- `drain_until_quiet` handles every resync;
+- `read_reply_line` reads the TEC current.
+
+Do not go back to fixed sleeps followed by "read whatever is there", and do not flush while the board may still be
+sending: that is what turned one held sweep into a run that never resynced. The investigation (tracer, release ladder,
+rates, the Apple forum thread 856430) is in PR #8 and in the `impedance-analysis` CHANGELOG. Still open: an Apple
+Feedback report, and a check on macOS 27.2.1.
+
 ### A firmware update kills the handle, and the window has to know
 
 Reprogramming the Teensy **re-enumerates the USB device**. macOS tears the device node down and

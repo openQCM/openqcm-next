@@ -133,6 +133,13 @@ recent systems).
 **Linux:** add your user to the serial groups and log in again:
 `sudo usermod -a -G dialout,uucp $USER`.
 
+**macOS 27.** Apple's USB serial driver (`AppleUSBACMData`, seen on 27.2) occasionally holds a sweep
+that has already arrived, roughly once every 600 sweeps. The data is not lost: the driver releases it
+as soon as the computer writes to the board. The acquisition handles this
+(`software/openQCM/common/serialLink.py`): after 0.5 s without data inside a sweep it sends an empty
+line, which the firmware ignores, and the sweep completes. Each release is logged as
+`Serial stall: ... empty line sent`. A few per hour on macOS 27 are expected; macOS 13 and 14 show none.
+
 **Firmware.** The software checks the board's firmware against `Constants.FW_VERSION` (`0.1.5d`) at
 connection and offers the update. The images and the Teensy loaders for macOS and Windows are in
 [`software/openQCM/firmware_update/`](software/openQCM/firmware_update/); the sources are in

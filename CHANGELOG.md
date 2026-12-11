@@ -5,6 +5,37 @@ Conventional Commits. Versions are marked by Git tags.
 
 ## [Unreleased] — `main`
 
+### Fixed — macOS 27: a sweep held by the USB serial driver no longer derails the run (2026-12-11)
+
+Cherry-picked from `impedance-analysis`: `1b9305b`, merged there as PR #8 (`46af60c`). Code only, with this entry and
+README text in `main`'s own words; one conflict, in the import block of `Multiscan.py`, where `main` lacks the
+branch's helper functions. Only `import sys` was taken from it, for the diagnostic.
+
+On macOS 27.2 (Mac mini M5 Pro) multiscan runs fell out of step after minutes to tens of minutes, with or without the
+TEC: a `timeout at overtone index`, then `IndexError` / "TEC current not read" on every sweep. The same boards were
+clean on macOS 13 and 14.
+
+Traced on the board (firmware 0.1.5) with a passive pyserial tracer:
+- `AppleUSBACMData` hands data to the tty at most 1020 bytes at a time. About once every 600 sweeps it stops handing over
+  a sweep that has already crossed the bus.
+- The data is held, not lost.
+- DTR and `tcflush` do not release it; one written byte does, within 6 ms. The old loop waited 4 s, flushed while the
+  board was streaming and read every reply in place of the next from then on.
+
+New `common/serialLink.py`, used by `Multiscan.py` and `Serial.py`:
+- `StallGuard`: 0.5 s without a byte inside a sweep → one empty line, ignored by the firmware; logged.
+- `drain_until_quiet`: resyncs flush only once the board is quiet.
+- `read_reply_line`: the TEC current is one line within 0.5 s.
+- `Multiscan.py` exception handlers say which exception occurred and what was read.
+
+Verified on `main`:
+- `tests/test_serial_link.py`: 6 OK.
+- Replay before/after: single 121 messages identical; multiscan 544 identical plus the diagnostic's own "TEC current
+  not read" line (the fake firmware does not answer `A`).
+
+On the board, on the branch with the same code: 3746 sweeps in the app, TEC on. One stall occurred and was released;
+the data was back 1 ms after the empty line, with no timeout or desync.
+
 ### Docs — the README rewritten as the presentation of the repository (2026-11-11)
 
 `10b1cb1`. The README now presents the repository as the open-source Python software of the openQCM NEXT: the QCM
