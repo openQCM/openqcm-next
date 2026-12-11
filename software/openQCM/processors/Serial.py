@@ -6,6 +6,7 @@ from openQCM.common import sweepDump as SweepDump
 from openQCM.common import runtimeFiles
 from openQCM.common.pidQuery import read_pid
 from openQCM.common.tecReset import reset_sequence
+from openQCM.common.serialLink import StallGuard, drain_until_quiet, read_reply_line
 from openQCM.common.tecStatus import decode_error_register, report_error_changes
 from openQCM.common.logger import Logger as Log
 from openQCM.common.switcher import Overtone_Switcher_5MHz, Overtone_Switcher_10MHz
@@ -420,11 +421,17 @@ class SerialProcess(multiprocessing.Process):
                             pass
                             
                         cmd = str(self._startFreq) + ';' + str(self._stopFreq) + ';' + str(int(fStep)) + '\n'
+                        # nothing should be waiting here; anything that is would be
+                        # read as the head of this sweep -- discard it, board quiet
+                        if self._serial.inWaiting():
+                            self._resync_serial("bytes waiting before the sweep command")
                         self._serial.write(cmd.encode())
                         
                         # DEBUG_0.1.1a
                         # added a short sleep before read serial
                         sleep(Constants.WRITE_SERIAL_WAIT)
+                        # releases a sweep the host driver holds (macOS 27, see serialLink)
+                        _guard = StallGuard(self._serial, self._on_serial_kick)
                         
                         # Initializes buffer and strs record
                         buffer = ''
@@ -453,6 +460,10 @@ class SerialProcess(multiprocessing.Process):
                                      sleep(0.001)
                                  chunk = self._serial.read(self.byte_at_port).decode(Constants.app_encoding)
                                  buffer += chunk
+                                 if chunk:
+                                     _guard.data()
+                                 else:
+                                     _guard.idle()
 
                                  # DEBUG_0.1.1a
                                  # check the time elapsed in serial read loop
@@ -475,11 +486,8 @@ class SerialProcess(multiprocessing.Process):
                                      # DEBUG_0.1.1a
                                      print(TAG, "Info: timeout on serial read", end='\n')
                                      self._flag_error_usb = 1
-                                     sleep(0.5)
-                                     # reset serial input/output buffer
-                                     self._serial.reset_input_buffer()
-                                     self._serial.reset_output_buffer()
-                                     sleep(0.5)
+                                     # flush only once the board is quiet (see serialLink)
+                                     self._resync_serial("sweep timeout")
                                      # exit the for while if too much time elapsed
                                      break  
                             
@@ -501,11 +509,8 @@ class SerialProcess(multiprocessing.Process):
                                     data_raw = ""
                                     # reset buffer
                                     buffer = ""
-                                    # reset serial input/output buffer
-                                    sleep(0.5)
-                                    self._serial.reset_input_buffer()
-                                    self._serial.reset_output_buffer()
-                                    sleep(0.5)
+                                    # resync with the board quiet (see serialLink)
+                                    self._resync_serial("sweep longer than expected")
                                     self._flag_error_usb = 1
                                 
                                 # DEBUG_0.1.1a
@@ -582,12 +587,8 @@ class SerialProcess(multiprocessing.Process):
                             # VER 0.1.5 send read TEC current command 
                             in_message = 'A' + '\n'
                             self._serial.write(in_message.encode())
-                            sleep(0.1)
-                            byte_at_port = self._serial.inWaiting()
-                            out_message = ''
-                            # read 
-                            out_message = self._serial.read(byte_at_port).decode(Constants.app_encoding)
-                            out_message = out_message.rstrip('\n')
+                            # one line within a deadline (see serialLink)
+                            out_message = read_reply_line(self._serial)
                             
                             
                             # VER 0.1.6 store the value of TEC urrent 
@@ -758,6 +759,25 @@ class SerialProcess(multiprocessing.Process):
             _path = Constants.manual_frequencies_path
             np.savetxt( _path,  np.row_stack( [param[0], param[1], param[2], param[3],param[4], 0.0, param[6]] ), fmt='%d' )
     
+    # SERIAL LINK (2026-12-11, see common/serialLink.py)
+    def _on_serial_kick(self, silence):
+        """A sweep went silent and got an empty line: count it and say so (System Log rate-limited)."""
+        self._serial_kicks = getattr(self, "_serial_kicks", 0) + 1
+        text = ("Serial stall: no data for {:.1f} s in the sweep, empty line sent to release it "
+                "(host USB serial driver, macOS 27) -- #{}").format(silence, self._serial_kicks)
+        print(TAG, text)
+        Log.i(TAG, text)
+        if self._serial_kicks <= 3 or self._serial_kicks % 50 == 0:
+            self._parser6.add_message(text)
+
+    def _resync_serial(self, why):
+        """Discard what the board is still sending, then flush, with the port quiet."""
+        dropped = drain_until_quiet(self._serial)
+        self._serial.reset_output_buffer()
+        text = "Serial resync ({}): {} bytes discarded".format(why, dropped)
+        print(TAG, text)
+        Log.i(TAG, text)
+
     ###########################################################################
     # Stops acquiring data
     ###########################################################################
