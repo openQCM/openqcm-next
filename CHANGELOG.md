@@ -37,15 +37,14 @@ Verified:
 - 76 tests OK, 1 skipped (6 new in `tests/test_serial_link.py`); uses a fake port that holds data until written to.
 - Replay before/after: multiscan 604 messages equal apart from the diagnostic's own "TEC current not read" line; single
   121 messages identical.
-- On the board (Mac mini, `/dev/tty.usbmodem193300101`, firmware 0.1.5), with the fix, neither run had a timeout, a
-  read error or a resync, and no stall occurred, so the guard was never triggered:
-  - the real acquisition without the GUI: 1073 sweeps;
-  - the app: about 1600 multiscan sweeps (~45 min), with the TEC switched on mid-run.
+- On the board (Mac mini, `/dev/tty.usbmodem193300101`, firmware 0.1.5), with the fix:
+  - the real acquisition without the GUI: 1073 sweeps, no stall;
+  - the app, TEC switched on mid-run: one stall after ~2700 multiscan sweeps (16:46:14, overtone 2). The guard wrote
+    the empty line after 0.5 s of silence, the data resumed 1 ms later and the sweep completed (291 KB, end mark).
+    There was no timeout, read error, resync or desync; the sweep simply took ~0.5 s longer.
   
-  The release action itself, an empty line written during a stall, had been measured before the fix with a tracer
-  probe: the held 284 KB and the end mark arrived 6 ms after it. With the old code ~4–5 stalls would have been
-  expected over ~2700 sweeps (P(0) ≈ 1 %). The new `A` read or resync may therefore also lower how often the stall
-  occurs; that is not established.
+  The fix handles the stall, it does not prevent it. Before the fix the rate was ~1 in 600 sweeps; whether the new `A`
+  read or resync lowers it is not established.
 
 README: new section "macOS 27 — USB serial stalls".
 
