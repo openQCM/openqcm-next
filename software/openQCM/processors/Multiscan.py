@@ -1057,6 +1057,11 @@ class MultiscanProcess(multiprocessing.Process):
 
                         self._parser6.add6([self._err1, self._err2, k, self._flag_error_usb, overtone_index, self._data_status,
                                                             self._error_register_bit])  # the GUI locks the TEC buttons on it
+                        # the board is gone (unplugged, re-enumerated): no write or read will ever
+                        # succeed again, so end the run instead of looping on errors for ever; the
+                        # GUI sees the process end and goes to Disconnected (2026-12-17)
+                        if self._link_lost():
+                            break
     
                         # DEBUG_0.1.1a
 # =============================================================================
@@ -1082,8 +1087,34 @@ class MultiscanProcess(multiprocessing.Process):
                 # END ACQUISITION LOOP
                 # -------------------------------------------------------------
                 
-                self._serial.close()
+                try:
+                    self._serial.close()
+                except Exception:
+                    pass            # a device node that is gone cannot be closed cleanly
     
+    def _link_lost(self):
+        """True, once said, when this sweep failed AND the port is gone.
+
+        ⚠️ _flag_error_usb alone is not "unplugged": a sweep timeout, a corrupt
+        line or a failed TEC command raise it too, and those pass. The observable
+        that tells the two apart is the device node: a board that was unplugged
+        or re-enumerated is no longer listed by get_ports().
+        """
+        if not self._flag_error_usb:
+            return False
+        try:
+            if self._is_port_available(self._serial.port):
+                return False
+        except Exception:
+            return False
+        text = ("Serial link lost: {} is gone (board unplugged or re-enumerated); "
+                "acquisition ended".format(self._serial.port))
+        print(TAG, text)
+        Log.w(TAG, text)
+        self._parser6.add_message(text)
+        self._exit.set()
+        return True
+
     def _Temperature_PID_control(self): 
         param = loadtxt(Constants.manual_frequencies_path)
         temperature_set = param[0]

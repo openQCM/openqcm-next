@@ -194,6 +194,10 @@ class MainWindow(QtGui.QMainWindow):
         # via the Stop button during peak detection) raised AttributeError.
         self._overtones_number_all = 0
 
+        # True while a single or multiscan run is expected to be alive: the plot
+        # tick checks the acquisition process against it (2026-12-17)
+        self._acquisition_watch = False
+
         self._timer_plot = None
         self._readFREQ = None
         self._ser_control = 0
@@ -711,6 +715,9 @@ class MainWindow(QtGui.QMainWindow):
             # SET TIMER UPDATE
             # -----------------------------------------------------------------
             self._timer_plot.start(Constants.plot_update_ms)
+            # peak detection ends its own process by design: not watched
+            self._acquisition_watch = self._get_source() in (SourceType.serial,
+                                                             SourceType.multiscan)
 
             # CONNECT UPDATE PLOT
             # -----------------------------------------------------------------
@@ -752,6 +759,7 @@ class MainWindow(QtGui.QMainWindow):
     def stop(self):
 
         # This function is connected to the clicked signal of the Stop button.
+        self._acquisition_watch = False
         # Phase 3d: clear the datalog filename display (sidebar + window title)
         self._show_log_filename("")
         # R2: reset the bottom-bar compact readings
@@ -1618,7 +1626,7 @@ class MainWindow(QtGui.QMainWindow):
         """
         return getattr(self, "_last_drain", DRAIN_QUIET) == DRAIN_LINK_LOST
 
-    def _report_link_lost(self, what, auto_mode):
+    def _report_link_lost(self, what, auto_mode, popup_text=None):
         """Say the link is gone, and make the GUI state match.
 
         ⚠️ Not "the board is still sending measurement data". That
@@ -1633,11 +1641,47 @@ class MainWindow(QtGui.QMainWindow):
         Log.w(TAG, "{}: serial link lost".format(what))
         self._disconnect_serial("connection to the board lost")
         if not auto_mode:
-            PopUp.warning(self, Constants.app_title,
+            # the default speaks of a firmware update because the query paths
+            # that call this meet a lost link right after one; a caller that
+            # knows the real cause passes its own text
+            PopUp.warning(self, Constants.app_title, popup_text or (
                           "The connection to the board was lost.\n\n"
                           "This is expected right after a firmware update: "
-                          "the board\nreappears as a new device. Press "
-                          "Connect to reconnect.")
+                          "the board reappears as a new device. Press "
+                          "Connect to reconnect."))
+
+    def _on_acquisition_ended(self):
+        """Close a single/multiscan run whose process is no longer alive.
+
+        Same teardown as the Stop button. Then the reason decides the state:
+        the port gone from the system → Disconnected, with the reconnect popup;
+        the port still there → the process died, say so and stay connected.
+        """
+        self._acquisition_watch = False
+        port = self._connected_port
+        try:
+            port_gone = port is not None and port not in self.worker.get_source_ports(SourceType.serial)
+        except Exception:
+            port_gone = False
+        print(TAG, "Acquisition process ended by itself (port {}: {})".format(
+            port, "gone" if port_gone else "still present"))
+        Log.w(TAG, "Acquisition process ended by itself (port {}: {})".format(
+            port, "gone" if port_gone else "still present"))
+        self.stop()
+        if port_gone:
+            self._report_link_lost(
+                "Acquisition", auto_mode=False,
+                popup_text="The connection to the board was lost during the "
+                           "acquisition: the USB cable was unplugged or the board "
+                           "was reset.\n\nThe datalog is saved up to the last "
+                           "complete cycle. Reconnect the board and press Connect.")
+        else:
+            self._set_status("warn", "Acquisition ended")
+            self._set_message("the acquisition process ended unexpectedly")
+            PopUp.warning(self, Constants.app_title,
+                          "The acquisition ended unexpectedly.\n\n"
+                          "The datalog is closed up to the last cycle. "
+                          "See the System Log for the cause.")
 
     def _can_query_device(self):
         """True when the GUI itself can talk to the board right now.
@@ -2709,6 +2753,9 @@ class MainWindow(QtGui.QMainWindow):
         except Exception as e:
             print(TAG, "Warning: could not re-acquire serial port: {}".format(str(e)))
             Log.w(TAG, "Could not re-acquire serial port: {}".format(str(e)))
+            # the handle is closed and cannot be reopened: the window must not
+            # keep claiming Connected over it (2026-12-17)
+            self._disconnect_serial("could not re-open the serial port")
         finally:
             # ⚠️ Here, not in stop(): stop() calls _enable_ui BEFORE
             # worker.stop() and a second before the port comes back, so the
@@ -3350,6 +3397,16 @@ class MainWindow(QtGui.QMainWindow):
         # The phase sweep has to be drained whether anything draws it or not:
         # MultiscanProcess fills its queue on every sweep.
         self.worker.consume_queue_P_multi()
+
+
+        # The run's process ended on its own -- the board was unplugged, or the
+        # process died. Checked after the drains, so its last rows and its last
+        # System Log line are in. Without this the window stayed in "running"
+        # for ever, and the next press of the Start/Stop button STARTED a new
+        # run instead of stopping this one (2026-12-17).
+        if self._acquisition_watch and not self.worker.is_running():
+            self._on_acquisition_ended()
+            return
 
 
         # VER 0.1.4 get time elapsed 
