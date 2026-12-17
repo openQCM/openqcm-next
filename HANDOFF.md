@@ -988,6 +988,16 @@ ppm (×1). The file name cannot decide it, because this branch's own `*_multi.cs
 published in ppm (the August 2026 logs still are). `*_amplitude` files stay legacy. Commit `c601078`, on `main` as
 `3616491`.
 
+### ⚠️ `PeakFrequencies.txt`: a discarded overtone is NaN in its own slot (2026-12-17)
+
+Slot *i* of the peak file is harmonic 2i+1, everywhere: the sweep constants (`getMultiscanParameters_*`), the plot
+colours and names, the datalog columns. Peak Detection used to `np.delete` a discarded overtone, which slid the later
+ones down a slot. It now writes NaN in place. The file therefore always has 5 rows for a 5 MHz sensor (3 for 10 MHz)
+and **may contain `nan`**: anything new that reads it must skip non-finite slots, never compact them.
+`Multiscan._init_overtone_slots` decides what is swept and which slot closes a cycle; `MainWindow._discarded_overtone_slots`
+is the GUI's view of the same. A fundamental with no maximum is a failed calibration, reported, never an exception.
+Branch `1bd1a46`, `main` `5101043`.
+
 ## 5. Planned technical tasks (on `main`)
 
 Done (raw-data robustness — see CHANGELOG):
