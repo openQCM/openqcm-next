@@ -5,6 +5,30 @@ Conventional Commits. Versions are marked by Git tags.
 
 ## [Unreleased] — `impedance-analysis`
 
+### Fixed — a board unplugged during a run ends the run and the connection (2026-12-17)
+
+Before, every write failed, the acquisition process raised `_flag_error_usb` and looped for ever. The GUI unpacked that
+flag into `_` and never checked whether the process was alive, so the plots froze and the window stayed "running".
+The next press of Start/Stop then **started** a new run. A failed re-open of the port after STOP also left the window
+claiming Connected over a closed handle.
+
+- **`Multiscan` / `Serial` `_link_lost()`.** The loop ends, with one System Log line, when a sweep failed **and** the
+  device node is gone from `get_ports()`. `_flag_error_usb` alone does not mean unplugged: a sweep timeout, a corrupt
+  line or a failed TEC command raise it too, and those keep passing. The final `close()` tolerates a vanished node.
+- **`MainWindow`.** On every plot tick, after the queues are drained, a single or multiscan run whose process is no
+  longer alive is stopped. If the port is gone, the window goes to Disconnected with a popup that names the real cause
+  (`_report_link_lost` takes the popup text now; its default still speaks of a firmware update). If the port is still
+  there, a popup says the acquisition ended unexpectedly. Peak detection is not watched, because it ends its own
+  process by design.
+- **`_reacquire_serial_lock`.** A port that cannot be re-opened puts the window in Disconnected.
+
+Bench, NEXT `0.1.5d`:
+- Headless multiscan: cable pulled at 198.2 s, process ended at 198.3 s (0.17 s later). Datalog 14 rows, all 14
+  columns, last row complete.
+- In the app (Marco): popup and Disconnected; reconnect, then a new run logged normally.
+
+5 new tests in `tests/test_link_lost.py`. 97 OK, 1 skipped. Commit `d74ac6d`, cherry-picked to `main` as `8eeb63d`.
+
 ### Fixed — Peak Detection: fails cleanly without a maximum, and keeps a discarded overtone in its slot (2026-12-17)
 
 Two defects in Peak Detection, fixed together because the first fix feeds the second.

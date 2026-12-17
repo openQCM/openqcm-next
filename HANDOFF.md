@@ -339,6 +339,15 @@ things fix it, and all three are needed.
 Without it the GUI never takes the port back and the two device queries stay greyed out until the
 user disconnects and reconnects.
 
+### A board unplugged during a run: the process ends, the window follows (2026-12-17)
+
+`_flag_error_usb` does **not** mean unplugged: timeouts, corrupt lines and TEC command failures raise it too. The
+observable is the device node. `_link_lost()` (`Multiscan`, `Serial`) ends the loop only when a sweep failed and
+`get_ports()` no longer lists the port. The GUI side is `_acquisition_watch`, set by `start()` for single and
+multiscan, cleared by `stop()`. On a tick where it is set and `worker.is_running()` is False, `_on_acquisition_ended()`
+runs STOP, then goes to Disconnected (port gone) or warns (port present). Measured: 0.17 s from the node vanishing to
+the process ending. Branch `d74ac6d`, `main` `8eeb63d`.
+
 ### A firmware update kills the handle, and the window has to know
 
 Reprogramming the Teensy **re-enumerates the USB device**. macOS tears the device node down and
