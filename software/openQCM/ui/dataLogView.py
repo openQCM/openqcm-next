@@ -49,6 +49,16 @@ META_COLUMNS = 4
 # differ by a few Hz.
 REFERENCE_SAMPLES = 5
 
+# Below this, a datalog's dissipation is in the legacy unit (the bandwidth in
+# MHz, or an absolute D): main's multiscan files, this branch's *_amplitude
+# files, the single-mode files and this branch's multiscan files written before
+# D was published in ppm. At or above it, the column already holds ppm.
+# ⚠️ The two populations are four decades apart, so the threshold is not tight:
+# a legacy value is ~1e-5..1e-2, a ppm value is >= ~1 (a quartz in air at the
+# 9th overtone is ~5 ppm). Multiplying ppm by 1e6 again drew 26 ppm as
+# 26 093 556 ppm (2026-12-17, branch file 2026-12-16_10-03-56_multi.csv).
+LEGACY_DISSIPATION_MAX = 0.1
+
 # Height of the controls / temperature row. Small on purpose: the two shift
 # panels are what the window is for.
 TOP_ROW_HEIGHT = 190
@@ -91,7 +101,8 @@ class RelativeTimeAxis(pg.AxisItem):
 class LogContents(object):
     """What was read out of a log file."""
 
-    def __init__(self, path, time_s, temperature, series, skipped, columns):
+    def __init__(self, path, time_s, temperature, series, skipped, columns,
+                 dissipation_scale=1e6):
         self.path = path
         self.time_s = time_s
         self.temperature = temperature
@@ -99,6 +110,9 @@ class LogContents(object):
         self.series = series
         self.skipped = skipped
         self.columns = columns
+        # what turns the file's dissipation column into the ppm the panel draws:
+        # 1e6 for the legacy unit, 1 for a file that already holds ppm
+        self.dissipation_scale = dissipation_scale
 
     @property
     def multi(self):
@@ -180,7 +194,24 @@ def read_log(path):
                 order = max(1, order - 1)
         series.append((order, freq, diss))
 
-    return LogContents(path, time_s, temperature, series, skipped, len(header))
+    return LogContents(path, time_s, temperature, series, skipped, len(header),
+                       dissipation_scale=dissipation_scale(series))
+
+
+def dissipation_scale(series):
+    """1e6 if the file's dissipation is in the legacy unit, 1 if it is ppm.
+
+    The file does not say which, and the name does not tell either: this
+    branch's own *_multi.csv files held the legacy unit until D was published in
+    ppm. The magnitude does -- see LEGACY_DISSIPATION_MAX. Zeros and NaN are left
+    out of the decision; a file with no usable value keeps the legacy scale.
+    """
+    values = np.concatenate([np.abs(np.asarray(d, dtype=float)).ravel()
+                             for _o, _f, d in series]) if series else np.array([])
+    values = values[np.isfinite(values) & (values > 0)]
+    if values.size == 0:
+        return 1e6
+    return 1.0 if float(np.median(values)) >= LEGACY_DISSIPATION_MAX else 1e6
 
 class DataLogViewDialog(QtWidgets.QDialog):
     """Non-modal view of one logged run, with a movable reference point.
@@ -567,7 +598,8 @@ class DataLogViewDialog(QtWidgets.QDialog):
     def _refresh_analysis(self):
         """Recompute the report from core/logAnalysis, never from here.
 
-        Dissipation is scaled to ppm before it goes in, so the report carries the
+        Dissipation is scaled to ppm before it goes in (by the file's own
+        dissipation_scale: some logs hold ppm already), so the report carries the
         unit the panel is drawn in. The reference cursor is deliberately NOT
         applied: shift, std and Hadamard all survive a constant subtracted from
         the series, so the report says the same thing wherever the zero sits --
@@ -580,7 +612,8 @@ class DataLogViewDialog(QtWidgets.QDialog):
         initial, final = self._window_bounds("initial"), self._window_bounds("final")
         if initial is None or final is None:
             return
-        series = [(order, freq, diss * 1e6)
+        scale = self._log.dissipation_scale
+        series = [(order, freq, diss * scale)
                   for order, freq, diss in self._log.series]
         report = logAnalysis.analyse(self._log.time_s, series, initial, final)
         self.txt_analysis.setPlainText(logAnalysis.format_report(report))
@@ -619,10 +652,10 @@ class DataLogViewDialog(QtWidgets.QDialog):
             curve_f, curve_d = self._curves[position]
             curve_f.setData(log.time_s, freq - ref_f)
             # ppm, as the main window's dissipation readout card reports it
-            curve_d.setData(log.time_s, (diss - ref_d) * 1e6)
+            curve_d.setData(log.time_s, (diss - ref_d) * log.dissipation_scale)
             label_f, label_d = self._value_labels[position]
             label_f.setText("{:.2f} Hz".format(ref_f))
-            label_d.setText("{:.2f} ppm".format(ref_d * 1e6))
+            label_d.setText("{:.2f} ppm".format(ref_d * log.dissipation_scale))
 
         self._sync_cursors(log.time_s[index])
         used = window.stop - window.start
