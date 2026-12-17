@@ -5,6 +5,36 @@ Conventional Commits. Versions are marked by Git tags.
 
 ## [Unreleased] — `impedance-analysis`
 
+### Added — measurement-method drop-down: PS Lorentzian (default), maximum of G, legacy (2026-12-17)
+
+The "Experimental: PS Lorentzian" checkbox of the Measurement Setup becomes a **Measurement method** drop-down
+(Marco), multiscan only, chosen before START and locked during the run. The three methods, in Marco's order:
+
+| Method | F and D | Datalog |
+|---|---|---|
+| PS Lorentzian fit (`lorentzian`, **default**) | phase-shifted Lorentzian on G, maximum of G as fallback | `_multi_lorentzian.csv` + `_amplitude` |
+| Max / half width of G (`argmax`) | maximum of G, two-sided half-height width (the former standard) | `_multi.csv` + `_amplitude` |
+| Legacy (amplitude) (`legacy`) | `main`'s amplitude maximum and −0.3 dB band, **D = band / F in ppm** | `_multi_legacy.csv` |
+
+- **Legacy D (Marco's choice "b").** It is in ppm like the other two, so the panels, the D/Γ selector and SET REF
+  work unchanged. It is not `main`'s number (band in Hz / 1e6) and not a half-height width: a legacy D compares
+  only with another legacy D. No `_amplitude` file beside it: its F would be the datalog's.
+- **Measurement chain.** The chosen pair feeds F/D, the datalog and the tracking window. G, B and the
+  impedance views keep the maximum of G in every mode. The G/B message carries the mode, and Impedance Fit
+  and Impedance Data View say when a legacy run logged from the amplitude (`admittanceCircle.no_fit_mode`).
+- `Constants.IMPEDANCE_ESTIMATOR` is now `"lorentzian"`.
+
+Verified:
+- **Replay of the 2026-09-11 dumps, 11 cycles.** `argmax` is identical to the previous tree (685 messages).
+  `lorentzian` is identical except the fit's cost in ms (field 19 and two log lines), which is timing.
+  `legacy` publishes F equal to the `_amplitude` F in 20 of 20 cycles, and D equal to band / F within 9e-6
+  (mean of ratios versus ratio of means).
+- **Headless main window.** The drop-down lists the three in order with PS Lorentzian current. It is enabled
+  only in multiscan and locked by `_enable_ui(False)`.
+- **Tests.** Updated the setup-card, default and datalog-name tests; 100 OK. Not yet run on the bench.
+
+Commit `2554f82`.
+
 ### Removed — Tools → Conductance Data (2026-12-17)
 
 The matplotlib/tkinter conductance viewer (`sweep_data/plot_conductance.py`) was the first view of the impedance

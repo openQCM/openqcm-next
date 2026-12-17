@@ -669,7 +669,8 @@ MAG/PHASE signals (software post-processing; same firmware/protocol as the class
   `docs/impedance-analysis/SESSION_PROMPT_2026-09-17.md`.
 - **Making the fit the published estimator** (plan of 2026-09-16, `docs/impedance-analysis/PLAN_psl_live_estimator.md`,
   Marco's decisions recorded in its §4): ⚠️ **the standard estimator stays the maximum of G; the fit is an
-  experimental per-run mode** (Marco, 2026-09-16 evening, D8–D9 of the plan), datalog `_multi_lorentzian.csv`,
+  experimental per-run mode** (Marco, 2026-09-16 evening, D8–D9 of the plan; superseded 2026-12-17: the fit is
+  now the default of a three-method drop-down, see the exact-inversion entry below), datalog `_multi_lorentzian.csv`,
   not comparable with `_multi.csv`. T1 ✅ `core/lorentzian.py` with the gate and `tests/test_lorentzian.py`
   (the first versioned tests on this repo: `cd software && PYTHONPATH=. python -m unittest tests.test_lorentzian`);
   T2 ✅ process integration, counters and log line, G/B message fields 11–23 (`Worker.get_fit_G_buffer`); T3 ✅ the main panel shows B(f) under G(f)
@@ -725,12 +726,21 @@ MAG/PHASE signals (software post-processing; same firmware/protocol as the class
 **State (2026-07-28)**:
 - ✅ The **exact** complex-divider inversion is the **published** path. G comes from
   `Y_q = 1/(M·e^{-jφ} − R17)` on the raw absolute `V_MAG`. The **standard** `f_r` and Γ are the maximum of G
-  and the **two-sided**, sub-sample half-height width. ✅ **Since 2026-09-16 a run can be EXPERIMENTAL**
-  (Measurement Setup box, chosen before START, locked while running): `f_r` and Γ are then the
-  phase-shifted Lorentzian fitted to G (`core/lorentzian.py`, `ALGORITHM.md` §7.1), gated by
-  `Constants.PSL_*`, with the standard as fallback, counted and logged; the datalog is named
-  `<ts>_multi_lorentzian.csv`. The mode reaches the spawned process through `Worker(estimator=…)` →
-  `set_estimator()` before `start()`, never through Constants. The old approximate `parameters_finder_impedance()` and its helpers
+  and the **two-sided**, sub-sample half-height width. ✅ **Since 2026-12-17 the method is a drop-down**
+  (`cBox_Estimator`, Measurement Setup, multiscan only, chosen before START, locked while running;
+  `2554f82`, Marco), replacing the 2026-09-16 experimental checkbox. In Marco's order:
+  - **`lorentzian`, the default** (`Constants.IMPEDANCE_ESTIMATOR`): the phase-shifted Lorentzian fitted to
+    G (`core/lorentzian.py`, `ALGORITHM.md` §7.1), gated by `Constants.PSL_*`, with the maximum of G as
+    fallback, counted and logged; datalog `<ts>_multi_lorentzian.csv`.
+  - **`argmax`**: the maximum of G and the half-height width above; datalog `<ts>_multi.csv`.
+  - **`legacy`**: `main`'s amplitude peak and −0.3 dB `band` (`elaborate_multi`'s `pub_fres`/`pub_gamma`),
+    **D = band / f_res in ppm** (Marco's choice "b", 2026-12-17: NOT `main`'s band/1e6); datalog
+    `<ts>_multi_legacy.csv`, no `_amplitude` file (`Worker._amplitude_datalog_on`). F equals the
+    `_amplitude` F of the same sweeps exactly (replay: 20 of 20 cycles). G/B and the GB message still carry
+    the maximum of G, with mode `"legacy"`; the views (`admittanceCircle.no_fit_mode`) say the datalog came
+    from the amplitude. The tracker follows the legacy F.
+  The mode reaches the spawned process through `Worker(estimator=…)` → `set_estimator()` before
+  `start()`, never through Constants. The three datalogs are not comparable. The old approximate `parameters_finder_impedance()` and its helpers
   (`_Zabs_Vmag`, `_G_calc`, `_B_calc`) were removed in `be89ac3` (OPTIMIZATION_PLAN E2): nothing called them.
 - ✅ **Attenuator compensation fixed**: the ADC→V conversion undoes the INPB R11/R19 attenuator
   with `Constants.V_MAG_DECADE_OFFSET = 0.61069 V` (= 20.3564 dB × 30 mV/dB), derived from the
