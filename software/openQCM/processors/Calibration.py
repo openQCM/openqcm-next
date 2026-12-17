@@ -99,19 +99,25 @@ class CalibrationProcess(multiprocessing.Process):
         # Returns: indices of the maxima in arrays of integers
         
         # find the local maximum points
-        idx_mag_max_arr = scipy.signal.argrelextrema( data = mag_arr_sub, comparator = np.greater, order = points)
-        idx_phase_max_arr = scipy.signal.argrelextrema( data = phase_arr_sub, comparator = np.greater, order = points)
+        # ⚠️ [0]: argrelextrema returns a TUPLE of index arrays, so len() of the
+        # bare result is 1 even when no maximum exists, and argmax of the empty
+        # selection raised -- outside the try of run(), which killed the process
+        # and left the window on "please wait..." for ever (2026-12-17).
+        idx_mag_max_arr = scipy.signal.argrelextrema( data = mag_arr_sub, comparator = np.greater, order = points)[0]
+        idx_phase_max_arr = scipy.signal.argrelextrema( data = phase_arr_sub, comparator = np.greater, order = points)[0]
+        
+        # No amplitude maximum, or no phase maximum, is no fundamental: None,
+        # and run() reports a failed calibration. The phase maximum is not used
+        # otherwise, but requiring it keeps what the code always did -- a sweep
+        # with no phase maximum stopped Peak Detection.
+        if idx_mag_max_arr.size == 0 or idx_phase_max_arr.size == 0:
+            return None
         
         # get the index of maximum amplitude
         idx_mag_max = np.argmax(mag_arr_sub[idx_mag_max_arr])
-        # get the index of maximum phase
-        idx_phase_max = np.argmax(phase_arr_sub[idx_phase_max_arr])
         
         # frequency of maximum amplitude  
         f_mag_max = freq_arr_sub[idx_mag_max_arr][idx_mag_max]
-        # frequency of maximum phase: not used, but kept with the phase argmax above, which raises
-        # on a sweep with no phase maximum and so stops Peak Detection, as it always has
-        f_phase_max = freq_arr_sub[idx_phase_max_arr][idx_phase_max]
                        
         # return the QCM fundamental frequency 
         return f_mag_max
@@ -166,7 +172,8 @@ class CalibrationProcess(multiprocessing.Process):
             # -----------------------------------------------------------------
             
             # find the local maximum points for magnitude and phase
-            idx_mag_max_arr = scipy.signal.argrelextrema( data = mag_arr_sub, comparator = np.greater, order = points_overtone)
+            # [0]: the index array, not the tuple (see peak_detection_qcm_fundamental)
+            idx_mag_max_arr = scipy.signal.argrelextrema( data = mag_arr_sub, comparator = np.greater, order = points_overtone)[0]
             idx_phase_max_arr = scipy.signal.argrelextrema(data=phase_arr_sub, comparator=np.greater, order=points_overtone)[0]
             
             # get the index of maximum amplitude and phase
@@ -187,9 +194,12 @@ class CalibrationProcess(multiprocessing.Process):
             else:
                 f_phase_max = None
             
-            # Store the frequency of maximum amplitude
+            # Store the frequency of maximum amplitude; no amplitude maximum
+            # is no overtone, and is discarded below like a failed check
             if f_mag_max is not None:
                 frequency_overtones[i] = f_mag_max
+            else:
+                frequency_overtones[i] = np.nan
            
             # Calculate and store the frequency difference if both maxima are found
             if f_mag_max is not None and f_phase_max is not None:
@@ -220,8 +230,18 @@ class CalibrationProcess(multiprocessing.Process):
                     indices_to_discard.append(i)
             
         
-        # discard the corresponding frequencies from your measurements:
-        frequency_overtones_filtered = np.delete(frequency_overtones, indices_to_discard)
+        # Discard the corresponding frequencies by marking them NaN, IN PLACE.
+        # ⚠️ Not np.delete: that compacted the array, and every consumer reads
+        # slot i as harmonic 2i+1 -- with the 5th discarded, the 7th was swept
+        # with the 5th's constants, shown and logged as the 5th (2026-12-17).
+        # A NaN slot is skipped by the acquisition and logged as nan, so the
+        # columns of the datalog stay where they are.
+        frequency_overtones_filtered = np.array(frequency_overtones, dtype=float)
+        for i in range(len(frequency_overtones_filtered)):
+            if np.isnan(frequency_overtones_filtered[i]) and i not in indices_to_discard:
+                print(f"No amplitude maximum at overtone {i}. It will be discarded.")
+                indices_to_discard.append(i)
+        frequency_overtones_filtered[indices_to_discard] = np.nan
          
         # return the QCM overtones 
         # return (frequency_overtones)
@@ -529,17 +549,18 @@ class CalibrationProcess(multiprocessing.Process):
                    
                    
                    
-                   # get the QCM Fundamental frequency 
-                   fundamental_baseline_corr = self.peak_detection_qcm_fundamental(readFREQ, data_mag_baseline, data_ph_baseline)
-                   
-                   
-                   
-                   
-                   
-                   # get the QCM overtones frequency 
-                   overtones_baseline_corr = self.peak_detection_qcm_overtones(readFREQ, data_mag_baseline, data_ph_baseline, fundamental_baseline_corr)
-                   
                    try:
+                       
+                       # Inside the try (2026-12-17): an exception here used to
+                       # escape run(), so add5 below was never sent and the window
+                       # waited for ever. Now it is a failed calibration, reported.
+                       # get the QCM Fundamental frequency 
+                       fundamental_baseline_corr = self.peak_detection_qcm_fundamental(readFREQ, data_mag_baseline, data_ph_baseline)
+                       if fundamental_baseline_corr is None:
+                           raise ValueError("no fundamental peak in the sweep")
+                       
+                       # get the QCM overtones frequency (NaN in a discarded slot)
+                       overtones_baseline_corr = self.peak_detection_qcm_overtones(readFREQ, data_mag_baseline, data_ph_baseline, fundamental_baseline_corr)
                        
                        # VER 0.1.6 peak detection  
                        
@@ -604,8 +625,8 @@ class CalibrationProcess(multiprocessing.Process):
                            print(TAG, "Please, repeat the calibration!")
                            self._flag2 = 1
                              
-                   except:
-                     print(TAG, "WARNING: unable to apply peak detection algorithm")
+                   except Exception as e:
+                     print(TAG, "WARNING: unable to apply peak detection algorithm ({}: {})".format(type(e).__name__, e))
                      print(TAG, "Please, repeat the calibration!") 
                      self._flag2 = 1
                      

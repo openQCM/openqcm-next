@@ -1343,7 +1343,7 @@ class MultiscanProcess(multiprocessing.Process):
         # overtone, and it gives the temperature plot one x per reading instead
         # of five readings stacked on the cycle's start.
         clock = [self._my_time_array[overtone_number], self._temperature_mean, overtone_number,
-                 overtone_number == self._overtones_in_cycle - 1,
+                 overtone_number == self._last_overtone_in_cycle,
                  list(self._freq_range_mean), list(self._diss_mean)]
         if Constants.DATALOG_AMPLITUDE_TOO:
             # fields 6-7, this branch only: main's pair for the comparison datalog
@@ -1393,6 +1393,11 @@ class MultiscanProcess(multiprocessing.Process):
         # overtones per cycle, set by run() from the frequencies file; until then
         # the last overtone cannot be told apart and no datalog row is flagged
         self._overtones_in_cycle = 0
+        # the slot that closes a cycle: the last one Peak Detection did NOT
+        # discard (a discarded slot is NaN in the frequencies file and is never
+        # swept, so it cannot close the cycle -- if it were the last slot and the
+        # cycle waited for it, no datalog row would ever be written)
+        self._last_overtone_in_cycle = -1
         # parser process for sweep info nd utility error
         self._parser6 = parser_process
         
@@ -1588,6 +1593,30 @@ class MultiscanProcess(multiprocessing.Process):
         
         return self._is_port_available(self._serial.port)
 
+    def _init_overtone_slots(self, frequencies_file):
+        """The slots this run sweeps, and the one that closes a cycle.
+
+        Slots Peak Detection discarded are NaN, IN PLACE (2026-12-17): slot i
+        stays harmonic 2i+1. They are not swept, and they are published as NaN
+        from the first cycle -- left at the initial 0 they would be dropped by
+        the datalog writer and shift every later column. The cycle closes on the
+        last slot that IS swept: waiting for a discarded last slot would never
+        write a datalog row.
+        """
+        self._overtones_in_cycle = len(frequencies_file)
+        active = [i for i in range(len(frequencies_file))
+                  if np.isfinite(frequencies_file[i])]
+        self._last_overtone_in_cycle = active[-1] if active else -1
+        for i in range(len(frequencies_file)):
+            if i not in active:
+                self._freq_range_mean[i] = np.nan
+                self._diss_mean[i] = np.nan
+                self._freq_range_mean_a[i] = np.nan
+                self._diss_mean_a[i] = np.nan
+                print(TAG, "Overtone slot {} was discarded by Peak Detection: "
+                      "not swept, logged as nan".format(i))
+        return active
+
     # RUN PROCESS
     # -------------------------------------------------------------------------
     def run(self):
@@ -1637,7 +1666,7 @@ class MultiscanProcess(multiprocessing.Process):
             frequencies_file = self.load_frequencies_file() 
             # how many overtones make one cycle: the datalog writes one row per
             # cycle, on the temperature message of the last one (elaborate_multi)
-            self._overtones_in_cycle = len(frequencies_file)
+            active_overtones = self._init_overtone_slots(frequencies_file)
             
             # Get array sweep paramaters 
             (startF, stopF, stepF, readF, 
@@ -1702,6 +1731,10 @@ class MultiscanProcess(multiprocessing.Process):
                     
                     # cycle on all overtones 
                     for overtone_index in range(len(frequencies_file)):
+                        
+                        # a slot discarded by Peak Detection (NaN) is not swept
+                        if overtone_index not in active_overtones:
+                            continue
                         
                         # DEBUG_0.1.1a
                         # print( "for loop overtone index and param= ", overtone_index, startF[overtone_index], stopF[overtone_index], int(stepF[overtone_index]) )
@@ -2452,7 +2485,10 @@ class MultiscanProcess(multiprocessing.Process):
                 fStep.append(fStep_temp)
                 
                 # set spline points
-                spline_points_temp = int( (stopF_temp - startF_temp) ) + 1
+                # a discarded slot (NaN peak) is never swept: no points, and no
+                # int(nan), which raises
+                spline_points_temp = (int( (stopF_temp - startF_temp) ) + 1
+                                      if np.isfinite(stopF_temp - startF_temp) else 0)
                 # assing value
                 spline_points.append(spline_points_temp)
                 
@@ -2483,7 +2519,10 @@ class MultiscanProcess(multiprocessing.Process):
                 fStep.append(fStep_temp)
                 
                 # set spline points
-                spline_points_temp = int( (stopF_temp - startF_temp) ) + 1
+                # a discarded slot (NaN peak) is never swept: no points, and no
+                # int(nan), which raises
+                spline_points_temp = (int( (stopF_temp - startF_temp) ) + 1
+                                      if np.isfinite(stopF_temp - startF_temp) else 0)
                 # assing value
                 spline_points.append(spline_points_temp)
                 
@@ -2553,7 +2592,10 @@ class MultiscanProcess(multiprocessing.Process):
                 fStep.append(fStep_temp)
                 
                 # set spline points
-                spline_points_temp = int( (stopF_temp - startF_temp) ) + 1
+                # a discarded slot (NaN peak) is never swept: no points, and no
+                # int(nan), which raises
+                spline_points_temp = (int( (stopF_temp - startF_temp) ) + 1
+                                      if np.isfinite(stopF_temp - startF_temp) else 0)
                 # assing value
                 spline_points.append(spline_points_temp)
                 
@@ -2584,7 +2626,10 @@ class MultiscanProcess(multiprocessing.Process):
                 fStep.append(fStep_temp)
                 
                 # set spline points
-                spline_points_temp = int( (stopF_temp - startF_temp) ) + 1
+                # a discarded slot (NaN peak) is never swept: no points, and no
+                # int(nan), which raises
+                spline_points_temp = (int( (stopF_temp - startF_temp) ) + 1
+                                      if np.isfinite(stopF_temp - startF_temp) else 0)
                 # assing value
                 spline_points.append(spline_points_temp)
                 
