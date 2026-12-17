@@ -5,6 +5,23 @@ Conventional Commits. Versions are marked by Git tags.
 
 ## [Unreleased] — `impedance-analysis`
 
+### Fixed — the multiscan warm-up is an explicit gate, not an AttributeError swallowed for years (2026-12-17)
+
+`_temperature_mean` did not exist until the first cycle after the warm-up. Every `elaborate_multi` call of the warm-up
+therefore raised `AttributeError` at the clock message, and `run()`'s bare `except` swallowed it, printing only after
+the warm-up. That accident is what held the datalog clock back. It also skipped `elaborate_ampli_phase_multi`, so
+there were no amplitude/phase curves during the warm-up, and it would have hidden any real exception of that phase.
+
+- `_temperature_mean` starts as NaN.
+- `elaborate_multi` returns before the clock while `k < environment`, so the clock behaves as before, by intent now.
+- The general `except` reports the exception type and text, in the warm-up too.
+
+Replay of the 45 dumps of 2026-09-11, 11 cycles: 605 → 685 messages. The output is identical apart from
+`add_A_multi`/`add_P_multi`, now 60 each instead of 20 (8 warm-up cycles × 5 overtones). `add5`, the datalog clock,
+is 20 before and after, and no exception line appears.
+
+Commit `7d7b88e`, on `main` as `cbfdff0`.
+
 ### Fixed — the application starts from any folder (2026-12-17)
 
 Every runtime file is read and written by a path relative to `software/`: `openQCM/config.txt`, the peak and calibration
