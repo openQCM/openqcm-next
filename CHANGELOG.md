@@ -5,6 +5,26 @@ Conventional Commits. Versions are marked by Git tags.
 
 ## [Unreleased] — `main`
 
+### Fixed — only a finite value moves the tracking window or reaches the tracking file (2026-12-17)
+
+- **`elaborate_multi`.** An overtone whose averaged frequency is NaN (two or more warm-up sweeps missed) raised
+  `ValueError` in `int(NaN)`. That happened after its F and D were sent and before the datalog clock, so the cycle's row
+  was lost. A non-finite value now keeps the previous window.
+- **`set_frequencies_RT`.** It is called before the first `elaborate_multi` with `None`, which numpy wrote as `nan` into
+  `PeakFrequenciesRT.txt`. `None` and NaN now leave the file alone.
+
+Replay of the 2026-09-11 dumps: 685 messages identical before and after. With sweeps 1, 6 and 11 cut, the output is
+identical too: the averaging did not produce the NaN on these data, so the `int()` path is covered by reading, not by a
+trigger. 2 new tests in `tests/test_tracking_file.py`, 100 OK.
+
+**Still open, a decision for Marco:** with no resonance in the window (no crystal, a dry or broken sensor), the maximum
+of G falls on the window edge. F is then published at the edge with no error flag, and the tracker can move the window
+about 12 kHz per cycle, away from the calibration peak. Freezing the window at an edge peak stops that runaway, but it
+also stops the window recapturing a resonance that drifts out of it fast. Clamping to a distance from the calibration
+peak needs a limit that a large but genuine shift must not hit.
+
+Cherry-picked from `impedance-analysis` (`e576483`) as `8fe3714`. One conflict, in the warm-up value: `main` tracks `freq_range[int(index_peak_fit)]` (its amplitude peak), kept, under the same finite guard. Replay on `main`: 625 messages identical.
+
 ### Fixed — a sweep of the wrong length is rejected, not parsed over the previous one (2026-12-17)
 
 A complete sweep is `samples` data lines plus the temperature line. Anything shorter was parsed anyway. In multiscan the
