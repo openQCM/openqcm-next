@@ -5,6 +5,24 @@ Conventional Commits. Versions are marked by Git tags.
 
 ## [Unreleased] — `main`
 
+### Fixed — a sweep of the wrong length is rejected, not parsed over the previous one (2026-12-17)
+
+A complete sweep is `samples` data lines plus the temperature line. Anything shorter was parsed anyway. In multiscan the
+arrays are reset once per cycle, not per overtone, so the tail kept the previous overtone's samples and the published
+D came out low with no flag. In single mode the tail was zeros. A sweep exactly one line over matched neither branch,
+and the previous sweep was reprocessed. `Multiscan` and `Serial` now raise `ValueError("sweep of N lines, expected M")`
+for any length but `samples + 1`. The existing `except` resets the arrays, flags the sweep and reports it, and the
+single-mode `except` now says which exception.
+
+Replay of the 2026-09-11 dumps:
+- Normal sweeps: multiscan 685 and single 121 messages, **identical** before and after.
+- Sweep 46 (cycle 9, 3rd overtone) cut to 12 000 lines: before, that overtone's published D dropped 164.1 → 135.6
+  (−17 %) in silence. After, the System Log reads `Serial read failed (overtone 1): ValueError: sweep of 12000 lines,
+  expected 18001` and D stays at 164.3.
+
+Harness: `~/Documents/openqcm-next-audit-harness/replay_trunc.py` (`TRUNC_SWEEP=<n>`). Cherry-picked from `impedance-analysis` (`d2a967a`) as
+`e818c9b`, no conflict; replay on `main`: 625 messages identical, the cut sweep rejected the same way.
+
 ### Fixed — single mode writes no datalog row before the first valid temperature (2026-12-17)
 
 Cherry-picked from `impedance-analysis` (`eef28be`) as `05b12ab`. The branch's test lives in `tests/test_datalog_rows.py`,
