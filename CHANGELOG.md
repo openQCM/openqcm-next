@@ -5,6 +5,15 @@ Conventional Commits. Versions are marked by Git tags.
 
 ## [Unreleased] — `impedance-analysis`
 
+### Fixed — START on a port that is gone no longer leaves the window "Connected" (2026-12-17)
+
+`start()` closes the GUI handle to hand the port to the acquisition process. When `Worker.start()` then found the port
+unavailable, only a popup followed: the window stayed "Connected" over a closed handle, and every TEC command and query
+failed silently. The failure branch now calls `_reacquire_serial_lock()`, which re-opens the port or, since `d74ac6d`,
+goes to Disconnected. Checked with the real `MainWindow` offscreen on a port that does not exist: Disconnected, popup,
+no process spawned (`~/Documents/openqcm-next-audit-harness/start_port_gone_probe.py`). Commit `455d3ff`, on `main` as
+`37d5b62`.
+
 ### Fixed — a board unplugged during a run ends the run and the connection (2026-12-17)
 
 Before, every write failed, the acquisition process raised `_flag_error_usb` and looped for ever. The GUI unpacked that
