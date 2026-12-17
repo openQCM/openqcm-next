@@ -5,6 +5,13 @@ Conventional Commits. Versions are marked by Git tags.
 
 ## [Unreleased] — `impedance-analysis`
 
+### Fixed — "Yes" in the critical firmware popup runs the updater for an outdated firmware (2026-12-17)
+
+When the board reported an older firmware, a No on the first update popup led to the critical one, whose answer was
+assigned and never used: Yes did nothing. Only the empty-version branch ran the updater. Both copies of the check, in
+the manual and the automatic query paths, now run `_run_firmware_updater()` on Yes. Code reading only: the popups are
+modal and the path needs a board on an old firmware. Commit `d266ab7`, on `main` as `fd74b43`.
+
 ### Fixed — START on a port that is gone no longer leaves the window "Connected" (2026-12-17)
 
 `start()` closes the GUI handle to hand the port to the acquisition process. When `Worker.start()` then found the port
