@@ -802,6 +802,14 @@ class Worker:
           
           # Storing calculated data with the format: timestamp,resonance frequency,dissipation
           
+          # Warm-up: no valid temperature has arrived yet, so the run has no
+          # time origin (_timestart is still 0) and F, D and T are NaN. Writing
+          # here put rows of nan stamped with the Unix epoch as Relative_time
+          # (1.79e9 s) at the head of every single-mode datalog, and the Datalog
+          # View read them as a run of -20740 days (2026-12-17).
+          if self._flag:
+              return
+
           # VER 0.1.2 
           # init the new datalog file in single mode: <ts>_F<n>.csv
           filenameCSV = "{}_{}".format(self._csv_filename, self._overtone_name)
