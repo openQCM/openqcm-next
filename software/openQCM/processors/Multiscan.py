@@ -1258,13 +1258,20 @@ class MultiscanProcess(multiprocessing.Process):
         
         #  VER 0.2 BETA 
         # set the current value of resonance frequecy at specific overtone 
+        # ⚠️ Only a finite value moves the tracking window. An overtone that missed
+        # two or more warm-up sweeps averages to NaN, and int(NaN) raised here --
+        # AFTER its F and D were sent and BEFORE the datalog clock, so the
+        # cycle's row was lost (2026-12-17). A NaN keeps the previous window.
         if self._k <= self._environment:
             # current value is raw
             # VER 0.1.5a_G_DEV / 0.1.6G: the published value, fit or fallback
-            self.freq_res_current_array [overtone_number] = published.fres
+            _track = published.fres
         else:
             # current value as average 
-            self.freq_res_current_array [overtone_number] = int( self._freq_range_mean [overtone_number])
+            _track = self._freq_range_mean [overtone_number]
+        if _track is not None and np.isfinite(_track):
+            self.freq_res_current_array [overtone_number] = (
+                _track if self._k <= self._environment else int(_track))
         
 # =============================================================================
 #         else:
@@ -2756,6 +2763,12 @@ class MultiscanProcess(multiprocessing.Process):
     # set the current values of resonance frequencies in file 
     def set_frequencies_RT(self, overtone_RT, frequency_RT):
       
+        # nothing measured yet (None on the first sweep) or a NaN: the file keeps
+        # what it has. Writing it put nan in the tracking file, and an overtone
+        # that never produced a value would have been swept as "nan;nan;1".
+        if frequency_RT is None or not np.isfinite(frequency_RT):
+            return
+        
         # open file 
         frequency_array_RT = self.load_frequencies_file_RT()
         
