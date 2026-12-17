@@ -5,6 +5,17 @@ Conventional Commits. Versions are marked by Git tags.
 
 ## [Unreleased] — `main`
 
+### Fixed — single mode writes no datalog row before the first valid temperature (2026-12-17)
+
+Cherry-picked from `impedance-analysis` (`eef28be`) as `05b12ab`. The branch's test lives in `tests/test_datalog_rows.py`,
+which `main` does not have (it tests the branch's amplitude datalog too), so the one new test is
+`tests/test_datalog_single.py` here. 28 tests OK.
+
+`Worker.store_data` wrote a row on every temperature message, the warm-up included. Those messages carry NaN, and
+`_timestart` stays 0 until the first valid temperature, so every single-mode datalog began with rows of `nan` whose
+Relative_time was the Unix epoch (1.79e9 s). The Datalog View read such a file as a run of −20740 days. Rows now start
+with the first valid temperature, at a relative time of 0. Files already written keep their warm-up rows.
+
 ### Fixed — the multiscan warm-up is an explicit gate, not an AttributeError swallowed for years (2026-12-17)
 
 `_temperature_mean` did not exist until the first cycle after the warm-up. Every `elaborate_multi` call of the warm-up
