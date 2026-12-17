@@ -5,6 +5,17 @@ Conventional Commits. Versions are marked by Git tags.
 
 ## [Unreleased] — `impedance-analysis`
 
+### Fixed — the application starts from any folder (2026-12-17)
+
+Every runtime file is read and written by a path relative to `software/`: `openQCM/config.txt`, the peak and calibration
+files, `logged_data/`. The application therefore only worked when started from there. `python software/run.py` from
+the repository root crashed in `MainWindow.__init__` with `FileNotFoundError: 'openQCM/config.txt'`. `OPENQCM.__init__`
+(`app.py`) now moves to the folder that holds the package (`SOFTWARE_DIR`) before the logger creates `logged_data/`. The
+acquisition processes are spawned with that cwd and inherit it. A frozen build (`sys.frozen`) is left alone, because its
+data layout is a packaging decision still to make. Checked from the repository root on both branches: cwd moved,
+`MainWindow` built, config read from `software/openQCM/config.txt` (`~/Documents/openqcm-next-audit-harness/cwd_probe.py`).
+Commit `d65fe7f`, on `main` as `aa9f2e7`.
+
 ### Fixed — "Yes" in the critical firmware popup runs the updater for an outdated firmware (2026-12-17)
 
 When the board reported an older firmware, a No on the first update popup led to the critical one, whose answer was
