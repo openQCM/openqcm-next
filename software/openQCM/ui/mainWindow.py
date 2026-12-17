@@ -799,6 +799,11 @@ class MainWindow(QtGui.QMainWindow):
         else:
             print(TAG, "Warning: port is not available!")
             Log.i(TAG, "Warning: port is not available")
+            # The GUI handle was closed above for the hand-over, and no process
+            # took the port. Take it back -- or, if the port is gone, go to
+            # Disconnected: the window used to stay "Connected" over a closed
+            # handle, every TEC command and query failing silently (2026-12-17).
+            self._reacquire_serial_lock()
             PopUp.warning(self, Constants.app_title, "Warning: Selected Port [{}] is not available!".format(self.ui.cBox_Port.currentText()))
 
     ###########################################################################
