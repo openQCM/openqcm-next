@@ -5,6 +5,17 @@ Conventional Commits. Versions are marked by Git tags.
 
 ## [Unreleased] — `main`
 
+### Fixed — Datalog View: the dissipation scale is read from the file (2026-12-17)
+
+Cherry-picked from `impedance-analysis` (`c601078`) as `3616491`, code and test only. The viewer multiplied every
+dissipation column by 1e6. On the branch, whose multiscan files now hold D in ppm, that drew 26.07 ppm as
+26 093 556 ppm. `dissipation_scale()` now keeps the 1e6 below a median of 0.1 and drops it above. The legacy medians
+reach 0.0013 at most and the ppm medians start at 2.97. **No change on `main`**: all 49 logs here are in the legacy
+unit (bandwidth in MHz) and are drawn as before. 5 new tests in `tests/test_datalog_view.py`.
+
+⚠️ Not touched: on `main` that ×1e6 turns a bandwidth in MHz into Hz, still labelled "ppm" here and on the main
+window's card. Decision pending.
+
 ### Fixed — macOS 27: a sweep held by the USB serial driver no longer derails the run (2026-12-11)
 
 Cherry-picked from `impedance-analysis`: `1b9305b`, merged there as PR #8 (`46af60c`). Code only, with this entry and

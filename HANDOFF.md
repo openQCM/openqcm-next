@@ -2,7 +2,7 @@
 
 > Technical starting point to continue development of the software and of the
 > `impedance-analysis` branch. Working language: Italian in chat, English in the repo.
-> Last updated: 2026-10-22.
+> Last updated: 2026-12-17.
 >
 > Starting a new session: paste [`docs/SESSION_PROMPT.md`](docs/SESSION_PROMPT.md)
 > as the first message. It is a shortcut into this file, not a replacement for it.
@@ -244,6 +244,12 @@ across 33 logs: a 10 MHz sensor writes **10-column** rows under that header. Rea
 name invents two overtones on every such run. Pairs are therefore taken positionally, the row width
 decides how many there are, and the harmonic order is derived from the frequencies because the file
 does not record which overtones were selected.
+
+⚠️ **The dissipation column has two units, and only the magnitude tells which (2026-12-17).** `main`'s
+multiscan files, the single-mode files and the branch's `*_amplitude` files hold the legacy unit (bandwidth in
+MHz, ~1e-5..1e-2), shown ×1e6. The branch's current `*_multi.csv` holds ppm (≥ ~1), which ×1e6 drew as 26 093 556 ppm.
+`dissipation_scale()` decides per file on the median, threshold `LEGACY_DISSIPATION_MAX` = 0.1 (`3616491`, from the
+branch's `c601078`). Do not reintroduce a fixed factor.
 
 Frequency and dissipation are shown as the shift from a **movable reference cursor** (the mean of
 `REFERENCE_SAMPLES` = 5 samples). Absolute values are unreadable: five overtones on one axis span
