@@ -184,8 +184,14 @@ def read_log(path):
     for i in range(pairs):
         arr = np.asarray(values[i], dtype=float)
         freq, diss = arr[:, 0], arr[:, 1]
-        mean = float(np.nanmean(freq))
-        if first_mean is None or first_mean <= 0:
+        finite = freq[np.isfinite(freq)]
+        mean = float(finite.mean()) if finite.size else float("nan")
+        if not np.isfinite(mean):
+            # an overtone Peak Detection discarded: logged as nan in its own
+            # slot (2026-12-17), so the position is the harmonic, 2i+1.
+            # int(round(nan)) used to raise here and refuse the whole file.
+            order = 2 * i + 1
+        elif first_mean is None or first_mean <= 0:
             first_mean = mean
             order = 1
         else:

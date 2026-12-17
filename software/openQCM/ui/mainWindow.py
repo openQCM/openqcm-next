@@ -430,6 +430,16 @@ class MainWindow(QtGui.QMainWindow):
         print(TAG, 'Clicked START')
         Log.i(TAG, "Clicked START")
 
+        # Single mode on an overtone Peak Detection discarded: its slot is NaN,
+        # and the process would silently fall back to the fundamental.
+        if (self._get_source() == SourceType.serial
+                and self._selected_speed_is_discarded()):
+            Log.w(TAG, "START refused: the selected overtone was discarded by Peak Detection")
+            PopUp.warning(self, Constants.app_title,
+                          "The selected overtone was discarded by the last Peak Detection.\n"
+                          "Select another overtone, or repeat the Peak Detection.")
+            return
+
         # TODO Disable temperature control button
         #DEV
 # =============================================================================
@@ -1054,6 +1064,8 @@ class MainWindow(QtGui.QMainWindow):
             b.blockSignals(True)
             b.setChecked(i == sel)
             b.blockSignals(False)
+        if self._overtone_buttons and self._overtone_buttons[0].isEnabled():
+            self._apply_discarded_overtones()
 
     def _sync_overtone_buttons_from_radios(self):
         """Mirror the radios' checked state onto the quick-select buttons."""
@@ -1061,6 +1073,40 @@ class MainWindow(QtGui.QMainWindow):
             b.blockSignals(True)
             b.setChecked(self._overtone_radios[i].isChecked())
             b.blockSignals(False)
+        self._apply_discarded_overtones()
+
+    def _discarded_overtone_slots(self):
+        """Slots of PeakFrequencies.txt that Peak Detection discarded (NaN).
+
+        A discarded overtone keeps its slot (slot i is harmonic 2i+1) and is
+        marked NaN instead of being removed (2026-12-17). Empty when the file
+        cannot be read: the callers then behave as before.
+        """
+        try:
+            peaks = np.asarray(self.load_frequencies_file(), dtype=float)
+        except Exception:
+            return []
+        return [i for i in range(len(peaks)) if not np.isfinite(peaks[i])]
+
+    def _selected_speed_is_discarded(self):
+        try:
+            return not np.isfinite(float(self.ui.cBox_Speed.currentText()))
+        except (TypeError, ValueError):
+            return False
+
+    def _apply_discarded_overtones(self):
+        """Uncheck and disable the quick-select buttons (and radios) of the
+        overtones Peak Detection discarded: there is nothing to show or measure."""
+        for idx in self._discarded_overtone_slots():
+            if idx < len(self._overtone_radios):
+                self._overtone_radios[idx].setChecked(False)
+            buttons = getattr(self, "_overtone_buttons", [])
+            if idx < len(buttons):
+                buttons[idx].blockSignals(True)
+                buttons[idx].setChecked(False)
+                buttons[idx].setEnabled(False)
+                buttons[idx].setToolTip("Discarded by the last Peak Detection")
+                buttons[idx].blockSignals(False)
 
     def _Overtone_radioBtn_isEnabled(self, my_bool):
         self.ui.radioBtn_F0.setEnabled(my_bool)
@@ -1074,6 +1120,9 @@ class MainWindow(QtGui.QMainWindow):
                         and not self.worker.is_running())
         for b in getattr(self, "_overtone_buttons", []):
             b.setEnabled(my_bool or _serial_idle)
+            b.setToolTip("")
+        if my_bool or _serial_idle:
+            self._apply_discarded_overtones()
 
 
     # PID CONTROL FUNCTION
@@ -3543,6 +3592,11 @@ class MainWindow(QtGui.QMainWindow):
                    # get peak 
                    data  = loadtxt(Constants.cvs_peakfrequencies_path)
                    peaks_mag = data[:,0]
+                   # NaN slots are overtones the detection discarded (2026-12-17)
+                   _kept = [i for i in range(len(peaks_mag)) if np.isfinite(peaks_mag[i])]
+                   _discarded = [Constants.name_legend[i] if i < len(Constants.name_legend)
+                                 else "slot {}".format(i)
+                                 for i in range(len(peaks_mag)) if i not in _kept]
                    # slect the quart sensor at 5 MHz 
                    if ((peaks_mag[0]>4e+06 and peaks_mag[0]<6e+06)):
                        label = "5 MHz"
@@ -3554,7 +3608,8 @@ class MainWindow(QtGui.QMainWindow):
                    
                    # pop-up info on peak detection
                    PopUp.info_exec_rtf(self, "Peak Detection", "Fundamental Frequency = " +  label + "<br>" + 
-                                               "Number of overtones detected = " + str(len(peaks_mag)) + "<br>" + 
+                                               "Number of overtones detected = " + str(len(_kept)) + "<br>" + 
+                                               ("Discarded = " + ", ".join(_discarded) + "<br>" if _discarded else "") +
                                                "Frequency detected = " + str(peaks_mag))
                
                if vector3[0] == 1:
@@ -5118,6 +5173,10 @@ class MainWindow(QtGui.QMainWindow):
         self.scan_selector[2] = self.ui.radioBtn_F5.isChecked()
         self.scan_selector[3] = self.ui.radioBtn_F7.isChecked()
         self.scan_selector[4] = self.ui.radioBtn_F9.isChecked()
+        # a slot Peak Detection discarded has no data: never selected
+        for idx in self._discarded_overtone_slots():
+            if idx < len(self.scan_selector):
+                self.scan_selector[idx] = False
         # VER 0.1.6 update legend when the radio button is selected 
         self._update_legend()
     
