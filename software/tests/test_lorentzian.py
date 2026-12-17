@@ -157,7 +157,7 @@ class GateTests(unittest.TestCase):
         self.assertIn("standard estimator", pub.reason)
 
     def test_defaults_are_the_constants(self):
-        self.assertEqual(Constants.IMPEDANCE_ESTIMATOR, "argmax")      # the standard; "lorentzian" is experimental
+        self.assertEqual(Constants.IMPEDANCE_ESTIMATOR, "lorentzian")  # the default method since 2026-12-17
         self.assertEqual(Constants.PSL_RMS_MAX, 0.05)
         self.assertEqual(Constants.PSL_PHI_MAX_DEG, 60.0)
         self.assertEqual(tuple(Constants.PSL_GAMMA_RATIO), (0.3, 3.0))

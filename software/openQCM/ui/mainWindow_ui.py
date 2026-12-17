@@ -469,28 +469,42 @@ class Ui_MainWindow(object):
         self.line_2.hide()
         self.gridSetup.addLayout(self.gridLayout_D, 4, 0, 1, 2)
 
-        # VER 0.1.6G the estimator of the run (2026-09-16, Marco). Unchecked =
-        # the STANDARD, maximum of G and half-height width, as always. Checked =
-        # the EXPERIMENTAL phase-shifted Lorentzian fit on G (core/lorentzian.py),
-        # with the standard as its fallback. Chosen BEFORE START and locked while
-        # running (see mainWindow._enable_ui): the acquisition process receives it
-        # once, at start. A run with the box checked writes
-        # <ts>_multi_lorentzian.csv, not comparable with a standard <ts>_multi.csv.
-        # ⚠️ Short text on purpose. The sidebar card is ~290 px wide and a
-        # QCheckBox neither wraps nor elides: "Experimental: phase-shifted
-        # Lorentzian fit" ran ~275 px of text past the panel edge. The full
-        # sentence lives in the tooltip.
-        self.chk_ExperimentalFit = QtWidgets.QCheckBox(
-            "Experimental: PS Lorentzian", self.groupSetup)
-        self.chk_ExperimentalFit.setObjectName("chk_ExperimentalFit")
-        self.chk_ExperimentalFit.setChecked(False)
-        self.chk_ExperimentalFit.setToolTip(
-            "Off (standard): resonance frequency = maximum of the exact conductance G, "
-            "half-bandwidth = two-sided half-height width.\n"
-            "On (experimental): both from the phase-shifted Lorentzian fitted to G, with the "
-            "standard as fallback; the datalog is named _multi_lorentzian.csv.\n"
-            "Choose before START; locked during a run.")
-        self.gridSetup.addWidget(self.chk_ExperimentalFit, 5, 0, 1, 2)
+        # VER 0.1.6G the measurement method of the run (2026-12-17, Marco; it
+        # replaces the 2026-09-16 "Experimental: PS Lorentzian" checkbox).
+        # Chosen BEFORE START and locked while running (mainWindow._enable_ui):
+        # the acquisition process receives it once, at start. Multiscan only --
+        # single mode always measures the amplitude peak. The order is Marco's,
+        # newest method first and the default; each writes its own datalog and
+        # the three are not comparable. The item's data is the value the Worker
+        # and MultiscanProcess take (Constants.IMPEDANCE_ESTIMATOR).
+        # ⚠️ Short texts on purpose: the sidebar card is ~290 px wide and the
+        # combo does not elide its current text. The full story is in the tooltip.
+        self.ESTIMATOR_METHODS = (
+            ("PS Lorentzian fit", "lorentzian"),
+            ("Max / half width of G", "argmax"),
+            ("Legacy (amplitude)", "legacy"),
+        )
+        self._label(self.groupSetup, "estimator_lbl", "Measurement method")
+        self.cBox_Estimator = ChevronComboBox(self.groupSetup)
+        self.cBox_Estimator.setObjectName("cBox_Estimator")
+        for text, value in self.ESTIMATOR_METHODS:
+            self.cBox_Estimator.addItem(text, value)
+        self.cBox_Estimator.setCurrentIndex(0)
+        self.cBox_Estimator.setToolTip(
+            "How the resonance frequency F and the dissipation D are measured (multiscan).\n"
+            "PS Lorentzian fit (default): phase-shifted Lorentzian fitted to the exact "
+            "conductance G, maximum of G as fallback; datalog _multi_lorentzian.csv.\n"
+            "Max / half width of G: maximum of G and two-sided half-height width; "
+            "datalog _multi.csv.\n"
+            "Legacy (amplitude): the method of the main software, maximum of the "
+            "amplitude and its -0.3 dB band, D = band / F in ppm; datalog _multi_legacy.csv.\n"
+            "The three datalogs are not comparable. Choose before START; locked during a run.")
+        _estimator_box = QtWidgets.QVBoxLayout()
+        _estimator_box.setObjectName("estimatorLayout")
+        _estimator_box.setSpacing(2)
+        _estimator_box.addWidget(self.estimator_lbl)
+        _estimator_box.addWidget(self.cBox_Estimator)
+        self.gridSetup.addLayout(_estimator_box, 5, 0, 1, 2)
 
         # --- datalog sampling / elapsed time (gridLayout_5) ------------- #
         self.gridLayout_5 = QtWidgets.QGridLayout()
@@ -520,7 +534,7 @@ class Ui_MainWindow(object):
         self.sampling_time_lbl.hide()
         self.cBox_sampling_time.hide()
         # R2: datalog sampling settings live in the Measurement Setup card.
-        # ⚠️ Row 6, not 5: row 5 is the estimator checkbox above. Two items in
+        # ⚠️ Row 6, not 5: row 5 is the measurement-method drop-down above. Two items in
         # one cell of a QGridLayout are drawn ON TOP of each other, which is how
         # "Time elapsed (sec)" and the checkbox ended up overprinted (2026-09-16).
         self.gridSetup.addLayout(self.gridLayout_5, 6, 0, 1, 2)

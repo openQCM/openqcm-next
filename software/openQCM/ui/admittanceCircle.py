@@ -69,9 +69,19 @@ def taubin_circle(x, y):
     return xc + mx, yc + my, float(np.sqrt(r2))
 
 
+# the measurement methods that run no fit: "argmax" (maximum of G) and
+# "legacy" (main's amplitude peak, 2026-12-17)
+NO_FIT_MODES = ("argmax", "legacy")
+
+
+def no_fit_mode(fit):
+    """True when the fit dict comes from a run whose method fits nothing."""
+    return bool(fit) and fit.get("mode") in NO_FIT_MODES
+
+
 def is_experimental(fit):
     """True when the fit dict carries a published rotated-Lorentzian model."""
-    return bool(fit) and fit.get("mode") != "argmax" and all(
+    return bool(fit) and not no_fit_mode(fit) and all(
         finite(fit.get(k)) for k in ("gmax_mS", "phi_deg", "g_off_mS"))
 
 

@@ -106,10 +106,10 @@ class PublishResonanceTests(unittest.TestCase):
         self.assertEqual(len(self.proc._parser6.lines), 1)
         self.assertIn("published by the phase-shifted Lorentzian fit", self.proc._parser6.lines[0])
 
-    def test_the_default_mode_is_the_standard(self):
+    def test_the_default_mode_is_the_lorentzian_fit(self):
         proc = MultiscanProcess(None)                              # no set_estimator()
-        self.assertEqual(proc.estimator_mode(), "argmax")
-        self.assertEqual(Constants.IMPEDANCE_ESTIMATOR, "argmax")
+        self.assertEqual(proc.estimator_mode(), "lorentzian")
+        self.assertEqual(Constants.IMPEDANCE_ESTIMATOR, "lorentzian")
 
     def test_counts_start_at_zero_for_an_unseen_overtone(self):
         self.assertEqual(self.proc.psl_counts(4), (0, 0))
@@ -179,12 +179,16 @@ class WorkerMessageTests(unittest.TestCase):
         self.assertEqual(self.w.get_GB_seq(2), 1)
 
     def test_the_datalog_name_says_which_estimator_wrote_it(self):
-        for mode, suffix in (("lorentzian", "multi_lorentzian"), ("argmax", "multi"), (None, "multi")):
+        for mode, suffix in (("lorentzian", "multi_lorentzian"), ("argmax", "multi"),
+                             ("legacy", "multi_legacy"), (None, "multi_lorentzian")):
             w = Worker(sampling_time=7, estimator=mode)
             w._csv_filename = "2026-09-16_10-00-00"; w._source = SourceType.multiscan
             self.assertEqual(w.get_csv_filename(), "2026-09-16_10-00-00_%s.csv" % suffix, mode)
             self.assertEqual(w._amplitude_datalog_name(), "2026-09-16_10-00-00_%s_amplitude" % suffix, mode)
-            self.assertEqual(w.get_estimator(), mode or "argmax")
+            self.assertEqual(w.get_estimator(), mode or "lorentzian")
+            # a legacy run writes no _amplitude file: its F is the datalog's
+            self.assertEqual(w._amplitude_datalog_on(),
+                             Constants.DATALOG_AMPLITUDE_TOO and mode != "legacy", mode)
 
     def test_an_older_message_leaves_the_fit_buffer_empty(self):
         self.w._queue_data_GB_multi(self._message(1, with_fit=False))

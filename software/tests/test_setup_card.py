@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""The Measurement Setup card: no two widgets in one cell, and the estimator box is there.
+"""The Measurement Setup card: no two widgets in one cell, and the method drop-down is there.
 
     cd software && PYTHONPATH=. python -m unittest tests.test_setup_card -v
 
@@ -46,21 +46,23 @@ class SetupCardTests(unittest.TestCase):
         clashes = {k: v for k, v in _cells(self.ui.gridSetup).items() if len(v) > 1}
         self.assertEqual(clashes, {}, "cells used twice: %s" % clashes)
 
-    def test_the_estimator_box_is_in_the_setup_card_and_off(self):
-        chk = self.ui.chk_ExperimentalFit
-        self.assertIs(chk.parent(), self.ui.groupSetup)
-        self.assertGreaterEqual(self.ui.gridSetup.indexOf(chk), 0)
-        self.assertFalse(chk.isChecked())
-        self.assertTrue(chk.toolTip())
+    def test_the_method_drop_down_is_in_the_setup_card_in_marcos_order(self):
+        box = self.ui.cBox_Estimator
+        self.assertIs(box.parent(), self.ui.groupSetup)
+        self.assertEqual([box.itemData(i) for i in range(box.count())],
+                         ["lorentzian", "argmax", "legacy"])
+        self.assertEqual(box.currentData(), "lorentzian")          # the default
+        self.assertTrue(box.toolTip())
+        self.assertFalse(hasattr(self.ui, "chk_ExperimentalFit"))
 
-    def test_its_label_fits_the_sidebar(self):
-        """The card is ~290 px wide and a QCheckBox neither wraps nor elides."""
-        chk = self.ui.chk_ExperimentalFit
+    def test_its_texts_fit_the_sidebar(self):
+        """The card is ~290 px wide and the combo does not elide its current text."""
+        box = self.ui.cBox_Estimator
         # offscreen has no real fonts (HANDOFF §6), so this bounds the TEXT, not its pixels:
-        # 27 characters at the ~7.6 px/char measured on the real platform is ~205 px plus the
-        # ~22 px indicator, inside the ~250 px the card leaves for it.
-        self.assertLessEqual(len(chk.text()), 30, chk.text())
-        self.assertIn("Experimental", chk.text())
+        # 22 characters at the ~7.6 px/char measured on the real platform is ~170 px plus the
+        # chevron, inside the ~250 px the card leaves for it.
+        for i in range(box.count()):
+            self.assertLessEqual(len(box.itemText(i)), 22, box.itemText(i))
 
 
 if __name__ == "__main__":

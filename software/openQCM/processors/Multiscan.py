@@ -456,8 +456,10 @@ class MultiscanProcess(multiprocessing.Process):
     # plausible number needs a witness that says which path ran, or it is not
     # verifiable (HANDOFF §6).
     def set_estimator(self, mode):
-        """"argmax" (standard) or "lorentzian" (experimental); None keeps the default.
-        Must be called before start(): the acquisition runs in a child process."""
+        """"lorentzian" (phase-shifted Lorentzian on G), "argmax" (maximum and
+        half-height width of G) or "legacy" (main's amplitude peak and -0.3 dB
+        band); None keeps the default. Must be called before start(): the
+        acquisition runs in a child process."""
         self._estimator = mode
 
     def estimator_mode(self):
@@ -1010,6 +1012,21 @@ class MultiscanProcess(multiprocessing.Process):
             overtone_number, freq_range, G_exact_S,
             float(frequency_resonance_G), float(abs(half_bandwidth)))
 
+        # VER 0.1.6G the pair that goes to F/D, the datalog and the tracker.
+        # "legacy" (2026-12-17, Marco) is main's measurement: the maximum of the
+        # fitted amplitude and its -0.3 dB band, the same `band` main logs. Its
+        # D is that band over the frequency, in ppm like the other two methods
+        # (Marco's choice "b"): NOT main's number, which is the band in Hz/1e6,
+        # and not a half-height width either, so a legacy D compares with
+        # nothing but another legacy D. G, B and the impedance views are fed
+        # from `published` (the maximum of G) in every mode, and the GB message
+        # says the mode, so the views can say the datalog did not come from G.
+        if self.estimator_mode() == "legacy":
+            pub_fres = float(band.peak_frequency)
+            pub_gamma = 0.5 * float(band.bandwidth)
+        else:
+            pub_fres, pub_gamma = published.fres, published.gamma
+
         # B is ODD in phi and needs the sign, which comes from undoing the fold.
         # ONLY when there is a fold: on a damped load the true phase never
         # crosses zero, the reading already IS the signed phase, and flipping
@@ -1186,7 +1203,7 @@ class MultiscanProcess(multiprocessing.Process):
         # VER 0.1.5a_G_DEV
         # self._my_list_f[overtone_number].append( frequency_resonance )
         # VER 0.1.6G the PUBLISHED frequency: fit or fallback, see _publish_resonance
-        self._my_list_f[overtone_number].append( published.fres )
+        self._my_list_f[overtone_number].append( pub_fres )
         
         # self._my_list_d[overtone_number].append( (Qfac_fit/1000000) )
         # VER 0.1.5a_G_DEV
@@ -1214,9 +1231,9 @@ class MultiscanProcess(multiprocessing.Process):
         # what HANDOFF records independently ("Gamma reaches 2.5 kHz", "a 62 Hz
         # band inside an 18 kHz span"). The published column did not hold the
         # quantity the instrument had been validated against.
-        _f_res = published.fres
+        _f_res = pub_fres
         if _f_res and np.isfinite(_f_res) and _f_res > 0:
-            _dissipation_ppm = 2.0 * published.gamma / _f_res * 1e6
+            _dissipation_ppm = 2.0 * pub_gamma / _f_res * 1e6
         else:
             _dissipation_ppm = float("nan")
         self._my_list_d[overtone_number].append( _dissipation_ppm )
@@ -1265,7 +1282,8 @@ class MultiscanProcess(multiprocessing.Process):
         if self._k <= self._environment:
             # current value is raw
             # VER 0.1.5a_G_DEV / 0.1.6G: the published value, fit or fallback
-            _track = published.fres
+            # (or the amplitude peak in a legacy run)
+            _track = pub_fres
         else:
             # current value as average 
             _track = self._freq_range_mean [overtone_number]

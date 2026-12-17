@@ -31,8 +31,10 @@ THE RULE (Marco, 2026-09-16): what this window shows is what the process used to
 produce the logged numbers. So this window fits NOTHING. Every curve is either a
 shipped array or the shipped model evaluated on the shipped axis; every number in
 the table came out of the process. If the producer shipped no fit (an older
-process, or Constants.IMPEDANCE_ESTIMATOR = "argmax") the window shows the
-measured G with the maximum marked and says so.
+process, or a run whose method is "argmax" or "legacy") the window shows the
+measured G with the maximum marked and says so. In a LEGACY run the datalog's F
+and D come from the amplitude, not from G: what this window shows is then the
+maximum of G for reference, and its titles say that too.
 
 What went away with the rewrite of 2026-09-16, on purpose: the BVD circle fit
 (FIT 1), the symmetric Lorentzian refitted in the GUI (FIT 2), R1, L1, the
@@ -495,12 +497,16 @@ class ImpedanceFitWindow(QtWidgets.QWidget):
                 if redraw:
                     self._draw_selected()
                 seen = [d["fit"] for d in self._last if d is not None and d["fit"] is not None]
-                standard = bool(seen) and all(f.get("mode") == "argmax" for f in seen)
+                standard = bool(seen) and all(circ.no_fit_mode(f) for f in seen)
                 if standard:
                     # in a standard run no fit runs at all: counting them would read
                     # as "the fit keeps failing", which is not what is happening
-                    self.lblStatus.setText("%d overtone(s) updated — STANDARD estimator, "
-                                           "no fit in this run" % changed)
+                    legacy = any(f.get("mode") == "legacy" for f in seen)
+                    self.lblStatus.setText(
+                        "%d overtone(s) updated — LEGACY run: F and D logged from the "
+                        "amplitude, G shown for reference" % changed if legacy else
+                        "%d overtone(s) updated — STANDARD estimator, "
+                        "no fit in this run" % changed)
                 else:
                     fits = sum(1 for f in seen if f.get("source") == "fit")
                     self.lblStatus.setText("%d overtone(s) updated — %d published by the fit"
@@ -548,9 +554,11 @@ class ImpedanceFitWindow(QtWidgets.QWidget):
         D = 2.0 * gam_pub / f_pub * 1e6 if f_pub else float("nan")
         delta_txt = ("-" if not circ.finite(d["delta"]) else
                      "no fold" if d["delta"] == 0.0 else "%+.2f" % d["delta"])
-        standard = fit is not None and fit.get("mode") == "argmax"
+        standard = circ.no_fit_mode(fit)
         if fit is None or standard:
             vals = ("%d" % (2 * idx + 1),
+                    "LEGACY run: logged from the amplitude; G maximum shown"
+                    if standard and fit.get("mode") == "legacy" else
                     "STANDARD: maximum of G, half-height width" if standard
                     else "maximum of G (no fit shipped)",
                     "%.1f" % f_pub, "%.1f" % gam_pub, "%.2f" % D, "-", "-",
@@ -665,18 +673,20 @@ class ImpedanceFitWindow(QtWidgets.QWidget):
         self._draw_channels(pane, d, fx, gx, x)
         model = self.model_curve(idx, fx)
         fit = d["fit"]
-        if fit is not None and fit.get("mode") == "argmax":
-            model = None                      # the standard run: no fit exists to draw
+        if circ.no_fit_mode(fit):
+            model = None                      # the standard/legacy run: no fit exists to draw
         if model is None:
             pane.curveFit.setData(x=np.array([]), y=np.array([]))
             pane.curveR.setData(x=np.array([]), y=np.array([]))
             pane.zeroR.setData(x=np.array([]), y=np.array([]))
             pane.window.setRegion((0, 0))
             pane.markArg.setPos(0.0)
-            standard = fit is not None and fit.get("mode") == "argmax"
+            standard = circ.no_fit_mode(fit)
             pane.set_title(pane.pG, "G(f) | %s: maximum of G %.1f Hz | "
                            "Γ half height %.1f Hz | D = %.2f ppm%s"
-                           % ("STANDARD estimator" if standard else "published",
+                           % (("LEGACY run, logged from the amplitude; shown"
+                               if fit.get("mode") == "legacy" else "STANDARD estimator")
+                              if standard else "published",
                               f_pub, d["gam_pub"], 2.0 * d["gam_pub"] / f_pub * 1e6,
                               "" if standard else " | no fit shipped by the process"))
             pane.set_title(pane.pR, "residual: no fit in this run" if standard else "residual: no fit")

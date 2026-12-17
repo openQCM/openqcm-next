@@ -423,9 +423,13 @@ Kanazawa–Gordon, and the reason for this whole path.
 Resolution is therefore 1 Hz by construction; the smoothing of §3 is what keeps that from being
 noise-limited.
 
-**This is the STANDARD estimator** (Marco, 2026-09-16): `argmax` of G is what every run publishes, unless the
-box "Experimental: phase-shifted Lorentzian fit" in the Measurement Setup is checked before START
-(`Constants.IMPEDANCE_ESTIMATOR = "argmax"` is the default).
+**This is the "Max / half width of G" method** (`argmax`). From 2026-09-16 it was the standard, with the
+phase-shifted Lorentzian as an experimental checkbox. Since 2026-12-17 (Marco) the Measurement Setup has a
+**Measurement method** drop-down with three methods: the phase-shifted Lorentzian of §7.1 (`lorentzian`,
+the default, `Constants.IMPEDANCE_ESTIMATOR`), this one (`argmax`), and `main`'s amplitude method
+(`legacy`: maximum of the amplitude and its −0.3 dB band, D = band / f_res in ppm, datalog
+`<ts>_multi_legacy.csv`). In a legacy run G and B are still computed and shown, but the logged F and D do
+not come from them.
 
 ### 7.1 The experimental option — the phase-shifted Lorentzian on G
 

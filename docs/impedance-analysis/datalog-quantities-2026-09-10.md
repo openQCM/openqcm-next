@@ -1,7 +1,9 @@
 # What the two datalogs actually record — `main` versus `impedance-analysis`
 
-> ⚠️ **Since 2026-09-16** a run can be made in an **experimental** mode (Measurement Setup, box
-> "Experimental: phase-shifted Lorentzian fit"): its datalog is then named `<ts>_multi_lorentzian.csv` and
+> ⚠️ **Since 2026-12-17** the method is a drop-down in the Measurement Setup, the phase-shifted Lorentzian
+> being the default; a third method, `legacy`, logs `main`'s amplitude pair (D = band / F in ppm) to
+> `<ts>_multi_legacy.csv`. **From 2026-09-16** a run could be made in an **experimental** mode (Measurement
+> Setup, box "Experimental: phase-shifted Lorentzian fit"): its datalog is then named `<ts>_multi_lorentzian.csv` and
 > its `Frequency_n` / `Dissipation_n` come from the fit (`core/lorentzian.py`, `ALGORITHM.md` §7.1), with the
 > maximum of G and the half-height width described below as seed and fallback. A standard run keeps the
 > name `<ts>_multi.csv` and the quantities below, unchanged. The two are not comparable: the frequency

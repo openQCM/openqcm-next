@@ -59,6 +59,7 @@ from openQCM.core.constants import Constants
 from openQCM.common.logger import Logger as Log
 from openQCM.ui import theme
 from openQCM.ui.plotMenu import PlotMenu
+from openQCM.ui import admittanceCircle as circ
 
 TAG = "[ImpedanceDataView]"
 
@@ -308,7 +309,7 @@ class ImpedanceDataViewDialog(QtWidgets.QDialog):
         except (AttributeError, TypeError, IndexError):
             fit = None            # a worker from before the fit travelled
         by_fit = bool(fit) and fit.get("source") == "fit"
-        standard = bool(fit) and fit.get("mode") == "argmax"       # a STANDARD run: no fit exists
+        standard = circ.no_fit_mode(fit)          # a STANDARD or LEGACY run: no fit exists
 
         if freq is None or g is None or freq.size != g.size:
             pane.clear_overlay()
@@ -368,7 +369,10 @@ class ImpedanceDataViewDialog(QtWidgets.QDialog):
         pane.frame_once(f_res, gamma, float(freq[0]), float(freq[-1]))
 
         notes = ""
-        if standard:
+        if standard and fit.get("mode") == "legacy":
+            notes += ("  |  LEGACY run: F and D logged from the amplitude; shown: maximum of G, "
+                      "band = measured half-height crossings")
+        elif standard:
             notes += "  |  STANDARD estimator: maximum of G, band = measured half-height crossings"
         elif by_fit:
             notes += ("  |  EXPERIMENTAL, published by the fit: band f_r ± Γ, φ {:+.1f}°, maximum of G "

@@ -191,7 +191,7 @@ class Worker:
         # VER 0.1.4
         self._sampling_time = sampling_time
         # VER 0.1.6G the run's estimator, chosen in the Measurement Setup before
-        # START: "argmax" (standard) or "lorentzian" (experimental); None = default
+        # START: "lorentzian", "argmax" or "legacy"; None = default
         self._estimator = estimator
         self.time_elapsed = 0
 
@@ -1060,7 +1060,7 @@ class Worker:
                         # the comparison row: main's pair, same instant, same temperature --
                         # from the same clock message (fields 6-7, this branch), so the two
                         # files describe the same cycle even behind a backlog
-                        if Constants.DATALOG_AMPLITUDE_TOO:
+                        if self._amplitude_datalog_on():
                             FileStorage.CSVsave_Multi(self._amplitude_datalog_name(), Constants.csv_export_path,
                                                       int((time_current - self._timestart))/_millisec,
                                                       self._d3_store,
@@ -1114,7 +1114,7 @@ class Worker:
                                                   self._d3_store, self._F_store_buffer_averaging, self._D_store_buffer_averaging,
                                                   when_s=time_current/_millisec)
                         # the comparison row, averaged over the same sampling window
-                        if Constants.DATALOG_AMPLITUDE_TOO:
+                        if self._amplitude_datalog_on():
                             FileStorage.CSVsave_Multi(self._amplitude_datalog_name(), Constants.csv_export_path,
                                                       int((time_current - self._timestart)/_millisec),
                                                       self._d3_store, self._F_store_buffer_averaging_a, self._D_store_buffer_averaging_a,
@@ -1176,14 +1176,25 @@ class Worker:
     # Returns the datalog CSV filename of the current acquisition
     ###########################################################################
     def get_estimator(self):
-        """The run's estimator mode: "argmax" (standard) or "lorentzian" (experimental)."""
+        """The run's measurement method: "lorentzian" (phase-shifted Lorentzian on G),
+        "argmax" (maximum and half-height width of G) or "legacy" (main's amplitude
+        peak and -0.3 dB band)."""
         return self._estimator or Constants.IMPEDANCE_ESTIMATOR
 
+    # a datalog says by its name which method wrote it (Marco, D7): the three
+    # are not comparable with each other
+    _MULTI_SUFFIX = {"lorentzian": "multi_lorentzian", "argmax": "multi",
+                     "legacy": "multi_legacy"}
+
     def _multi_suffix(self):
-        """`multi` for the standard estimator, `multi_lorentzian` for the experimental
-        one (Marco, D7): a datalog says by its name which estimator wrote it, and the
-        two are not comparable."""
-        return "multi" if self.get_estimator() != "lorentzian" else "multi_lorentzian"
+        """`multi_lorentzian`, `multi` (maximum of G) or `multi_legacy`."""
+        return self._MULTI_SUFFIX.get(self.get_estimator(), "multi")
+
+    def _amplitude_datalog_on(self):
+        """The `_amplitude` comparison file is written beside the datalog unless the run
+        is legacy: there its frequency IS the datalog's, and its D is main's band/1e6
+        of the same sweep, so the pair adds nothing a second file should hold."""
+        return Constants.DATALOG_AMPLITUDE_TOO and self.get_estimator() != "legacy"
 
     def _amplitude_datalog_name(self):
         """`<ts>_multi_amplitude` (or `<ts>_multi_lorentzian_amplitude`): main's quantities,

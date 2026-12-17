@@ -506,12 +506,12 @@ class MainWindow(QtGui.QMainWindow):
                              export_enabled = False,
                              sampling_time = self._get_sampling_time(),
                              estimator = self._get_estimator())
-        # VER 0.1.6G say which estimator governs this run, in the System Log,
+        # VER 0.1.6G say which method governs this run, in the System Log,
         # before the first sweep: the datalog's name will say it too
-        print("Estimator for this run: %s" % (
-            "EXPERIMENTAL phase-shifted Lorentzian fit on G (fallback: maximum of G), "
-            "datalog *_multi_lorentzian.csv" if self._get_estimator() == "lorentzian"
-            else "STANDARD maximum of G and half-height width, datalog *_multi.csv"))
+        if self._get_source() == SourceType.multiscan:
+            print("Measurement method for this run: %s"
+                  % self._ESTIMATOR_DESCRIPTION.get(self._get_estimator(),
+                                                    self._get_estimator()))
 
         # Hand the serial port over to the acquisition process: release the
         # persistent GUI handle so the child can open it exclusively.
@@ -1231,13 +1231,22 @@ class MainWindow(QtGui.QMainWindow):
         _my_index = self.ui.cBox_sampling_time.currentIndex()
         return _my_index
         
+    _ESTIMATOR_DESCRIPTION = {
+        "lorentzian": "phase-shifted Lorentzian fit on G (fallback: maximum of G), "
+                      "datalog *_multi_lorentzian.csv",
+        "argmax": "maximum of G and half-height width, datalog *_multi.csv",
+        "legacy": "LEGACY maximum of the amplitude and -0.3 dB band (D = band / F, ppm), "
+                  "datalog *_multi_legacy.csv",
+    }
+
     def _get_estimator(self):
-        """The run's estimator from the Measurement Setup box: "lorentzian" when the
-        experimental fit is checked, "argmax" (the standard) otherwise."""
+        """The run's measurement method from the Measurement Setup drop-down:
+        "lorentzian", "argmax" or "legacy" (the item's data)."""
         try:
-            return "lorentzian" if self.ui.chk_ExperimentalFit.isChecked() else "argmax"
+            value = self.ui.cBox_Estimator.currentData()
         except AttributeError:
-            return Constants.IMPEDANCE_ESTIMATOR
+            value = None
+        return value or Constants.IMPEDANCE_ESTIMATOR
 
     def _get_sampling_time(self):
         index = self.ui.cBox_sampling_time.currentIndex()
@@ -1794,6 +1803,16 @@ class MainWindow(QtGui.QMainWindow):
         # so it follows the connection, not the idle port
         self._sync_pid_control()
 
+    def _enable_estimator(self, enabled):
+        """The measurement-method drop-down: editable only while idle, and only in
+        multiscan, the one mode that reads it (single mode always measures the
+        amplitude peak, Peak Detection publishes nothing)."""
+        try:
+            self.ui.cBox_Estimator.setEnabled(
+                bool(enabled) and self._get_source() == SourceType.multiscan)
+        except AttributeError:
+            pass
+
     def _enable_ui(self, enabled):
 
         #:param enabled: The value to be set for the UI elements :type enabled: bool
@@ -1832,9 +1851,9 @@ class MainWindow(QtGui.QMainWindow):
         # self.ui.chBox_export.setEnabled(enabled)
 
         self.ui.cBox_Source.setEnabled(enabled)
-        # VER 0.1.6G the estimator is chosen before START and locked while running:
+        # VER 0.1.6G the method is chosen before START and locked while running:
         # the acquisition process received it once, at start
-        self.ui.chk_ExperimentalFit.setEnabled(enabled)
+        self._enable_estimator(enabled)
         self.ui.pButton_Stop.setEnabled(not enabled)
 
         # TODO delete the sample
@@ -6028,6 +6047,9 @@ class MainWindow(QtGui.QMainWindow):
     def _source_changed(self):
 
         # It is connected to the indexValueChanged signal of the Source ComboBox.
+
+        # the source can only change while idle
+        self._enable_estimator(True)
 
         # single frequency measurement
         if self._get_source() == SourceType.serial:

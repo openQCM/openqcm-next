@@ -199,7 +199,22 @@ estimator below models. Reproduced by
 [`make_conductance_figure.py`](docs/impedance-analysis/figures/method/make_conductance_figure.py), which
 first checks the chain against the worked example of `ALGORITHM.md` §11.*
 
-### Experimental estimator: phase-shifted Lorentzian
+### Measurement method
+
+A multiscan run measures F and D with one of three methods, chosen in the **Measurement method**
+drop-down of the Measurement Setup before START and locked during the run:
+
+| Method | F and D | Datalog |
+|---|---|---|
+| **PS Lorentzian fit** (default) | the phase-shifted Lorentzian below, fitted to G; the maximum of G as fallback | `<ts>_multi_lorentzian.csv` |
+| **Max / half width of G** | the maximum of G and the two-sided half width at half height | `<ts>_multi.csv` |
+| **Legacy (amplitude)** | the method of `main`: maximum of the amplitude and its −0.3 dB band; D = band / F, in ppm | `<ts>_multi_legacy.csv` |
+
+The three datalogs are not comparable with each other. A legacy D is not the number `main` logs
+(`main` writes the band in Hz divided by 1e6). The first two methods also write `<ts>_..._amplitude.csv`
+with `main`'s quantities from the same sweeps. Single mode always uses the amplitude method.
+
+### The phase-shifted Lorentzian
 
 On this instrument the conductance peak is a complex Lorentzian rotated by an angle $\varphi$. The
 angle runs from −8° on the fundamental to −27° on the 9th overtone, the same in air and in liquid.
@@ -217,10 +232,8 @@ $$
 - **Fit:** the window is ±3Γ around the standard estimate, which is also the seed of the fit.
 - **Gate:** each fit must pass checks on the rms residual, $|\varphi|$ and the fitted Γ. A sweep that
   fails publishes the standard estimate instead. Every such fallback is counted and logged.
-- **Status:** this estimator is **experimental**. It is enabled per run in the Measurement Setup,
-  before START.
-- **Datalog:** an experimental run writes `<ts>_multi_lorentzian.csv`. It is not comparable with the
-  standard `<ts>_multi.csv`.
+- **Status:** the default method since 2026-12-17; the other two are chosen in the drop-down above.
+- **Datalog:** `<ts>_multi_lorentzian.csv`, not comparable with `<ts>_multi.csv` or `<ts>_multi_legacy.csv`.
 
 The full chain, with every constant, guard and validation, is in
 [`docs/impedance-analysis/ALGORITHM.md`](docs/impedance-analysis/ALGORITHM.md).
