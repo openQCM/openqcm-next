@@ -5,6 +5,17 @@ Conventional Commits. Versions are marked by Git tags.
 
 ## [Unreleased] — `impedance-analysis`
 
+### Removed — Tools → Conductance Data (2026-12-17)
+
+The matplotlib/tkinter conductance viewer (`sweep_data/plot_conductance.py`) was the first view of the impedance
+curves; Raw Data View, Impedance Data View and Impedance Fit (live) replace it (Marco). Removed: the menu action, the
+`_conductance_data_plot` handler, the script (1286 lines) and `Constants.plot_color_multi_g`, which only that script
+read. `sweep_data/fit_admittance.py` and the older "Raw Data (from sweep files)" viewer stay, so matplotlib stays in
+the requirements: both load it on use only. Tools menu checked headless (the entry is gone, nothing under
+`sweep_data/`, matplotlib or tkinter is loaded at start-up); 100 tests OK. Branch only: `main` never had this view.
+
+Commit `d9edc19`.
+
 ### Fixed — only a finite value moves the tracking window or reaches the tracking file (2026-12-17)
 
 - **`elaborate_multi`.** An overtone whose averaged frequency is NaN (two or more warm-up sweeps missed) raised

@@ -128,7 +128,8 @@ without checking the tables first.
 
 It conflicts on CHANGELOG.md, HANDOFF.md, README.md, conductance-calculation.md, constants.py,
 Multiscan.py, worker.py, mainWindow.py and the PeakFrequencies files — and, where there is no
-textual conflict, it **silently** deletes `sweep_data/plot_conductance.py`, restores the three dead
+textual conflict, it **silently** deletes branch-only files (`sweep_data/plot_conductance.py`, until its removal on
+2026-12-17), restores the three dead
 Qt-Designer UI files and re-tracks `Calibration_5MHz.txt`. Verified with
 `git merge-tree --write-tree`.
 
@@ -201,8 +202,8 @@ What is specific to this branch:
   more canvases a window has — and `ui/impedanceFitWindow.py` attaches `PlotMenu` **per tab**, which
   is five more scenes again.
 
-- ⚠️ **`_conductance_data_plot` was the only caller of `window_pro` left after the log-viewer
-  retirement** (2026-08-27). It had copied `_raw_data_plot`'s `self.window_pro.hide()`, which
+- ⚠️ **`_conductance_data_plot` (removed 2026-12-17 with Tools → Conductance Data) was the only
+  caller of `window_pro` left after the log-viewer retirement** (2026-08-27). It had copied `_raw_data_plot`'s `self.window_pro.hide()`, which
   `main` removed in the same port without being able to see this copy. Worth remembering as the
   shape of the risk: a branch-only method that begins as a copy of a `main` method keeps its bugs
   and loses its fixes.
@@ -212,24 +213,14 @@ What is specific to this branch:
   five go through `resonance.savitzky_golay`. The magnitude-path band is computed only for the error
   flags: what gets logged is the conductance-derived pair, so `index_peak_fit`,
   `frequency_resonance` and `Qfac_fit` are dead here.
-- **One extra baseline site** reads `Constants.BASELINE_POLY_ORDER` that `main` could not know about:
-  the V_MAG baseline in `sweep_data/plot_conductance.py`. The second one, `baseline_coeffs_Vmag()` in
-  `Multiscan.py`, went with OPTIMIZATION_PLAN E1 (`9440312`): it was refitted on every sweep and its
-  result was never read.
+- **No extra baseline site is left.** The V_MAG baseline in `sweep_data/plot_conductance.py` went with
+  that script (2026-12-17); `baseline_coeffs_Vmag()` in `Multiscan.py` went with OPTIMIZATION_PLAN E1
+  (`9440312`): it was refitted on every sweep and its result was never read.
 - **The sweep dump writes a second series** here, `g<n>.txt` with the divider's raw `V_MAG`/`V_PHS`.
   It goes through the shared module via its `prefix` parameter, which was added on `main` first
   (`0b6c6c3`) precisely so this branch needs no copy of `sweepDump.py`.
 - **`ui/impedanceFitWindow.py`** is branch-only: one tab per overtone like Raw Data View, all overtones
   refitted per tick because the table shows them all, only the visible tab drawn.
-- ⚠️ **`Constants.plot_color_multi_g` does not track the curve palettes.** The two ramps
-  (`plot_color_multi` blue, `plot_color_multi_diss` brown) arrived from `main` on 2026-08-27 and are
-  specified in luminance; their rules are in `main`'s HANDOFF §3. `plot_color_multi_g` is
-  branch-only, feeds 26 call sites in `sweep_data/plot_conductance.py` — conductance, phase and raw
-  magnitude alike — and is a copy of an **older** blue list that was never the current one. Do not
-  assume a figure from that script uses the same colours as the GUI.
-- ⚠️ **`sweep_data/plot_conductance.py` still has its own `savitzky_golay`.** It differs from
-  `resonance.py` only in its docstring and the wording of its exception messages — the numerical body
-  is identical, so it is a benign duplicate, unlike the `plot_sweep_spline.py` copy that was removed.
   Worth folding in next time that file is touched.
 
 ## 2. Branches
@@ -589,7 +580,9 @@ MAG/PHASE signals (software post-processing; same firmware/protocol as the class
   core in a standard run, `LocusFramer` for the range; ⚠️ anchored on the published f_res from
   `get_fr_G_buffer`, NOT on `peaks_mag`, which is the calibration centre of the sweep and sat ~900 Hz off at
   the bench — anchoring there gave a circle twice the fit window's). The locus had gone on 2026-09-16
-  morning and returned that evening (Marco). Plus **Tools → Conductance Data** (`actionConductance_Data`).
+  morning and returned that evening (Marco). **Tools → Conductance Data** (`actionConductance_Data`, the
+  matplotlib/tkinter viewer of `sweep_data/plot_conductance.py`) was removed on 2026-12-17 (`d9edc19`,
+  Marco): the three views above replace it.
 - **Console** (2026-10-01, Marco: "il terminale è troppo verboso"): a standard run prints no
   per-overtone line. An experimental run reports which estimator published — at the first sweep of
   each overtone and at every change of source — through `add_message()` only, i.e. once, on the
@@ -705,14 +698,14 @@ MAG/PHASE signals (software post-processing; same firmware/protocol as the class
   locus has more room in the current one. ⚠️ The three gate parameters (`PSL_RMS_MAX`,
   `PSL_PHI_MAX_DEG`, `PSL_GAMMA_RATIO`) are parameters of the measurement, set at ten times the measured
   spread; keep them visible. No third datalog (Marco). Datalogs before and after T2 are not comparable.
-- `software/openQCM/sweep_data/plot_conductance.py`: offline analysis script — the reference
-  implementation everything above was validated against. Reads the `g<n>.txt` sweeps (same
-  3-column layout as `<n>.txt`, but columns 2–3 are the **raw AD8302 voltages** V_MAG / V_PHS
-  in volts, not dB/degrees), documented in `software/docs/DATA_FORMAT_sweep_data.md`.
-  Imported **inside `_conductance_data_plot()`**, and `ui/impedanceFitWindow.py` loads
-  `sweep_data/fit_admittance.py` on the first window, not at import (`857e518`). Nothing under
-  `sweep_data/` is imported at module level from code that ships, on either branch: a release tree
-  may drop the directory, and matplotlib and tkinter no longer load at start-up (measured).
+- `software/openQCM/sweep_data/plot_conductance.py`, the offline script everything above was first
+  validated against, was removed on 2026-12-17 (`d9edc19`) with Tools → Conductance Data; it is in the
+  history. The `g<n>.txt` sweeps it read (raw AD8302 voltages V_MAG / V_PHS in volts) are documented in
+  `software/docs/DATA_FORMAT_sweep_data.md` and read by `sweep_data/fit_admittance.py`, which
+  `ui/impedanceFitWindow.py` loads on the first window, not at import (`857e518`). Nothing under
+  `sweep_data/` is imported at module level from code that ships, on either branch: a release tree may
+  drop the directory. matplotlib is still needed by the older "Raw Data (from sweep files)" viewer and by
+  `fit_admittance.py`'s figures, both loaded on use.
 - `docs/impedance-analysis/`: method documentation (`conductance-calculation.md`,
   `openQCM_Next_G_Impedance_Analysis.md`, 3 PDFs).
 - `README.md` § "Impedance Measurement Method" (2026-09-29): the public summary of the method, divider to
