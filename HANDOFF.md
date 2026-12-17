@@ -208,9 +208,15 @@ What is specific to this branch:
   shape of the risk: a branch-only method that begins as a copy of a `main` method keeps its bugs
   and loses its fixes.
 
+- **The impedance chain is `processors/impedanceChain.py`** (2026-12-17, `7f154f4`), a mixin that
+  `MultiscanProcess` inherits and single mode will too: the AD8302 conversions, the phase fold and offset,
+  the exact inversion, G/B, the maximum and half-height width of G, the measurement method
+  (`_publish_resonance`) and the G/B message (`impedance_sweep`). It was moved out of `elaborate_multi`
+  unchanged (replay identical) so that there is one chain, not a copy per process; change it there.
+  The per-overtone state (latched fold, fit counters, log de-duplication) lives on each process object.
 - **`elaborate_multi` is where the two lines of work meet.** The impedance work added **four** more
   Savitzky-Golay call sites beyond `main`'s one (the phase, `Vmag_corr`, `Vphase`, the raw `Vmag`); all
-  five go through `resonance.savitzky_golay`. The magnitude-path band is computed only for the error
+  five go through `resonance.savitzky_golay` (the two that remain live are in `impedanceChain.py`). The magnitude-path band is computed only for the error
   flags: what gets logged is the conductance-derived pair, so `index_peak_fit`,
   `frequency_resonance` and `Qfac_fit` are dead here.
 - **No extra baseline site is left.** The V_MAG baseline in `sweep_data/plot_conductance.py` went with

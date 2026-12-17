@@ -5,6 +5,23 @@ Conventional Commits. Versions are marked by Git tags.
 
 ## [Unreleased] — `impedance-analysis`
 
+### Changed — the impedance chain moves to `processors/impedanceChain.py` (2026-12-17)
+
+First step of giving single mode the three measurement methods (Marco). The analysis of one sweep moves out of
+`MultiscanProcess.elaborate_multi` into an `ImpedanceChain` mixin that `MultiscanProcess` inherits, unchanged:
+- SG + spline of V_MAG and V_PHS;
+- the phase fold and its offset;
+- the exact inversion to G and B, with the maximum and half-height width of G;
+- the measurement method and the G/B message.
+
+Single mode will use the same class instead of a copy. `elaborate_multi` now calls `_impedance_inputs()` and
+`impedance_sweep()`.
+
+Replay of the 2026-09-11 dumps, 11 cycles: `argmax` and `legacy` identical (685 messages); `lorentzian` identical
+except the fit's cost in ms, which is timing. 100 tests OK.
+
+Commit `7f154f4`.
+
 ### Added — measurement-method drop-down: PS Lorentzian (default), maximum of G, legacy (2026-12-17)
 
 The "Experimental: PS Lorentzian" checkbox of the Measurement Setup becomes a **Measurement method** drop-down
