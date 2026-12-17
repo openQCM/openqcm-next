@@ -229,6 +229,14 @@ class MultiscanProcess(multiprocessing.Process):
         # the instant the datalog row is stamped with when this is the last
         # overtone, and it gives the temperature plot one x per reading instead
         # of five readings stacked on the cycle's start.
+        # ⚠️ Warm-up: no averaged F/D/T exists yet, so there is no datalog clock.
+        # This gate used to be an AttributeError -- _temperature_mean did not
+        # exist before the first post-warm-up cycle -- swallowed by run()'s bare
+        # except. It held the clock back, but it also skipped
+        # elaborate_ampli_phase_multi (no amplitude/phase curves in warm-up)
+        # and hid any real exception of that phase (2026-12-17).
+        if self._k < self._environment:
+            return
         self._parser5.add5([self._my_time_array[overtone_number], self._temperature_mean, overtone_number,
                             overtone_number == self._last_overtone_in_cycle,
                             list(self._freq_range_mean), list(self._diss_mean)])
@@ -350,6 +358,9 @@ class MultiscanProcess(multiprocessing.Process):
         
         self._my_time = 0
         self._my_time_array = [0,0,0,0,0]
+        # set from the temperature buffer once the warm-up is over; defined here
+        # so that nothing can trip on its absence (see the clock in elaborate_multi)
+        self._temperature_mean = np.nan
         
         # init amplitude, phase frequency sweep buffer for each harmonic
         # fundamental 
@@ -1026,13 +1037,15 @@ class MultiscanProcess(multiprocessing.Process):
                                 Log.i(TAG, "Info: value error elaborate data")
 
                                 
-                            except:
-                                #if k > self._environment:
-                                #   print(TAG, "WARNING (ValueError): miscalculation")
-                                # self._flag_error_usb = 1
-                                if (k > Constants.environment):
-                                    print(TAG, "Info: exception general error elaborate data", end='\n')
-                                    Log.i(TAG, "Info: exception general error elaborate data")
+                            except Exception as e:
+                                # reported in warm-up too, and with its cause: the
+                                # warm-up silence hid a permanent AttributeError
+                                # for years (_temperature_mean, 2026-12-17)
+                                print(TAG, "Info: exception general error elaborate data "
+                                      "(overtone {}, sweep {}): {}: {}".format(
+                                          overtone_index, k, type(e).__name__, e), end='\n')
+                                Log.i(TAG, "Info: exception general error elaborate data "
+                                      "({}: {})".format(type(e).__name__, e))
                         
 # =============================================================================
 #                         # DEBUG_0.1.1a    
