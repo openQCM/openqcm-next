@@ -5,6 +5,21 @@ Conventional Commits. Versions are marked by Git tags.
 
 ## [Unreleased] — `impedance-analysis`
 
+### Fixed — Datalog View drew this branch's dissipation 10⁶ times too large (2026-12-17)
+
+`ui/dataLogView.py` multiplied every dissipation column by 1e6 and labelled it ppm. That holds for the legacy unit
+(`main`'s multiscan files, this branch's `*_amplitude` and single-mode files, and this branch's `*_multi.csv` written
+before D was published in ppm), not for this branch's current `*_multi.csv`, which already holds ppm: the 2026-12-16
+log's 26.07 ppm on the fundamental was drawn, read out and reported as 26 093 556 ppm.
+
+The file name cannot tell the two apart, because this branch's `*_multi.csv` changed unit under the same name. The
+magnitude can. Across the 189 logs in `logged_data` the legacy medians reach 0.0013 at most and the ppm medians start
+at 2.97, so `dissipation_scale()` scales by 1e6 below `LEGACY_DISSIPATION_MAX` = 0.1 and draws the values as they are
+above it. Curves, the reference readout and the two-window report all use the file's own scale.
+
+Verified: 5 new tests in `tests/test_datalog_view.py` built on rows of real files; 81 tests OK, 1 skipped. Commit
+`c601078`, cherry-picked to `main` as `3616491`, where all 49 logs read as legacy and nothing changes.
+
 ### Fixed — macOS 27: a sweep held by the USB serial driver no longer derails the run (2026-12-11)
 
 On the M5 Pro Mac mini (macOS 27.2, 26B123) multiscan runs fell out of step after minutes to tens of minutes, with or

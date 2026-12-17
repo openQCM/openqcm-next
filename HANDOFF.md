@@ -2,7 +2,7 @@
 
 > Technical starting point to continue development of the software and of the
 > `impedance-analysis` branch. Working language: Italian in chat, English in the repo.
-> Last updated: 2026-10-02.
+> Last updated: 2026-12-17.
 >
 > Starting a new session: paste [`docs/SESSION_PROMPT.md`](docs/SESSION_PROMPT.md)
 > as the first message. It is a shortcut into this file, not a replacement for it. On this branch the
@@ -978,6 +978,15 @@ whether φ_b applied as a correction recovers roundness has not been measured on
    on this hardware: past a few half-widths the locus has collapsed onto the offset point and
    the samples sit deepest in the AD8302's dynamic-range corner — without band restriction FIT 1
    puts the 9th overtone's Γ in air at 4.2× FIT 2's.
+
+### ⚠️ Datalog View: this branch's `*_multi.csv` holds D in ppm (2026-12-17)
+
+The viewer is shared with `main` and used to multiply every dissipation column by 1e6, the legacy unit's factor
+(bandwidth in MHz). This branch's `*_multi.csv` and `*_multi_lorentzian.csv` hold ppm, so 26.07 ppm was drawn as
+26 093 556 ppm. `dataLogView.dissipation_scale()` now decides per file from the median: below 0.1 legacy (×1e6), above
+ppm (×1). The file name cannot decide it, because this branch's own `*_multi.csv` were in the legacy unit until D was
+published in ppm (the August 2026 logs still are). `*_amplitude` files stay legacy. Commit `c601078`, on `main` as
+`3616491`.
 
 ## 5. Planned technical tasks (on `main`)
 
