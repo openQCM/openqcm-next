@@ -5756,6 +5756,14 @@ class MainWindow(QtGui.QMainWindow):
     
     # VER 0.1.6 TODO update legend 
     def _update_legend(self):
+        # ⚠️ Multiscan only. In single mode the overtone buttons reach this
+        # through _update_scan_selector, and it added the MULTISCAN lines to the
+        # legend: None when no multiscan run had happened yet, so pyqtgraph's
+        # ItemSample.paint raised "'NoneType' object has no attribute 'opts'" on
+        # every repaint (2026-12-17). Single mode's legend is set by START and
+        # Clear (_update_legend_single).
+        if self._get_source() != SourceType.multiscan:
+            return
         
         # VER 0.1.6 check the len of the peak file 
         pks = self.load_frequencies_file()
@@ -5774,6 +5782,9 @@ class MainWindow(QtGui.QMainWindow):
                 except:
                     print ("DEBUG: unable to remove legend item")
                     pass
+                # a line that does not exist yet has no style to show
+                if self._plt2_multiline[idx] is None or self._pltD_multiline[idx] is None:
+                    continue
                 try:
                     self._legend_f.addItem(item = self._plt2_multiline[idx], name = Constants.name_legend[idx])
                     self._legend_D.addItem(item = self._pltD_multiline[idx], name = Constants.name_legend[idx])
