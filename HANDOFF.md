@@ -916,6 +916,14 @@ sending: that is what turned one held sweep into a run that never resynced. The 
 rates, the Apple forum thread 856430) is in PR #8 and in the `impedance-analysis` CHANGELOG. Still open: an Apple
 Feedback report, and a check on macOS 27.2.1.
 
+### ⚠️ `_update_legend` is multiscan-only (2026-12-17)
+
+The F/D legends hold one entry per drawn line, and pyqtgraph paints each entry from its line's style. An entry
+whose line is `None` raises on every repaint (`'NoneType' object has no attribute 'opts'` in the terminal).
+The overtone buttons reach `_update_legend` in single mode too, through `_update_scan_selector`. So it returns
+unless the source is multiscan, and it skips lines not created yet. Single mode's legend belongs to START and
+Clear (`_update_legend_single`). `tests/test_legend.py`.
+
 ### A board unplugged during a run: the process ends, the window follows (2026-12-17)
 
 `_flag_error_usb` does **not** mean unplugged: timeouts, corrupt lines and TEC command failures raise it too. The

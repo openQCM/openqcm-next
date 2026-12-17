@@ -5,6 +5,23 @@ Conventional Commits. Versions are marked by Git tags.
 
 ## [Unreleased] — `main`
 
+### Fixed — the overtone buttons in single mode no longer put empty entries in the F/D legend (2026-12-17)
+
+The bug was reported by Marco from the terminal during single-mode runs. In single mode the overtone buttons reach
+`_update_legend` through `_update_scan_selector`, and that call added the multiscan lines to the frequency and
+dissipation legends. Before any multiscan run in the session those lines are `None`, and pyqtgraph's
+`ItemSample.paint` then printed `'NoneType' object has no attribute 'opts'` on every repaint. After a multiscan
+run the legend pointed at stale multiscan lines instead.
+
+`_update_legend` now acts in multiscan only, since the single-mode legend is set by START and Clear. It also
+skips lines that do not exist yet. The display only was affected, not the measurement or the datalog.
+
+Reproduced headless on both branches: single mode, fundamental button pressed, legend `[('1st', no line)]`. After
+the fix the legend is empty. New `tests/test_legend.py` (2 tests) fails on the old code. Tests: 104 OK on the
+branch, 32 OK on `main`.
+
+Commit `e4602d3`, cherry-picked from `impedance-analysis` `f343c21`.
+
 ### Fixed — only a finite value moves the tracking window or reaches the tracking file (2026-12-17)
 
 - **`elaborate_multi`.** An overtone whose averaged frequency is NaN (two or more warm-up sweeps missed) raised
