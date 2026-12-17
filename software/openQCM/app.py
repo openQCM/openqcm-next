@@ -18,6 +18,9 @@ from openQCM.ui import mainWindow
 
 TAG = ""#"[Application]"
 
+# the folder that holds the openQCM package, run.py and the runtime files
+SOFTWARE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
 
 ###############################################################################
 # Main Application
@@ -30,6 +33,16 @@ class OPENQCM:
     def __init__(self, argv=sys.argv):
           
         freeze_support()
+        # ⚠️ Every runtime file is read and written by a path RELATIVE to the
+        # software folder (openQCM/config.txt, the peak and calibration files,
+        # logged_data/), so the application only worked when started from
+        # there: `python software/run.py` from the repository root crashed in
+        # MainWindow.__init__ on openQCM/config.txt (2026-12-17). Move there
+        # first, before the logger creates logged_data/. The acquisition
+        # processes are spawned with this cwd and inherit it. A frozen build
+        # keeps its own layout and is left alone.
+        if not getattr(sys, "frozen", False):
+            os.chdir(SOFTWARE_DIR)
         self._args = self._init_logger()
         # One Worker costs ~100 file descriptors and START briefly holds two;
         # a terminal's default limit of 256 made START fail (2026-09-09). Lift
