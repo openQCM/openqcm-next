@@ -5,6 +5,14 @@ Conventional Commits. Versions are marked by Git tags.
 
 ## [Unreleased] — `main`
 
+### Fixed — START on a port that is gone no longer leaves the window "Connected" (2026-12-17)
+
+`start()` closes the GUI handle to hand the port to the acquisition process. When `Worker.start()` then found the port
+unavailable, only a popup followed: the window stayed "Connected" over a closed handle, and every TEC command and query
+failed silently. The failure branch now calls `_reacquire_serial_lock()`, which re-opens the port or, since `d74ac6d`,
+goes to Disconnected. Checked with the real `MainWindow` offscreen on a port that does not exist: Disconnected, popup,
+no process spawned (`~/Documents/openqcm-next-audit-harness/start_port_gone_probe.py`). Cherry-picked from `impedance-analysis` (`455d3ff`) as `37d5b62`, no conflict.
+
 ### Fixed — a board unplugged during a run ends the run and the connection (2026-12-17)
 
 Cherry-picked from `impedance-analysis` (`d74ac6d`) as `8eeb63d`. One conflict, in `_update_plot`, where the new check meets a comment line that differs by a trailing space. Taken as is. Bench done on the branch; 27 tests OK on `main`.
