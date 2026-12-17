@@ -436,7 +436,7 @@ openqcm-next/
 │   │   │   ├── pidControlDialog.py · tecCurrentView.py                              # TEC windows
 │   │   │   └── theme.py · widgets.py · plotMenu.py · popUp.py
 │   │   ├── sweep_data/                        # offline analysis scripts; sweep files are runtime
-│   │   │   └── plot_conductance.py · fit_admittance.py · plot_sweep_spline.py
+│   │   │   └── fit_admittance.py · plot_sweep_spline.py
 │   │   ├── res/ · icon/                       # icons and images
 │   │   ├── firmware_update/                   # Teensy loaders (macOS, Windows) and the 0.1.5d images
 │   │   ├── config.txt                         # sweep / sampling parameters (per machine)

@@ -111,8 +111,8 @@ it peaks.
 On the `impedance-analysis` branch `Multiscan.py` writes a **second family** of
 files next to the ones above, `g1.txt … g9.txt`, in the same directory and on the
 same acquisition cycle (same `FileStorage.TXT_sweeps_save` call site). They are the
-input of the conductance / impedance analysis (**Tools → Conductance Data**,
-`sweep_data/plot_conductance.py`).
+input of the offline conductance / impedance analysis
+(`sweep_data/fit_admittance.py`).
 
 Identical in every structural respect — plain text, no header, whitespace-delimited,
 `%.18e`, 18001 rows, same 1 Hz frequency grid — with **one difference: columns 2 and

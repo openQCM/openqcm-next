@@ -257,9 +257,6 @@ class Ui_MainWindow(object):
         self.actionRaw_Data.setObjectName("actionRaw_Data")
         self.actionTEC_current = QtWidgets.QAction("Tec Current", MainWindow)
         self.actionTEC_current.setObjectName("actionTEC_current")
-        # VER 0.1.6G conductance / impedance offline view (branch impedance-analysis)
-        self.actionConductance_Data = QtWidgets.QAction("Conductance Data", MainWindow)
-        self.actionConductance_Data.setObjectName("actionConductance_Data")
         # VER 0.1.6G live BVD circle + Lorentzian fit window
         self.actionImpedance_Fit = QtWidgets.QAction("Impedance Fit (live)", MainWindow)
         self.actionImpedance_Fit.setObjectName("actionImpedance_Fit")
@@ -278,7 +275,6 @@ class Ui_MainWindow(object):
         self.menuTools.addAction(self.actionPeakDataView)
         self.menuTools.addAction(self.actionPIDControl)
         self.menuTools.addAction(self.actionRaw_Data)
-        self.menuTools.addAction(self.actionConductance_Data)
         self.menuTools.addAction(self.actionImpedance_Fit)
         self.menuTools.addAction(self.actionTEC_current)
         self.actionSerialNumber = QtWidgets.QAction("Check Board Serial Number",

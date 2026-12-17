@@ -97,7 +97,7 @@ class MultiscanProcess(multiprocessing.Process):
     # ------------------------------------------------------------------------
     # VER 0.1.6G EXACT complex-divider inversion — THE PUBLISHED PATH
     # ------------------------------------------------------------------------
-    # Ported from sweep_data/plot_conductance.py, where it was validated
+    # Ported from sweep_data/plot_conductance.py (removed 2026-12-17), where it was validated
     # on-device in air (2026-07-23) and then across the air->liquid transition
     # (isopropanol, 2026-07-27). elaborate_multi() now reads the logged
     # resonance frequency and dissipation off these spectra, via

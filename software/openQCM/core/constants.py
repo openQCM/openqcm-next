@@ -146,9 +146,6 @@ class Constants:
     (146, 228, 235)   # #92E4EB, ciano chiaro         Y=211
     ]
 
-    # VER 0.1.6G hex palette for the conductance plots (matplotlib, not pyqtgraph)
-    plot_color_multi_g =  ['#0000FF', '#4663FF', '#7AA0FF', '#ADB6FF', '#FFE4FF']
-                         
     # Dissipation curves: the brown family of the interface, on a ramp built to
     # be *read*, not to mirror the blue one.
     #
@@ -370,7 +367,7 @@ class Constants:
     # crosses zero at resonance and the output is folded (minimum ~0-2 deg, must
     # be unfolded); in liquid it never crosses zero (minimum stays ~10-40 deg)
     # and the raw phase already is the signed one. See
-    # MultiscanProcess._phase_signed and sweep_data/plot_conductance.py.
+    # MultiscanProcess._phase_signed.
     FOLD_THRESHOLD_DEG_G = 5.0
 
     # VER 0.1.6G Deciding the phase fold from HOW CLOSE THE PHASE GETS TO ZERO,
