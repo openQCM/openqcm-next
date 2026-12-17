@@ -266,6 +266,8 @@ class Worker:
         # single frequency measurement 
         if self._source == SourceType.serial:
             self._acquisition_process = SerialProcess(self._parser_process)
+            # single mode measures with the run's method too (2026-12-17)
+            self._acquisition_process.set_estimator(self._estimator)
         # calibration
         elif self._source == SourceType.calibration:
             self._acquisition_process = CalibrationProcess(self._parser_process)
@@ -781,6 +783,8 @@ class Worker:
     def _queue_data3(self,data):
         #:param data: values to add for Resonance frequency :type data: float.
         self._d1_store = data[1] # data
+        # single mode, field 2: main's frequency of the same sweeps (_amplitude datalog)
+        self._d1_store_a = data[2] if len(data) > 2 else float("nan")
         self._t1_buffer.append(data[0])
         self._d1_buffer.append(data[1])
         
@@ -789,6 +793,8 @@ class Worker:
         # Additional function: exports processed data in a file if export box is checked.
         #:param data: values to add for Q-factor/dissipation :type data: float.
         self._d2_store = data[1] # data
+        # single mode, field 2: main's band/1e6 of the same sweeps (_amplitude datalog)
+        self._d2_store_a = data[2] if len(data) > 2 else float("nan")
         self._t2_buffer.append(data[0])
         self._d2_buffer.append(data[1])
     
@@ -955,8 +961,10 @@ class Worker:
               return
 
           # VER 0.1.2 
-          # init the new datalog file in single mode: <ts>_F<n>.csv
-          filenameCSV = "{}_{}".format(self._csv_filename, self._overtone_name)
+          # init the new datalog file in single mode: <ts>_F<n><suffix>.csv, the
+          # suffix naming the measurement method (Marco, 2026-12-17)
+          filenameCSV = "{}_{}{}".format(self._csv_filename, self._overtone_name,
+                                         self._single_suffix())
           
           # VER 0.1.6 the sampling interval, which this branch never computed.
           # ⚠️ Only the multiscan branch below touched time_elapsed, so the
@@ -972,6 +980,12 @@ class Worker:
           self._last_datalog_write = _now
 
           FileStorage.CSVsave(filenameCSV, Constants.csv_export_path, time() - self._timestart, self._d3_store, self._d1_store, self._d2_store)
+          # the comparison row: main's pair (amplitude peak, band/1e6), same sweeps
+          if self._amplitude_datalog_on():
+              FileStorage.CSVsave(filenameCSV + "_amplitude", Constants.csv_export_path,
+                                  time() - self._timestart, self._d3_store,
+                                  getattr(self, "_d1_store_a", float("nan")),
+                                  getattr(self, "_d2_store_a", float("nan")))
 
           if self._export:   
               # Storing acquired sweeps
@@ -1190,6 +1204,13 @@ class Worker:
         """`multi_lorentzian`, `multi` (maximum of G) or `multi_legacy`."""
         return self._MULTI_SUFFIX.get(self.get_estimator(), "multi")
 
+    # single mode (Marco, 2026-12-17): the default method keeps the plain name
+    _SINGLE_SUFFIX = {"lorentzian": "", "argmax": "_max", "legacy": "_legacy"}
+
+    def _single_suffix(self):
+        """`` (PS Lorentzian), `_max` or `_legacy`, after `<ts>_F<n>`."""
+        return self._SINGLE_SUFFIX.get(self.get_estimator(), "")
+
     def _amplitude_datalog_on(self):
         """The `_amplitude` comparison file is written beside the datalog unless the run
         is legacy: there its frequency IS the datalog's, and its D is main's band/1e6
@@ -1208,8 +1229,8 @@ class Worker:
         if not self._csv_filename:
             return ""
         if self._source == SourceType.serial and self._overtone_name is not None:
-            return "{}_{}.{}".format(self._csv_filename, self._overtone_name,
-                                     Constants.csv_extension)
+            return "{}_{}{}.{}".format(self._csv_filename, self._overtone_name,
+                                       self._single_suffix(), Constants.csv_extension)
         if self._source == SourceType.multiscan:
             return "{}_{}.{}".format(self._csv_filename, self._multi_suffix(),
                                      Constants.csv_extension)
@@ -1363,6 +1384,8 @@ class Worker:
         # Initialises supporting variables
         self._d1_store = 0
         self._d2_store = 0
+        self._d1_store_a = float("nan")
+        self._d2_store_a = float("nan")
         self._d3_store = 0
         
         self._t3_store = 0

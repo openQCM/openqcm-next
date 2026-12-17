@@ -16,6 +16,7 @@ from serial.tools import list_ports
 import numpy as np
 from numpy import loadtxt
 from openQCM.core.averaging import robust_mean
+from openQCM.processors.impedanceChain import ImpedanceChain
 from time import sleep
 
 TAG = ""#"[Serial]"
@@ -24,7 +25,7 @@ TAG = ""#"[Serial]"
 # Process for the serial package and the communication with the serial port
 # Processes incoming data and calculates outgoing data by the algorithms
 ###############################################################################
-class SerialProcess(multiprocessing.Process):
+class SerialProcess(ImpedanceChain, multiprocessing.Process):
     
     
     ###########################################################################
@@ -61,7 +62,8 @@ class SerialProcess(multiprocessing.Process):
     # Processes incoming data and calculates outcoming data
     ###########################################################################    
     def elaborate(self, k, coeffs_all, readFREQ, samples, 
-                  Xm, Xp, temperature, SG_window_size, Spline_points, Spline_factor, timestamp):
+                  Xm, Xp, temperature, SG_window_size, Spline_points, Spline_factor, timestamp,
+                  bits_mag=None, bits_ph=None):
         
         # Number of spline points
         points = Spline_points
@@ -114,12 +116,33 @@ class SerialProcess(multiprocessing.Process):
             self._err2 = 1
 
 
-        # VER 0.1.3
-        # change the dissipation calculation as the inverse of the bandwidth defined above in parameter finder 
-        # VER 0.1.3
-        self._frequency_buffer.append(frequency_resonance)
-        # VER 0.1.4
-        self._dissipation_buffer.append( (Qfac_fit/1000000) )
+        # VER 0.1.6G THE MEASUREMENT METHOD in single mode too (2026-12-17, Marco):
+        # the same impedance chain as multiscan (processors/impedanceChain.py), on
+        # the raw ADC counts of this sweep. It ships the G/B message in this
+        # overtone's slot and returns the pair of the run's method --
+        # "lorentzian", "argmax" or "legacy" (the amplitude `band` above) -- with
+        # D = 2*Gamma/f_res in ppm, as multiscan logs it. Until 2026-12-17 single
+        # mode logged the amplitude peak and band/1e6 (main's unit): that pair is
+        # still computed and goes to the _amplitude comparison datalog.
+        if bits_mag is not None and bits_ph is not None:
+            Vmag_fit, Vphase_fit = self._impedance_inputs(
+                self._Vmag_bit_mag(np.asarray(bits_mag, dtype=float)),
+                self._Vphase_bit_phase(np.asarray(bits_ph, dtype=float)),
+                SG_window_size, points)
+            pub_fres, pub_gamma = self.impedance_sweep(
+                self._overtone_int, freq_range, Vmag_fit, Vphase_fit, band)
+        else:
+            # no raw counts (a caller from before 2026-12-17): the legacy pair
+            pub_fres, pub_gamma = float(frequency_resonance), 0.5 * float(Qfac_fit)
+        if pub_fres and np.isfinite(pub_fres) and pub_fres > 0:
+            dissipation_ppm = 2.0 * pub_gamma / pub_fres * 1e6
+        else:
+            dissipation_ppm = float("nan")
+        self._frequency_buffer.append(pub_fres)
+        self._dissipation_buffer.append(dissipation_ppm)
+        # main's pair of the same sweep, for the _amplitude comparison datalog
+        self._frequency_buffer_a.append(frequency_resonance)
+        self._dissipation_buffer_a.append(Qfac_fit / 1000000)
         
         self._temperature_buffer.append(temperature)
         
@@ -132,6 +155,8 @@ class SerialProcess(multiprocessing.Process):
         freq_range_mean = np.nan
         diss_mean = np.nan
         temperature_mean = np.nan
+        freq_range_mean_a = np.nan
+        diss_mean_a = np.nan
 
         if self._k>=self._environment:
            #FREQUENCY
@@ -142,17 +167,23 @@ class SerialProcess(multiprocessing.Process):
            freq_range_mean = robust_mean(self._frequency_buffer.get_all(), Constants.trim_mean_proportiontocut)
            #DISSIPATION
            diss_mean = robust_mean(self._dissipation_buffer.get_all(), Constants.trim_mean_proportiontocut)
+           freq_range_mean_a = robust_mean(self._frequency_buffer_a.get_all(), Constants.trim_mean_proportiontocut)
+           diss_mean_a = robust_mean(self._dissipation_buffer_a.get_all(), Constants.trim_mean_proportiontocut)
            #TEMPERATURE
            temperature_mean = robust_mean(self._temperature_buffer.get_all(), Constants.trim_mean_proportiontocut)
 
 
         # VER 0.1.4 set the current value of frequency 
+        # ⚠️ The published frequency of the run's method, and only a finite one
+        # (as multiscan since 2026-12-17): a NaN keeps the previous window.
         if self._k <= self._environment:
             # current value is raw
-            self.freq_res_current = freq_range[int(index_peak_fit)]
-        elif self._k > self._environment:
+            _track = pub_fres
+        else:
             # current value as average 
-            self.freq_res_current = int(freq_range_mean)
+            _track = freq_range_mean
+        if _track is not None and np.isfinite(_track):
+            self.freq_res_current = _track if self._k <= self._environment else int(_track)
         
         
         #######################################################
@@ -180,8 +211,9 @@ class SerialProcess(multiprocessing.Process):
         self._parser1.add_A_multi([_freq_list, _amp_list])
         self._parser2.add_P_multi([_freq_list, _phase_list])
         # Adds new calculated data (resonance frequency and dissipation) to internal queues
-        self._parser3.add3([w,freq_range_mean]) #time()-timestamp - time in seconds
-        self._parser4.add4([w,diss_mean]) #time()-timestamp - time in seconds
+        # field 2: main's pair of the same sweeps, for the _amplitude datalog
+        self._parser3.add3([w, freq_range_mean, freq_range_mean_a])
+        self._parser4.add4([w, diss_mean, diss_mean_a])
         self._parser5.add5([w,temperature_mean]) #time()-timestamp - time in seconds
         
         # VER 0.1.6 TODO
@@ -236,6 +268,11 @@ class SerialProcess(multiprocessing.Process):
         self._parser4 = parser_process
         self._parser5 = parser_process
         self._parser6 = parser_process
+        # VER 0.1.6G the G/B message of the impedance chain (2026-12-17)
+        self._parser_GB_multi = parser_process
+        # VER 0.1.6G the run's measurement method, set by the Worker through
+        # set_estimator() BEFORE start(); None = Constants.IMPEDANCE_ESTIMATOR
+        self._estimator = None
         
         # VER 0.1.6 Instantiate a ParserProcess class for TEC current
         self._parser_current_tec = parser_process
@@ -364,6 +401,8 @@ class SerialProcess(multiprocessing.Process):
                 self._frequency_buffer   = RingBuffer(self._environment)
                 self._dissipation_buffer = RingBuffer(self._environment)
                 self._temperature_buffer = RingBuffer(self._environment)
+                self._frequency_buffer_a   = RingBuffer(self._environment)
+                self._dissipation_buffer_a = RingBuffer(self._environment)
                 
                 
                 # START FREQUENCY SWEEP LOOP 
@@ -392,6 +431,9 @@ class SerialProcess(multiprocessing.Process):
                     # data reset for new sweep 
                     data_mag = np.linspace(0,0,samples)   
                     data_ph  = np.linspace(0,0,samples)
+                    # VER 0.1.6G the raw ADC counts, for the impedance chain
+                    bits_mag = np.zeros(samples)
+                    bits_ph  = np.zeros(samples)
                     
                     # VER 0.1.6 raw data view 
                     # init frequency sweep raw array 
@@ -528,6 +570,8 @@ class SerialProcess(multiprocessing.Process):
             
                                      # converts data values to gain and phase 
                                     for i in range (length - 1):
+                                        bits_mag[i] = float(strs[i][0])
+                                        bits_ph[i] = float(strs[i][1])
                                         data_mag[i] = float(strs[i][0]) * ADCtoVolt / 2
                                         data_mag[i] = (data_mag[i]-VCP) / 0.03
                                         data_ph[i] = float(strs[i][1]) * ADCtoVolt / 1.5
@@ -544,6 +588,11 @@ class SerialProcess(multiprocessing.Process):
 
                                         SweepDump.save_sweep(self._overtone_int, data_f,
                                                              data_mag, data_ph)
+                                        # the raw divider voltages, as multiscan writes them
+                                        # (g<n>.txt, docs/DATA_FORMAT_sweep_data.md)
+                                        SweepDump.save_sweep(self._overtone_int, data_f,
+                                                             bits_mag * ADCtoVolt / 2 - Constants.V_MAG_DECADE_OFFSET,
+                                                             bits_ph * ADCtoVolt / 1.5, prefix="g")
 
                              
                                     # ACQUIRES the temperature value from the buffer 
@@ -650,7 +699,8 @@ class SerialProcess(multiprocessing.Process):
                             self.set_frequencies_RT(self._overtone_int , self.freq_res_current)
                         
                         try:
-                            self.elaborate(k, coeffs_all, readFREQ, samples,data_mag, data_ph, data_temp, SG_window_size, Spline_points, Spline_factor, timestamp)
+                            self.elaborate(k, coeffs_all, readFREQ, samples,data_mag, data_ph, data_temp, SG_window_size, Spline_points, Spline_factor, timestamp,
+                                           bits_mag=bits_mag, bits_ph=bits_ph)
                         
                         except ValueError:
                             print(TAG, "Info: exception value error elaborate data", end=('\n'))

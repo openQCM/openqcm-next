@@ -217,16 +217,24 @@ class SingleModeWarmupTests(unittest.TestCase):
         w._overtone_name = "F0"
         rows = []
         saved = W.FileStorage.CSVsave
-        W.FileStorage.CSVsave = staticmethod(lambda fn, path, t, T, F, D: rows.append((t, T, F, D)))
+        files = []
+        def _save(fn, path, t, T, F, D):
+            files.append(fn)
+            if not fn.endswith("_amplitude"):          # the datalog, not its comparison file
+                rows.append((t, T, F, D))
+        W.FileStorage.CSVsave = staticmethod(_save)
         try:
             nan = float("nan")
             for _ in range(3):                         # warm-up: NaN temperature
                 w._queue_data5([_now_us(), nan])
             self.assertEqual(rows, [])
-            w._d1_store, w._d2_store = 5000550.0, 6.2e-05
+            w._d1_store, w._d2_store = 5000550.0, 6.2
             w._queue_data5([_now_us(), 25.0])          # first valid temperature
             w._queue_data5([_now_us(), 25.1])
             self.assertEqual(len(rows), 2)
+            # the default method (PS Lorentzian) keeps the plain name; main's pair beside it
+            self.assertEqual(sorted(set(files)),
+                             ["datalog_single_test_F0", "datalog_single_test_F0_amplitude"])
             self.assertLess(rows[0][0], 1.0)           # seconds since the run's origin, not the epoch
             self.assertEqual(rows[0][1], 25.0)
         finally:
