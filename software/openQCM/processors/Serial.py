@@ -514,7 +514,14 @@ class SerialProcess(multiprocessing.Process):
                                     self._flag_error_usb = 1
                                 
                                 # DEBUG_0.1.1a
-                                elif length < Constants.argument_default_samples + 2:
+                                elif length != Constants.argument_default_samples + 1:
+                                    # ⚠️ A complete sweep is `samples` data lines plus the
+                                    # temperature line. A shorter one used to be parsed with
+                                    # a tail of zeros, and one line over parsed nothing
+                                    # (2026-12-17). Not a sweep: reported by the except below.
+                                    raise ValueError("sweep of {} lines, expected {}".format(
+                                        length - 1, Constants.argument_default_samples))
+                                else:
                                     #  # split data via semicolon ";" delimiter 
                                     for i in range (length):
                                         strs[i] = data_raw[i].split(';')
@@ -559,9 +566,11 @@ class SerialProcess(multiprocessing.Process):
                                         getattr(self, "_tec_errors_pre", None),
                                         self._parser6.add_message)
                         
-                        except:
-                                print(TAG, "Info: exception at serial port read process", end='\n')
-                                Log.i(TAG, "Info: exception at serial port read process")
+                        except Exception as e:
+                                print(TAG, "Info: exception at serial port read process: "
+                                      "{}: {}".format(type(e).__name__, e), end='\n')
+                                Log.i(TAG, "Info: exception at serial port read process: "
+                                      "{}: {}".format(type(e).__name__, e))
                                 
                                 # DEBUG_0.1.1a
                                 # reset buffer 

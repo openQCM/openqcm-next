@@ -772,7 +772,18 @@ class MultiscanProcess(multiprocessing.Process):
                                         print(TAG, "Info: current overtone index = ", overtone_index , end='\n')
                                         # break
                                         
-                                    elif length < Constants.argument_default_samples + 2:
+                                    elif length != Constants.argument_default_samples + 1:
+                                        # ⚠️ A complete sweep is `samples` data lines plus the
+                                        # temperature line. Anything shorter used to be parsed
+                                        # anyway, and the arrays -- reset once per CYCLE, not per
+                                        # overtone -- kept the previous overtone's samples in the
+                                        # tail: D came out 16-21 % low with no flag. Exactly one
+                                        # line over parsed nothing and reprocessed the previous
+                                        # overtone's whole sweep (2026-12-17). Not a sweep: the
+                                        # except below resets the arrays and reports it.
+                                        raise ValueError("sweep of {} lines, expected {}".format(
+                                            length - 1, Constants.argument_default_samples))
+                                    else:
                                         # split data via semicolon ";"
                                         for i in range (length):
                                             strs[i] = data_raw[i].split(';')
