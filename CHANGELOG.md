@@ -5,6 +5,40 @@ Conventional Commits. Versions are marked by Git tags.
 
 ## [Unreleased] — `main`
 
+### Fixed — Peak Detection: fails cleanly without a maximum, and keeps a discarded overtone in its slot (2026-12-17)
+
+Cherry-picked from `impedance-analysis` (`1bd1a46`) as `5101043`. One conflict, in `elaborate_multi`'s clock message: kept `main`'s `add5` (no amplitude pair) with the new cycle-end test, and dropped the branch's `_freq_range_mean_a` / `_diss_mean_a` lines from `_init_overtone_slots`. Bench on `main` too: multiscan with slot 2 NaN wrote 14 rows in 150 s, all 14 columns, `nan,nan` in the 5th's place. 22 tests OK on `main`.
+
+Two defects in Peak Detection, fixed together because the first fix feeds the second.
+
+- **No maximum hung the window.** `scipy.signal.argrelextrema` returns a tuple, so `len()` of it was 1 even with no
+  maximum. `argmax` of the empty selection then raised outside the `try` of `CalibrationProcess.run()`, the process died
+  before `add5`, and the window stayed on "please wait..." for ever, while the next run silently reused the previous
+  peak files. Both detections now take `[0]`. A fundamental with no amplitude or phase maximum returns `None`, and
+  `run()` reports it as a failed calibration, inside the `try`.
+- **A discarded overtone shifted the others.** It was removed with `np.delete`, so every later overtone slid down one
+  slot. Every consumer reads slot *i* as harmonic 2i+1, so with the 5th discarded the 7th was swept with the 5th's
+  constants, shown and logged as the 5th. It is now **NaN in its own slot**:
+  - `Multiscan._init_overtone_slots`: a NaN slot is not swept and is published as NaN from the first cycle. Left at
+    the initial 0, the datalog writer would drop it and shift the columns. The cycle closes on the last slot that is
+    swept; waiting for a discarded last slot would never write a row.
+  - `get_frequencies` / `get_frequencies_RT`: no `int(nan)` for a NaN slot.
+  - `MainWindow`: the slot's button is unchecked and disabled, `scan_selector` never selects it, single mode refuses
+    START on it, and the calibration popup lists it as discarded.
+  - `dataLogView`: an all-`nan` column takes its harmonic from its position.
+
+Why NaN and not an empty field or 0: `loadtxt` reads `nan`, it is written as `nan` (`CSVsave_Multi` drops only
+zeros), and no real frequency is NaN.
+
+Bench, NEXT `0.1.5d` on `/dev/tty.usbmodem193300101`, headless Worker:
+- Peak Detection finds all five peaks (5.0025 / 14.981 / 24.9625 / 34.941 / 44.9205 MHz).
+- Multiscan with slot 2 set to NaN: 13 rows in 150 s, every row 14 columns, `nan,nan` in the 5th's place.
+- Multiscan with slot 4 set to NaN: the same, so the cycle closes on the 7th.
+- The viewer reads harmonics 1, 3, 5, 7, 9 from all four files.
+- Not checked on the bench: the GUI side (buttons, popup, START refusal). Covered by tests only.
+
+11 new tests in `tests/test_peak_slots.py`.
+
 ### Fixed — Datalog View: the dissipation scale is read from the file (2026-12-17)
 
 Cherry-picked from `impedance-analysis` (`c601078`) as `3616491`, code and test only. The viewer multiplied every
