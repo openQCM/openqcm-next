@@ -5,6 +5,20 @@ Conventional Commits. Versions are marked by Git tags.
 
 ## [Unreleased] — `impedance-analysis`
 
+### Added — the measurement method and the impedance panel in single mode (GUI) (2026-12-17)
+
+The Measurement method drop-down is now enabled in single mode as well. The System Log line names the single-mode
+datalog. At START in single mode the impedance panel (G, B and the admittance locus) is rebuilt, then refreshed on
+every tick from the G/B the process now ships for the overtone being measured. `_update_impedance_panel` takes
+`only=` for this: the multiscan overtone selector is hidden in single mode and does not decide what is drawn.
+Impedance Fit and Impedance Data View read the same buffers, so they show that overtone.
+
+Checked with the window built headless: the drop-down is enabled in single mode and in multiscan, disabled in Peak
+Detection, and locked during a run. A new test feeds the panel with the selector all off and `only=1`: overtone 1
+is drawn, overtone 0 is not, in all three methods. 102 tests OK. Not yet run on the bench.
+
+Commit `b672e86`.
+
 ### Added — single mode measures with the run's method (2026-12-17)
 
 `SerialProcess` now inherits the impedance chain (`7f154f4`). On the raw ADC counts of each sweep it:

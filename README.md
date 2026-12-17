@@ -201,7 +201,7 @@ first checks the chain against the worked example of `ALGORITHM.md` §11.*
 
 ### Measurement method
 
-A multiscan run measures F and D with one of three methods, chosen in the **Measurement method**
+A multiscan or single-mode run measures F and D with one of three methods, chosen in the **Measurement method**
 drop-down of the Measurement Setup before START and locked during the run:
 
 | Method | F and D | Datalog |
@@ -212,7 +212,7 @@ drop-down of the Measurement Setup before START and locked during the run:
 
 The three datalogs are not comparable with each other. A legacy D is not the number `main` logs
 (`main` writes the band in Hz divided by 1e6). The first two methods also write `<ts>_..._amplitude.csv`
-with `main`'s quantities from the same sweeps. Single mode always uses the amplitude method.
+with `main`'s quantities from the same sweeps. In single mode the datalogs are `<ts>_F<n>.csv`, `<ts>_F<n>_max.csv` and `<ts>_F<n>_legacy.csv`.
 
 ### The phase-shifted Lorentzian
 

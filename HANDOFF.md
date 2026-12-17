@@ -733,7 +733,7 @@ MAG/PHASE signals (software post-processing; same firmware/protocol as the class
 - ✅ The **exact** complex-divider inversion is the **published** path. G comes from
   `Y_q = 1/(M·e^{-jφ} − R17)` on the raw absolute `V_MAG`. The **standard** `f_r` and Γ are the maximum of G
   and the **two-sided**, sub-sample half-height width. ✅ **Since 2026-12-17 the method is a drop-down**
-  (`cBox_Estimator`, Measurement Setup, multiscan only, chosen before START, locked while running;
+  (`cBox_Estimator`, Measurement Setup, multiscan and single mode, chosen before START, locked while running;
   `2554f82`, Marco), replacing the 2026-09-16 experimental checkbox. In Marco's order:
   - **`lorentzian`, the default** (`Constants.IMPEDANCE_ESTIMATOR`): the phase-shifted Lorentzian fitted to
     G (`core/lorentzian.py`, `ALGORITHM.md` §7.1), gated by `Constants.PSL_*`, with the maximum of G as
@@ -751,7 +751,8 @@ MAG/PHASE signals (software post-processing; same firmware/protocol as the class
   raw counts, ships the G/B message in its overtone's slot and logs `<ts>_F<n>.csv` (PS Lorentzian),
   `<ts>_F<n>_max.csv` or `<ts>_F<n>_legacy.csv` (Marco's names), plus `_amplitude` beside the first two
   (`main`'s pair, field 2 of `add3`/`add4`). ⚠️ `<ts>_F<n>.csv` before 2026-12-17 holds the amplitude
-  peak and band/1e6. The old approximate `parameters_finder_impedance()` and its helpers
+  peak and band/1e6. The GUI side is `b672e86`: the drop-down is enabled in single mode, and the impedance panel
+  is drawn there through `_update_impedance_panel(..., only=<overtone>)`, called after the G/B drain. The old approximate `parameters_finder_impedance()` and its helpers
   (`_Zabs_Vmag`, `_G_calc`, `_B_calc`) were removed in `be89ac3` (OPTIMIZATION_PLAN E2): nothing called them.
 - ✅ **Attenuator compensation fixed**: the ADC→V conversion undoes the INPB R11/R19 attenuator
   with `Constants.V_MAG_DECADE_OFFSET = 0.61069 V` (= 20.3564 dB × 30 mV/dB), derived from the
