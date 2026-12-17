@@ -1289,6 +1289,10 @@ class MainWindow(QtGui.QMainWindow):
                                                                         "Failure to update the firmware may result in a software crash or malfunction." + "\n\r" + 
                                                                         "Please update firmware version " + str(Constants.FW_VERSION) + 
                                                                         ". Press Yes button to continue the firmware update procedure")
+                        # "Yes" here used to do nothing for an outdated firmware (only the
+                        # empty-version branch ran the updater) -- 2026-12-17
+                        if (upgrade_firmware_critical == True):
+                            self._run_firmware_updater()
                  
                 # firmware is update to the lates version    
                 elif (_firmware_is_current(firmware_version_current)):
@@ -1372,6 +1376,10 @@ class MainWindow(QtGui.QMainWindow):
                                                                         "Failure to update the firmware may result in a software crash or malfunction." + "\n\r" + 
                                                                         "Please update firmware version " + str(Constants.FW_VERSION) + 
                                                                         ". Press Yes button to continue the firmware update procedure")
+                        # "Yes" here used to do nothing for an outdated firmware (only the
+                        # empty-version branch ran the updater) -- 2026-12-17
+                        if (upgrade_firmware_critical == True):
+                            self._run_firmware_updater()
                  
                 # VER 0.1.5 if the firmware is update send a feedback message 
                 # firmware is update to the lates version    
