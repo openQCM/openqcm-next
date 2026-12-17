@@ -5,6 +5,35 @@ Conventional Commits. Versions are marked by Git tags.
 
 ## [Unreleased] — `impedance-analysis`
 
+### Added — single mode measures with the run's method (2026-12-17)
+
+`SerialProcess` now inherits the impedance chain (`7f154f4`). On the raw ADC counts of each sweep it:
+- computes G and B and ships the G/B message in the slot of its overtone;
+- publishes the pair of the run's method (PS Lorentzian, maximum of G or legacy), with D = 2Γ/f_res in ppm as in
+  multiscan. Until now single mode logged the amplitude peak and band/1e6 (`main`'s unit).
+
+That pair now travels as field 2 of `add3`/`add4` to a comparison file. The tracking follows the published F,
+finite values only. With the sweep dump enabled, `g<n>.txt` is written too.
+
+| Method | Datalog (Marco) | Comparison file |
+|---|---|---|
+| PS Lorentzian (default) | `<ts>_F<n>.csv` | `<ts>_F<n>_amplitude.csv` |
+| Max / half width of G | `<ts>_F<n>_max.csv` | `<ts>_F<n>_max_amplitude.csv` |
+| Legacy | `<ts>_F<n>_legacy.csv` | none |
+
+⚠️ `<ts>_F<n>.csv` changes meaning. Before this commit it held the amplitude peak and band/1e6; now it holds the
+PS Lorentzian F and D in ppm. The Datalog View still reads both, since it tells the units apart by the size of D.
+
+Replay of the 2026-09-11 dumps, single mode, 26 sweeps:
+- **legacy:** F identical to the previous code, and the amplitude D identical to the D it logged. The legacy
+  D equals band/F·1e6 within 2.3e-6.
+- **lorentzian:** published by the fit.
+- **Cost:** +150 ms of CPU per sweep.
+
+The GUI drop-down is still disabled in single mode until the next commit. 101 tests OK.
+
+Commit `fe365e5`.
+
 ### Changed — the impedance chain moves to `processors/impedanceChain.py` (2026-12-17)
 
 First step of giving single mode the three measurement methods (Marco). The analysis of one sweep moves out of

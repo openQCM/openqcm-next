@@ -746,7 +746,12 @@ MAG/PHASE signals (software post-processing; same firmware/protocol as the class
     the maximum of G, with mode `"legacy"`; the views (`admittanceCircle.no_fit_mode`) say the datalog came
     from the amplitude. The tracker follows the legacy F.
   The mode reaches the spawned process through `Worker(estimator=…)` → `set_estimator()` before
-  `start()`, never through Constants. The three datalogs are not comparable. The old approximate `parameters_finder_impedance()` and its helpers
+  `start()`, never through Constants. The three datalogs are not comparable.
+  **Single mode too** (`fe365e5`, 2026-12-17): `SerialProcess` inherits `ImpedanceChain`, runs it on the
+  raw counts, ships the G/B message in its overtone's slot and logs `<ts>_F<n>.csv` (PS Lorentzian),
+  `<ts>_F<n>_max.csv` or `<ts>_F<n>_legacy.csv` (Marco's names), plus `_amplitude` beside the first two
+  (`main`'s pair, field 2 of `add3`/`add4`). ⚠️ `<ts>_F<n>.csv` before 2026-12-17 holds the amplitude
+  peak and band/1e6. The old approximate `parameters_finder_impedance()` and its helpers
   (`_Zabs_Vmag`, `_G_calc`, `_B_calc`) were removed in `be89ac3` (OPTIMIZATION_PLAN E2): nothing called them.
 - ✅ **Attenuator compensation fixed**: the ADC→V conversion undoes the INPB R11/R19 attenuator
   with `Constants.V_MAG_DECADE_OFFSET = 0.61069 V` (= 20.3564 dB × 30 mV/dB), derived from the
