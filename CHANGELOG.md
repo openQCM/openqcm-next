@@ -5,6 +5,23 @@ Conventional Commits. Versions are marked by Git tags.
 
 ## [Unreleased] — `impedance-analysis`
 
+### Fixed — the overtone buttons in single mode no longer put empty entries in the F/D legend (2026-12-17)
+
+The bug was reported by Marco from the terminal during single-mode runs. In single mode the overtone buttons reach
+`_update_legend` through `_update_scan_selector`, and that call added the multiscan lines to the frequency and
+dissipation legends. Before any multiscan run in the session those lines are `None`, and pyqtgraph's
+`ItemSample.paint` then printed `'NoneType' object has no attribute 'opts'` on every repaint. After a multiscan
+run the legend pointed at stale multiscan lines instead.
+
+`_update_legend` now acts in multiscan only, since the single-mode legend is set by START and Clear. It also
+skips lines that do not exist yet. The display only was affected, not the measurement or the datalog.
+
+Reproduced headless on both branches: single mode, fundamental button pressed, legend `[('1st', no line)]`. After
+the fix the legend is empty. New `tests/test_legend.py` (2 tests) fails on the old code. Tests: 104 OK on the
+branch, 32 OK on `main`.
+
+Commit `f343c21`, on `main` as `e4602d3`.
+
 ### Added — the measurement method and the impedance panel in single mode (GUI) (2026-12-17)
 
 The Measurement method drop-down is now enabled in single mode as well. The System Log line names the single-mode
