@@ -472,8 +472,8 @@ class Ui_MainWindow(object):
         # VER 0.1.6G the measurement method of the run (2026-12-17, Marco; it
         # replaces the 2026-09-16 "Experimental: PS Lorentzian" checkbox).
         # Chosen BEFORE START and locked while running (mainWindow._enable_ui):
-        # the acquisition process receives it once, at start. Multiscan only --
-        # single mode always measures the amplitude peak. The order is Marco's,
+        # the acquisition process receives it once, at start. Multiscan and,
+        # since the same day, single mode. The order is Marco's,
         # newest method first and the default; each writes its own datalog and
         # the three are not comparable. The item's data is the value the Worker
         # and MultiscanProcess take (Constants.IMPEDANCE_ESTIMATOR).
@@ -491,13 +491,15 @@ class Ui_MainWindow(object):
             self.cBox_Estimator.addItem(text, value)
         self.cBox_Estimator.setCurrentIndex(0)
         self.cBox_Estimator.setToolTip(
-            "How the resonance frequency F and the dissipation D are measured (multiscan).\n"
+            "How the resonance frequency F and the dissipation D are measured.\n"
             "PS Lorentzian fit (default): phase-shifted Lorentzian fitted to the exact "
-            "conductance G, maximum of G as fallback; datalog _multi_lorentzian.csv.\n"
+            "conductance G, maximum of G as fallback; datalog _multi_lorentzian.csv "
+            "(single: _F<n>.csv).\n"
             "Max / half width of G: maximum of G and two-sided half-height width; "
-            "datalog _multi.csv.\n"
+            "datalog _multi.csv (single: _F<n>_max.csv).\n"
             "Legacy (amplitude): the method of the main software, maximum of the "
-            "amplitude and its -0.3 dB band, D = band / F in ppm; datalog _multi_legacy.csv.\n"
+            "amplitude and its -0.3 dB band, D = band / F in ppm; datalog _multi_legacy.csv "
+            "(single: _F<n>_legacy.csv).\n"
             "The three datalogs are not comparable. Choose before START; locked during a run.")
         _estimator_box = QtWidgets.QVBoxLayout()
         _estimator_box.setObjectName("estimatorLayout")

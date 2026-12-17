@@ -508,7 +508,7 @@ class MainWindow(QtGui.QMainWindow):
                              estimator = self._get_estimator())
         # VER 0.1.6G say which method governs this run, in the System Log,
         # before the first sweep: the datalog's name will say it too
-        if self._get_source() == SourceType.multiscan:
+        if self._get_source() in (SourceType.multiscan, SourceType.serial):
             print("Measurement method for this run: %s"
                   % self._ESTIMATOR_DESCRIPTION.get(self._get_estimator(),
                                                     self._get_estimator()))
@@ -597,6 +597,16 @@ class MainWindow(QtGui.QMainWindow):
                 self._plt0.clear()
                 
                 overtone_selected = self._overtones_number_all - self.ui.cBox_Speed.currentIndex() - 1
+
+                # VER 0.1.6G the impedance panel in single mode (2026-12-17): the
+                # process ships G/B for this overtone; x is the offset from its
+                # calibration peak, as in multiscan
+                self._single_overtone = overtone_selected
+                try:
+                    self._single_peaks = self.load_frequencies_file()
+                except Exception:
+                    self._single_peaks = [0.0] * self._overtones_number_all
+                self._build_impedance_curves()
 
                 # VER 0.1.6 reference to the line object frequency   
                 self._plt2_line = self._plt2.plot(pen = pg.mkPen(color = Constants.plot_color_multi[overtone_selected], 
@@ -1233,10 +1243,10 @@ class MainWindow(QtGui.QMainWindow):
         
     _ESTIMATOR_DESCRIPTION = {
         "lorentzian": "phase-shifted Lorentzian fit on G (fallback: maximum of G), "
-                      "datalog *_multi_lorentzian.csv",
-        "argmax": "maximum of G and half-height width, datalog *_multi.csv",
+                      "datalog *_multi_lorentzian.csv / *_F<n>.csv",
+        "argmax": "maximum of G and half-height width, datalog *_multi.csv / *_F<n>_max.csv",
         "legacy": "LEGACY maximum of the amplitude and -0.3 dB band (D = band / F, ppm), "
-                  "datalog *_multi_legacy.csv",
+                  "datalog *_multi_legacy.csv / *_F<n>_legacy.csv",
     }
 
     def _get_estimator(self):
@@ -1804,12 +1814,13 @@ class MainWindow(QtGui.QMainWindow):
         self._sync_pid_control()
 
     def _enable_estimator(self, enabled):
-        """The measurement-method drop-down: editable only while idle, and only in
-        multiscan, the one mode that reads it (single mode always measures the
-        amplitude peak, Peak Detection publishes nothing)."""
+        """The measurement-method drop-down: editable only while idle, in multiscan
+        and single mode (both measure with it since 2026-12-17); Peak Detection
+        publishes nothing."""
         try:
             self.ui.cBox_Estimator.setEnabled(
-                bool(enabled) and self._get_source() == SourceType.multiscan)
+                bool(enabled) and self._get_source() in (SourceType.multiscan,
+                                                         SourceType.serial))
         except AttributeError:
             pass
 
@@ -3597,7 +3608,7 @@ class MainWindow(QtGui.QMainWindow):
             print(f"error occurred: {e}")
 
     # VER 0.1.6G live impedance panel update (exact complex-divider formula)
-    def _update_impedance_panel(self, peaks_mag):
+    def _update_impedance_panel(self, peaks_mag, only=None):
         """Refresh the two right-panel views from the exact G/B spectra.
 
         Top: conductance G(f); bottom: susceptance B(f); both against the offset
@@ -3607,6 +3618,9 @@ class MainWindow(QtGui.QMainWindow):
         shipped, the same it read the published frequency and half-bandwidth
         from. Wrapped in try/except -- a view must never take down the
         acquisition loop.
+
+        only: single mode (2026-12-17) -- the one overtone the run measures,
+        shown regardless of the multiscan selector, which is hidden there.
         """
         if self._pltG is None or self._pltSus is None or self._pltLocus is None:
             return
@@ -3615,6 +3629,7 @@ class MainWindow(QtGui.QMainWindow):
             for idx in range(self._overtones_number_all):
                 if self._pltG_multiline[idx] is None:
                     continue
+                selected = (idx == only) if only is not None else bool(self.scan_selector[idx])
 
                 # Nothing to do unless this overtone produced a new spectrum.
                 # _update_plot runs every plot_update_ms (50 ms) while a sweep
@@ -3623,8 +3638,7 @@ class MainWindow(QtGui.QMainWindow):
                 # measurement. The selector state is part of the key so toggling
                 # an overtone still repaints immediately.
                 try:
-                    seq = (self.worker.get_GB_seq(idx),
-                           bool(self.scan_selector[idx]))
+                    seq = (self.worker.get_GB_seq(idx), selected)
                 except Exception:
                     seq = None
                 if seq is not None and seq == self._impedance_panel_seq[idx]:
@@ -3635,7 +3649,7 @@ class MainWindow(QtGui.QMainWindow):
                 b_axis = self.worker.get_B_exact_buffer(idx)
                 f_axis = self.worker.get_F_G_values_buffer(idx)
 
-                ok = (self.scan_selector[idx] == True
+                ok = (selected
                       and isinstance(g_axis, (list, np.ndarray))
                       and isinstance(b_axis, (list, np.ndarray))
                       and isinstance(f_axis, (list, np.ndarray))
@@ -3759,6 +3773,11 @@ class MainWindow(QtGui.QMainWindow):
 
         # VER 0.1.6G exact G/B spectra for the live impedance panel
         self.worker.consume_queue_GB_multi()
+        # single mode ships them too since 2026-12-17, for its one overtone; the
+        # multiscan branches below refresh the panel themselves
+        if (self._get_source() == SourceType.serial
+                and getattr(self, "_single_overtone", None) is not None):
+            self._update_impedance_panel(self._single_peaks, only=self._single_overtone)
 
         # The run's process ended on its own -- the board was unplugged, or the
         # process died. Checked after the drains, so its last rows and its last

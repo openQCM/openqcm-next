@@ -124,6 +124,18 @@ class MainPanelTests(unittest.TestCase):
             x3 = host._pltLocus_circle[3].getData()[0]
             self.assertTrue(x3 is None or len(x3) == 0)
 
+    def test_single_mode_draws_its_one_overtone_whatever_the_selector_says(self):
+        """2026-12-17: single mode ships G/B for the overtone it measures; the multiscan
+        selector is hidden there and must not decide."""
+        for mode in ("lorentzian", "argmax", "legacy"):
+            host, w = self._host(mode)
+            host.scan_selector = [False] * 5
+            MainWindow._update_impedance_panel(host, self._peaks(w), only=1)
+            gx, _ = host._pltLocus_multiline[1].getData()
+            self.assertGreater(len(gx), 50, mode)
+            x0 = host._pltLocus_multiline[0].getData()[0]
+            self.assertTrue(x0 is None or len(x0) == 0, mode)      # shipped, but not this run's
+
     def test_the_locus_is_framed_over_every_overtone_shown_points_and_circles(self):
         host, w = self._host("lorentzian")
         MainWindow._update_impedance_panel(host, self._peaks(w))
