@@ -365,6 +365,9 @@ class Worker:
         self.consume_queue_D_multi()
         self.consume_queue5()
         self.consume_queue6()
+        # the TEC-current queue too: every queue is drained before the process
+        # goes, or its last samples are lost and a non-empty queue is left behind
+        self.consume_queueCurrentTec()
         self.consume_queue_A_multi()
         self.consume_queue_GB_multi()
         self.consume_queue_P_multi()
