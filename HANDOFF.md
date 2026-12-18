@@ -1295,6 +1295,12 @@ selectable).
   `ReadLine` were removed as dead in `7d28821`). Edit them in binary: a text-mode
   read/write normalises to LF and the diff becomes the whole file — 2026-09-17, on both branches, caught by
   the 351-line stat before the push and rewritten. Count `\r\n` before committing.
+- **No dead code in comments** (since the 2026-12-18 cleanup, CHANGELOG): code that is no longer
+  used is deleted, not commented out or parked in a `''' '''` string — git keeps the history, and
+  so no `VER 0.1.x` / `Phase n` tags either. A comment says *why*; every module starts with a
+  docstring saying which process it runs in and who calls it. A comments-only commit is verified by
+  comparing `ast.dump` of the file before and after with comments and stand-alone strings stripped:
+  it must be identical.
 - **GUI can't be tested headless**: run static checks (`python -m py_compile ...` and
   `python -c "from openQCM.app import OPENQCM"` from `software/`), then leave the on-device smoke test
   to a human.

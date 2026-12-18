@@ -5,6 +5,28 @@ Conventional Commits. Versions are marked by Git tags.
 
 ## [Unreleased] — `impedance-analysis`
 
+### Changed — source comments: dead code removed, design documented (2026-12-18)
+
+Marco asked for a general cleanup of the old commented-out code and for comments another AI can
+read to understand the design. Done file by file, one commit per file (or group): `mainWindow.py`
+`b08a32c`, `constants.py` `013fff1`, `Multiscan.py` `75e29ac`, `worker.py` `5809440`, shared modules
+`e152931` (byte-identical on `main`, cherry-picked there), `Serial.py` `68f7ac6`, `impedanceChain.py`
+`90e4924`, Parser / lorentzian / fit window / UI builder / theme `bf34853`.
+
+- **Removed**: Spyder `# ====` blocks of old code, code parked in `''' '''` strings, single commented
+  statements, commented-out alternative values of constants, `VER 0.1.x` / `Phase n` / `R1` / `B1`
+  history tags (the explanation after the tag is kept), empty `TODO`s and banner lines.
+  `mainWindow.py` 6625 → 4958 lines, `Multiscan.py` 2029 → 1510, `constants.py` 1108 → 812.
+- **Added**: a module docstring on every touched module (role, process it runs in, who calls it,
+  queues/files), class docstrings, a docstring on every undocumented method, section headers.
+  Comments that recorded a measurement, a date, a ⚠️ or a branch divergence are kept.
+- **Corrected** stale comments (helpers that no longer exist, wrong queue numbers in Parser, the
+  Calibration `points_overtone` span is 50 kHz, `_t3_store` is used, the phase fold/offset live in
+  `ImpedanceChain`).
+- **Observable**: comments and stand-alone strings only. For every file the AST, with comments and
+  stand-alone strings stripped, is identical before and after (`ast.dump` comparison); 104 tests OK.
+  CRLF kept in `Calibration.py` and `fileStorage.py`.
+
 ### Fixed — the overtone buttons in single mode no longer put empty entries in the F/D legend (2026-12-17)
 
 The bug was reported by Marco from the terminal during single-mode runs. In single mode the overtone buttons reach
