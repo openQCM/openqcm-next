@@ -17,6 +17,12 @@ ImpedanceChain is a mixin: the process classes inherit it and keep the per-
 overtone state on themselves (the latched fold, the fit counters, the log
 de-duplication), so each process has its own. Requires on the host:
 self._parser_GB_multi and self._parser6 (the parser process).
+
+Runs in the ACQUISITION CHILD PROCESS (processors/Multiscan.py,
+processors/Serial.py), never in the GUI. Entry points: _impedance_inputs()
+(raw voltages -> filtered spline grid), then impedance_sweep() (one sweep ->
+G/B message on the queue + the published (f_res, Gamma) pair in Hz).
+set_estimator() is called by core/worker.py in the GUI process before start().
 """
 from collections import namedtuple
 
@@ -54,21 +60,22 @@ def _shipped_half_level(half_level_S, baseline_mS):
 class ImpedanceChain(object):
     """Mixin: the impedance analysis of one sweep. See the module docstring."""
 
-    # VER 0.1.6G calculate phase from AD8302 voltage Vph phase output
-    def _phase_raw_V_phase(self, Vph_var): 
+    # ---- AD8302 voltages -> phase, divider inversion -> R, X, G, B ----
+    def _phase_raw_V_phase(self, Vph_var):
+        """Folded phase reading (deg, 0..180) from the AD8302 V_PHS (V):
+        1.8 V -> 0 deg, 10 mV/deg."""
         phase = (1.8 - Vph_var) / 0.01
         return phase
-    
+
     # ------------------------------------------------------------------------
-    # VER 0.1.6G EXACT complex-divider inversion — THE PUBLISHED PATH
+    # EXACT complex-divider inversion — THE PUBLISHED PATH
     # ------------------------------------------------------------------------
     # Ported from sweep_data/plot_conductance.py (removed 2026-12-17), where it was validated
     # on-device in air (2026-07-23) and then across the air->liquid transition
-    # (isopropanol, 2026-07-27). elaborate_multi() now reads the logged
-    # resonance frequency and dissipation off these spectra, via
-    # parameters_finder_impedance_exact(); the approximate helpers above
-    # (_Zabs_Vmag / _G_calc / _B_calc / _phase_raw_V_phase) are kept for the old
-    # parameters_finder_impedance(), which is no longer called.
+    # (isopropanol, 2026-07-27). impedance_sweep() reads the logged resonance
+    # frequency and dissipation off these spectra, via
+    # parameters_finder_impedance_exact(). The approximate scalar formula it
+    # replaced is gone.
     #
     # The AD8302 measures the divider transfer function H = R17/(Z_q + R17):
     #   |Z_q + R17| = M = R17 * 10**((V_CP - V_MAG)/0.6)
@@ -85,26 +92,27 @@ class ImpedanceChain(object):
     R17_EXACT = 52.3   # series resistor of the measuring divider (ohm)
     V_CP_EXACT = 0.9   # AD8302 center point (V)
 
-    # VER 0.1.6G crystal resistance and reactance from the exact inversion
     def _RX_exact(self, V_mag, phase_signed_deg):
+        """Crystal resistance and reactance (ohm) from the exact inversion;
+        V_mag is the raw absolute V_MAG (V), the phase in deg."""
         M = self.R17_EXACT * np.power(10.0, (self.V_CP_EXACT - V_mag) / 0.6)
         phi = np.deg2rad(phase_signed_deg)
         R_q = M * np.cos(phi) - self.R17_EXACT
         X_q = -M * np.sin(phi)
         return R_q, X_q
 
-    # VER 0.1.6G exact conductance
     def _G_exact(self, R_q, X_q):
+        """Conductance Re(1/Z) in S (denominator floored at 1e-12)."""
         den = np.maximum(R_q**2 + X_q**2, 1e-12)
         return R_q / den
 
-    # VER 0.1.6G exact susceptance
     def _B_exact(self, R_q, X_q):
+        """Susceptance Im(1/Z) in S (denominator floored at 1e-12)."""
         den = np.maximum(R_q**2 + X_q**2, 1e-12)
         return -X_q / den
 
-
-    # VER 0.1.6G GLOBAL PHASE OFFSET of the AD8302 phase channel.
+    # ---- phase offset and fold ----
+    # GLOBAL PHASE OFFSET of the AD8302 phase channel.
     #
     # The detector reads r(f) = |phi_true(f)| - delta, with delta a per-overtone
     # constant of ~7-25 deg on this instrument (board + cable phase + detector
@@ -147,7 +155,7 @@ class ImpedanceChain(object):
             return None
         return xc + mx, yc + my, np.sqrt(r2)
 
-    # VER 0.1.6G global phase offset of the detector's phase channel, taken from
+    # global phase offset of the detector's phase channel, taken from
     # the fold.
     #
     # The reading is r(f) = |phi(f) + phi_b| - delta. Where the argument crosses
@@ -157,7 +165,8 @@ class ImpedanceChain(object):
     # is legitimate: it is whatever brings the vertex of the V to zero.
     #
     # Why this replaced the circular-locus estimator (_phase_offset_deg below,
-    # kept for reference and used by the offline script's --offset circle):
+    # kept for reference and no longer called; sweep_data/fit_admittance.py has
+    # its own copy behind --offset circle):
     # that estimator minimises the out-of-roundness of the point CLOUD, and it
     # applies the sign flip inside its own objective - so it can buy roundness
     # by pushing delta until the flip lands on the antipode of the circle. It
@@ -171,6 +180,8 @@ class ImpedanceChain(object):
     # (damped load): the reading is already the signed phase, so no offset and no
     # flip - the behaviour validated in isopropanol.
     def _phase_offset_fold(self, phase_folded):
+        """(delta in deg, has_fold): delta = -min(reading) when the minimum
+        is below Constants.FOLD_THRESHOLD_DEG_G, else (0.0, False)."""
         try:
             p_min = float(np.nanmin(phase_folded))
         except Exception:
@@ -179,7 +190,7 @@ class ImpedanceChain(object):
             return 0.0, False
         return -p_min, True
 
-    # VER 0.1.6G Does the phase actually fold? Decided from HOW CLOSE THE
+    # Does the phase actually fold? Decided from HOW CLOSE THE
     # PHASE GETS TO ZERO, and checked against the shape of the locus.
     #
     # ⚠️ Read the note on _phase_offset_fold above first. min(r) measures delta,
@@ -331,6 +342,7 @@ class ImpedanceChain(object):
 
     def _phase_offset_deg(self, freq, V_mag, phase_folded):
         """Global phase offset that makes the admittance locus circular.
+        Superseded by _phase_offset_fold and not called by the chain.
 
         Coarse grid then a fine pass, on a decimated slice of the resonance band:
         a few dozen closed-form circle fits on ~150 samples, i.e. well under a
@@ -394,16 +406,17 @@ class ImpedanceChain(object):
             print("Warning: phase-offset estimation failed:", e)
             return 0.0
 
-    # VER 0.1.6G resonance frequency and half-bandwidth from the EXACT
-    # conductance. This is what the pipeline publishes now.
+    # ---- resonance from G and the published estimator ----
     def parameters_finder_impedance_exact(self, freq, G_conductance):
-        # returns the peak index, the resonance frequency and a GBand: the
-        # published half bandwidth plus the crossings it was measured from
+        """Maximum and half-height half-bandwidth of the EXACT conductance:
+        returns (peak index, f_res in Hz, GBand). The GBand carries the half
+        bandwidth plus the crossings it was measured from. This pair is the seed
+        of the published estimator and its fallback."""
         idx_max, fr = self._Freq_G(G_conductance, freq)
         band = self._half_bandwidth_G_exact(G_conductance, freq)
         return idx_max, fr, band
 
-    # VER 0.1.6G THE PUBLISHED ESTIMATOR (2026-09-16). What goes to the datalog,
+    # THE PUBLISHED ESTIMATOR (2026-09-16). What goes to the datalog,
     # to the sweep tracker and to the GUI as f_r / Gamma of one sweep.
     #
     # core/lorentzian.publish() fits the phase-shifted Lorentzian to G on a
@@ -428,9 +441,14 @@ class ImpedanceChain(object):
         self._estimator = mode
 
     def estimator_mode(self):
+        """The run's method: set_estimator() value, else Constants.IMPEDANCE_ESTIMATOR."""
         return self._estimator or Constants.IMPEDANCE_ESTIMATOR
 
     def _publish_resonance(self, overtone_number, freq, G, f_argmax, gamma_hh):
+        """Run core/lorentzian.publish() on G (S) seeded with the maximum
+        f_argmax and the half-height width gamma_hh (Hz); count fit/fallback per
+        overtone and log the source on change (experimental runs only).
+        Returns (published, fit) as lorentzian.publish() gives them."""
         mode = self.estimator_mode()
         published, fit = lorentzian.publish(freq, G, f_argmax, gamma_hh, estimator=mode)
         if not hasattr(self, "_psl_counts"):
@@ -443,7 +461,7 @@ class ImpedanceChain(object):
             else:
                 fallen += 1
             self._psl_counts[overtone_number] = (used, fallen)
-        # VER 0.1.6G the source line is for an EXPERIMENTAL run only: there it says
+        # the source line is for an EXPERIMENTAL run only: there it says
         # which estimator published (the fit or the fallback), at the first sweep
         # of each overtone and at every change -- a fallback is never silent. A
         # standard run has nothing to report (Marco, 2026-10-01: the terminal was
@@ -481,7 +499,7 @@ class ImpedanceChain(object):
         """(sweeps published by the fit, sweeps published by the fallback)."""
         return getattr(self, "_psl_counts", {}).get(overtone_number, (0, 0))
 
-    # VER 0.1.6G half-bandwidth Gamma at half height of the conductance peak.
+    # half-bandwidth Gamma at half height of the conductance peak.
     #
     # Two differences from _half_bandwidth_G, which it replaces in the published
     # path:
@@ -497,6 +515,8 @@ class ImpedanceChain(object):
     # crossing on one side — which happens on damped loads, where Gamma reaches
     # kilohertz and the window (LEFT=12000 / RIGHT=6000 Hz) is sized for air.
     def _half_bandwidth_G_exact(self, G_conductance, F_sweep):
+        """GBand of the half-height width of G (baseline = mean of the first
+        100 samples); bandwidth in Hz, crossings by linear interpolation."""
         # ⚠️ Returns a GBand, not a number. `bandwidth` is what is published and
         # is unchanged; the crossings and the half-height level ride along so a
         # viewer can draw the band that was measured instead of a symmetric
@@ -543,67 +563,62 @@ class ImpedanceChain(object):
         if f_right is not None:
             return GBand(f_right - f_res, None, f_right, half_level)
         return GBand(0.0, None, None, half_level)
-    
-    # VER 0.1.6G calculate resonance frequency 
-    def _Freq_G (self, G_conductance, F_sweep): 
+
+    def _Freq_G (self, G_conductance, F_sweep):
+        """(index, frequency) of the maximum of G (NaN-safe)."""
         idx_max = np.nanargmax(G_conductance)
         f_resonance = F_sweep[idx_max]
         return idx_max, f_resonance
-    
-    # VER 0.1.5a_G_DEV
+
+    # ---- ADC counts -> AD8302 voltages ----
+    # 12-bit ADC at 3.3 V; the op-amp stages scale V_MAG by 1/2 and V_PHS by 1/1.5.
     def _mag_bit_mag(self, bit_mag):
-        # init 
+        """Amplitude in dB from ADC counts (30 mV/dB around VCP = 0.9 V).
+        Not called by the chain."""
         vmax = 3.3
-        bitmax = 4096 
+        bitmax = 4096
         ADCtoVolt = vmax / bitmax
         VCP = 0.9
-        # volage calculation divide by factor 2 because of the opamp
         mag = (bit_mag * ADCtoVolt) / 2
-        # invert transfer function
         mag = (mag - VCP) / 0.03
-        
+
         return mag
-    
-    # VER 0.1.5a_G_DEV
+
     def _phase_bit_phase(self, bit_phase):
-        # init 
+        """Folded phase in deg from ADC counts (1.8 V -> 0 deg, 10 mV/deg).
+        Not called by the chain."""
         vmax = 3.3
-        bitmax = 4096 
+        bitmax = 4096
         ADCtoVolt = vmax / bitmax
         VCP = 0.9
-        # volage calculation divide by factor 1.5 because of the opamp
         phase = bit_phase * ADCtoVolt / 1.5
-        # invert transfer function modified
         phase = (2*VCP - phase) / 0.01
-        
+
         return phase
-    
-    # VER 0.1.5a_G_DEV
+
     def _Vmag_bit_mag(self, bit_mag):
+        """Raw absolute V_MAG (V) at the AD8302 from ADC counts, attenuator undone."""
         vmax = 3.3
-        bitmax = 4096 
+        bitmax = 4096
         ADCtoVolt = vmax / bitmax
-        # volage calculation divide by factor 2 because of the opamp  
         Vmag = bit_mag * ADCtoVolt / 2
         # undo the INPB R11/R19 attenuator: 20.3564 dB at 30 mV/dB, NOT one clean
         # decade. See Constants.V_MAG_DECADE_OFFSET for why 0.600 was wrong.
         Vmag = Vmag - Constants.V_MAG_DECADE_OFFSET
 
         return Vmag
-    
-    # VER 0.1.5a_G_DEV 
-    def _Vphase_bit_phase(self, bit_phase):    
-        # TODO 
+
+    def _Vphase_bit_phase(self, bit_phase):
+        """V_PHS (V) at the AD8302 from ADC counts."""
         vmax = 3.3
-        bitmax = 4096 
+        bitmax = 4096
         ADCtoVolt = vmax / bitmax
-        # volage calculation divide by factor 1.5 because of the opamp
         Vphase = bit_phase * ADCtoVolt / 1.5
-        
+
         return Vphase
 
     # ------------------------------------------------------------------------
-    # The two steps elaborate_multi used to run inline
+    # Entry points: the two steps elaborate_multi used to run inline
     # ------------------------------------------------------------------------
     def _impedance_inputs(self, Vmag, Vphase, SG_window_size, points):
         """V_MAG (raw, absolute) and V_PHS through SG + spline on the grid of
@@ -611,26 +626,25 @@ class ImpedanceChain(object):
         # the impedance splines index against the sample number, as the
         # magnitude one does inside resonance.spline_fit
         xrange = range(len(Vmag))
-        
+
         # ⚠️ Three series used to be computed here on every sweep and never read:
         # the phase through SG and spline, and the BASELINE-CORRECTED Vmag through
         # a degree-8 polyfit of the calibration (100 001 points, on constant data),
-        # SG and spline -- 87-134 ms per overtone (OPTIMIZATION_PLAN E1). What is
+        # SG and spline -- 87-134 ms per overtone. What is
         # published comes from the raw Vmag and the signed V_phase below. The grid
         # they shared is kept: the savitzky_golay output has the input's length.
         xs_Vmag = np.linspace(0, len(Vmag) - 1, points)
-        
-        # filtering and interpolation of phase signal
+
+        # V_PHS: Savitzky-Golay, then smoothing spline on the grid
         V_phase_filt = resonance.savitzky_golay(Vphase, window_size = SG_window_size, order = Constants.SG_order)
-        # interpolation
         s_Vphase = UnivariateSpline(xrange, V_phase_filt, s = Constants.SPLINE_FACTOR_G)
         xs_Vphase = np.linspace(0, len(V_phase_filt) - 1, points)
         Vphase_result_fit = s_Vphase(xs_Vphase)
 
-        # VER 0.1.6G RAW (absolute) V_MAG on the same grid — required by the EXACT
-        # inversion below. Same SG + spline as Vmag_result_fit above, but WITHOUT
-        # the baseline subtraction: the exact formula needs the absolute divider
-        # level, the approximate one needs the relative level. Display only.
+        # RAW (absolute) V_MAG on the same grid — required by the EXACT
+        # inversion in impedance_sweep(). Same SG + spline as the phase, and
+        # WITHOUT the baseline subtraction: the exact formula needs the absolute
+        # divider level.
         Vmag_raw_filt = resonance.savitzky_golay(Vmag, window_size = SG_window_size, order = Constants.SG_order)
         s_Vmag_raw = UnivariateSpline(xrange, Vmag_raw_filt, s = Constants.SPLINE_FACTOR_G)
         Vmag_raw_result_fit = s_Vmag_raw(xs_Vmag)
@@ -642,7 +656,7 @@ class ImpedanceChain(object):
         to publish, (f_res, Gamma) in Hz, for the run's method. `band` is the
         amplitude band of the same sweep (resonance.find_peak_and_band), the
         pair of a "legacy" run."""
-        # VER 0.1.6G EXACT IMPEDANCE ANALYSIS — this is the published path now.
+        # EXACT IMPEDANCE ANALYSIS — this is the published path now.
         # ---------------------------------------------------------------------
         # Inverts the measuring divider exactly (Z_q = M*exp(-j*phi) - R17,
         # Y_q = 1/Z_q) instead of the old scalar approximation, and reads the
@@ -652,12 +666,13 @@ class ImpedanceChain(object):
         #
         # The same spectra feed the live impedance panel below, so the panel and
         # the datalog can never disagree.
-        # VER 0.1.6G The AD8302 phase reading carries a global per-overtone
-        # offset (see _phase_offset_deg): r = |phi_true| - delta. G is EVEN in
-        # phi, so the SIGN of the phase is irrelevant to it - but the OFFSET is
-        # not, and removing it is what makes the admittance locus a circle.
-        # Estimate delta by circular-locus minimisation, then work with the
-        # corrected magnitude of the phase.
+        # The AD8302 phase reading carries a global per-overtone
+        # offset: r = |phi_true| - delta. G is EVEN in phi, so the SIGN of the
+        # phase is irrelevant to it - but the OFFSET is not, and removing it is
+        # what makes the admittance locus a circle. delta is measured by the
+        # minimum of the fold (_phase_offset_fold); whether there IS a fold is
+        # decided by _phase_fold_decision when PHASE_FOLD_BY_PEAK_DEPTH is set.
+        # Then work with the corrected magnitude of the phase.
         phase_folded = self._phase_raw_V_phase(Vphase_result_fit)
         p_min = float(np.nanmin(phase_folded))
         phase_offset, has_fold = self._phase_offset_fold(phase_folded)
@@ -677,7 +692,7 @@ class ImpedanceChain(object):
         # Constants.PHASE_OFFSET_LOG_DEG. It is useful diagnostics - it
         # characterises the board's phase channel - but it is recomputed on every
         # sweep and the vertex of the V moves a little with noise.
-        # VER 0.1.6G development only since 2026-10-01: off unless
+        # Development only since 2026-10-01: off unless
         # Constants.LOG_PHASE_DIAGNOSTICS is set (the terminal was too verbose).
         if not hasattr(self, "_phase_offset_logged"):
             self._phase_offset_logged = {}
@@ -728,7 +743,7 @@ class ImpedanceChain(object):
             self.parameters_finder_impedance_exact(freq_range, G_exact_S)
         half_bandwidth = G_band.bandwidth
 
-        # VER 0.1.6G what this sweep PUBLISHES: the phase-shifted Lorentzian fit
+        # what this sweep PUBLISHES: the phase-shifted Lorentzian fit
         # when it passes the gate, the maximum of G and the half-height width
         # otherwise. See _publish_resonance. frequency_resonance_G and
         # half_bandwidth keep their meaning below -- the seed, i.e. the fallback --
@@ -738,7 +753,7 @@ class ImpedanceChain(object):
             overtone_number, freq_range, G_exact_S,
             float(frequency_resonance_G), float(abs(half_bandwidth)))
 
-        # VER 0.1.6G the pair that goes to F/D, the datalog and the tracker.
+        # The pair that goes to F/D, the datalog and the tracker.
         # "legacy" (2026-12-17, Marco) is main's measurement: the maximum of the
         # fitted amplitude and its -0.3 dB band, the same `band` main logs. Its
         # D is that band over the frequency, in ppm like the other two methods
@@ -767,7 +782,7 @@ class ImpedanceChain(object):
         R_q, X_q = self._RX_exact(Vmag_raw_result_fit, phase_signed)
         B_exact_S = self._B_exact(R_q, X_q)
 
-        # VER 0.1.6G spectra for the live impedance panel
+        # ---- G/B message for the live impedance panel and the views ----
         try:
             G_exact = G_exact_S * 1000.0   # mS
             B_exact = B_exact_S * 1000.0   # mS
@@ -778,8 +793,8 @@ class ImpedanceChain(object):
             # curve and this is the offset that defines it
             g_baseline = np.average(G_exact[:n_base])
             G_exact = G_exact - g_baseline
-            # B is shipped AS COMPUTED, no baseline removed (Marco, 2026-09-16,
-            # D1 of the plan). The edge value that used to be subtracted sits
+            # B is shipped AS COMPUTED, no baseline removed (Marco, 2026-09-16).
+            # The edge value that used to be subtracted sits
             # 73-140 uS above the circle centre in liquid (measured 2026-09-14)
             # and only made B look asymmetric; with the locus gone from the panel
             # there is nothing left that needs the circle to close on the origin.
@@ -862,7 +877,7 @@ class ImpedanceChain(object):
             # circle fit to the core of the resonance. The measured phase offset
             # travels too, so the live fit window can show it without the user
             # having to read the console.
-            # fields 4-5 are the PUBLISHED pair (fit or fallback, as the
+            # Fields 4-5 are the PUBLISHED pair (fit or fallback, as the
             # datalog gets them); the seed and the fit travel in the fields
             # appended after the band, so the live window can draw both without
             # computing either.
