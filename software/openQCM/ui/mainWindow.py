@@ -3753,14 +3753,10 @@ class MainWindow(QtGui.QMainWindow):
             self.ui.F9.setText("nan")
 
     def _update_indicator_D (self, index, value):
-        """Multiscan dissipation card of overtone `index`: value[0] x 1e6,
-        one decimal; "nan" when the overtone is hidden by the selector.
-
-        On main the D buffers hold the -THRESHOLD_DB bandwidth in MHz
-        (processors/Multiscan.py), so x1e6 shows it in Hz under the card's
-        "Dissipation (ppm)" caption -- a known open labelling question."""
-        value_multiplied = value[0] * 1e6
-        label = float("{0:.1f}".format(value_multiplied))
+        """Multiscan dissipation card of overtone `index`: value[0], already
+        D in ppm (band / F, since 2026-12-18), two decimals; "nan" when the
+        overtone is hidden by the selector."""
+        label = "{0:.2f}".format(value[0])
 
         if (index == 0):
             if (self.scan_selector[index] == True):
@@ -3789,10 +3785,9 @@ class MainWindow(QtGui.QMainWindow):
                 self.ui.D9.setText("nan")
 
     def _update_indicator_D_single (self, index, value):
-        """Single-mode dissipation cards: `index` gets value[0] x 1e6 (one
-        decimal), every other card "nan". Same unit as _update_indicator_D."""
-        value_multiplied = value[0] * 1e6
-        label = float("{0:.1f}".format(value_multiplied))
+        """Single-mode dissipation cards: `index` gets value[0] (D in ppm, two
+        decimals), every other card "nan". Same unit as _update_indicator_D."""
+        label = "{0:.2f}".format(value[0])
 
         if (index == 0):
             self.ui.D0.setText(str(label))
@@ -4020,11 +4015,9 @@ class MainWindow(QtGui.QMainWindow):
                 if info["kind"] == "F":
                     text += "   ΔF: {:+.1f} Hz".format(y2 - y1)
                 else:
-                    # main: the D buffers hold the bandwidth in MHz, so x1e6
-                    # gives Hz under a "ppm" label. Deliberately different from
-                    # impedance-analysis, where D is already in units of 1e-6
-                    # and is not scaled again; do not reconcile by cherry-pick.
-                    text += "   ΔD: {:+.2f} ppm".format((y2 - y1) * 1e6)
+                    # D is in ppm (band / F) since 2026-12-18, as on
+                    # impedance-analysis: no scaling
+                    text += "   ΔD: {:+.2f} ppm".format(y2 - y1)
         except Exception:
             pass
         xr, yr = plot.getViewBox().viewRange()

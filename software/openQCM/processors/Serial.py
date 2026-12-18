@@ -11,7 +11,8 @@ Loop (``run``), one iteration per sweep of the selected overtone:
   2. ``elaborate``: baseline correction (polynomial fit of the calibration
      sweep), Savitzky-Golay filter, spline fit, peak + bandwidth
      (core/resonance.py): the published pair is the amplitude peak frequency
-     (Hz) and the band width / 1e6; robust trimmed mean over a ring buffer of
+     (Hz) and D = band width / peak frequency in ppm
+     (resonance.dissipation_ppm); robust trimmed mean over a ring buffer of
      ``Constants.environment`` sweeps;
   3. between sweeps: read the TEC current (``A``), answer GUI requests
      (PID read, TEC reset) and forward temperature/PID/TEC-switch changes the
@@ -121,8 +122,7 @@ class SerialProcess(multiprocessing.Process):
         band = resonance.find_peak_and_band(freq_range, mag_result_fit, Constants.THRESHOLD_DB)
         index_peak_fit = band.peak_index
         frequency_resonance = band.peak_frequency
-        # Qfac is an alias for the bandwidth (historic name); the
-        # dissipation below is the bandwidth in MHz, not the inverse of a Q.
+        # Qfac is an alias for the bandwidth in Hz (historic name).
         Qfac_fit = band.bandwidth
 
         # Sticky until run() has pushed them to parser6.
@@ -134,10 +134,12 @@ class SerialProcess(multiprocessing.Process):
             self._err2 = 1
 
 
-        # Published pair of this sweep: amplitude peak frequency (Hz) and the
-        # band width / 1e6, i.e. the band in MHz (see Qfac_fit above).
+        # Published pair of this sweep: amplitude peak frequency (Hz) and
+        # D = band / peak frequency in ppm (Marco, 2026-12-18; it was the band
+        # in MHz, band/1e6, shown x1e6 under a "ppm" label). Not 1/Q: the band
+        # is 0.3 dB below the peak (see resonance.dissipation_ppm).
         self._frequency_buffer.append(frequency_resonance)
-        self._dissipation_buffer.append( (Qfac_fit/1000000) )
+        self._dissipation_buffer.append(resonance.dissipation_ppm(band))
 
         self._temperature_buffer.append(temperature)
 
