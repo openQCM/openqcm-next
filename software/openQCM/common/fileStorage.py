@@ -2,8 +2,8 @@
 
 CSVsave / CSVsave_Multi append one row per call to the single-mode and
 multiscan datalogs (called from core/worker.py in the GUI process);
-CSV_sweeps_save / TXT_sweeps_save write a whole sweep as three columns
-(frequency, amplitude, phase). TXT_sweeps_save is also called by Peak
+TXT_sweeps_save writes a whole sweep as three columns
+(frequency, amplitude, phase). It is also called by Peak
 Detection (processors/Calibration.py, acquisition child process) for the
 calibration sweep, and by common/sweepDump.py.
 """
@@ -132,20 +132,6 @@ class FileStorage:
         tempFile.close()
 
     # ---- whole sweeps ----
-    @staticmethod
-    def CSV_sweeps_save(filename, path, data_save1, data_save2, data_save3):
-        """Write a sweep as comma-separated columns (overwrites), creating the
-        directory if needed.
-
-        :param filename: Name for the file :type filename: str.
-        :param path: Path for the file     :type path: str.
-        :param data_save1: data to store (frequency) :type float.
-        :param data_save2: data to store (Amplitude) :type float.
-        :param data_save3: data to store (Phase)     :type float.
-        """
-        FileManager.create_dir(path)
-        full_path = FileManager.create_full_path(filename, extension=Constants.csv_extension, path=path)
-        np.savetxt(full_path, np.column_stack([data_save1, data_save2, data_save3]), delimiter=',')
 
     @staticmethod
     def TXT_sweeps_save(filename, path, data_save1, data_save2, data_save3):
