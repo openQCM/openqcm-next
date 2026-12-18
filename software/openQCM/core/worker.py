@@ -860,9 +860,6 @@ class Worker:
         """Latest amplitude sweep (array)."""
         return self._data1_buffer
 
-    def get_value2_buffer(self):
-        """Latest phase sweep (array)."""
-        return self._data2_buffer
 
     def get_d1_buffer(self):
         """Single-mode resonance-frequency history (RingBuffer.get_all())."""
