@@ -243,14 +243,14 @@ class SerialProcess(multiprocessing.Process):
 
     def open(self, port,
                    speed = Constants.serial_default_overtone,
-                   timeout = Constants.serial_timeout_ms,
-                   writeTimeout = Constants.serial_writetimeout_ms):
+                   timeout = Constants.serial_read_timeout_s,
+                   writeTimeout = Constants.serial_write_timeout_s):
         """
         :param port: Serial port name :type port: str.
         :param speed: Overtone selected for the analysis (its frequency in Hz,
             as listed by get_speeds()) :type speed: str.
         :param timeout: Sets current read timeout :type timeout: float (seconds).
-        :param writetTimeout: Sets current write timeout :type writeTimeout: float (seconds).
+        :param writeTimeout: Sets current write timeout :type writeTimeout: float (seconds).
         :return: True if the port is available :rtype: bool.
 
         Configures the port (not opened here: run() opens it in the child
@@ -262,7 +262,7 @@ class SerialProcess(multiprocessing.Process):
         self._serial.stopbits = serial.STOPBITS_ONE
         self._serial.bytesize = serial.EIGHTBITS
         self._serial.timeout = timeout
-        self._serial.writetimeout = writeTimeout
+        self._serial.write_timeout = writeTimeout
 
         peaks_mag = self.load_frequencies_file()
 

@@ -2130,8 +2130,8 @@ class MainWindow(QtGui.QMainWindow):
         self._serial_lock.baudrate = Constants.serial_default_speed
         self._serial_lock.stopbits = serial.STOPBITS_ONE
         self._serial_lock.bytesize = serial.EIGHTBITS
-        self._serial_lock.timeout = Constants.serial_timeout_ms
-        self._serial_lock.writetimeout = Constants.serial_writetimeout_ms
+        self._serial_lock.timeout = Constants.serial_read_timeout_s
+        self._serial_lock.write_timeout = Constants.serial_write_timeout_s
         try:
             self._serial_lock.exclusive = True
         except Exception:
