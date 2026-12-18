@@ -1,5 +1,5 @@
 """
-VER 0.1.6 — Theme system for the openQCM NEXT GUI (Phase 0 of the GUI redesign).
+Theme system for the openQCM NEXT GUI (GUI process only).
 
 Provides two palettes (light / dark) and a single parameterised Qt Style Sheet
 builder plus per-theme pyqtgraph plot colors. Adapted from the openQCM Q-1 v3.0

@@ -16,6 +16,8 @@ System Log, datalog-filename label) and the single-window structure that
 The controller keeps all behaviour: it only wires signals to these widgets.
 Legacy widgets that the logic still expects (pButton_Stop, the overtone
 radios) are created but hidden.
+
+Runs in the GUI process only; builds widgets and holds no state of its own.
 """
 
 import os
@@ -35,12 +37,14 @@ APP_ICON = os.path.normpath(
 
 
 class Ui_MainWindow(object):
+    """Widget tree of the main window; setupUi() is called once by MainWindow."""
 
     # ------------------------------------------------------------------ #
     # small helpers                                                      #
     # ------------------------------------------------------------------ #
     @staticmethod
     def _hline(parent, name):
+        """A sunken horizontal separator named ``name``."""
         line = QtWidgets.QFrame(parent)
         line.setFrameShape(QtWidgets.QFrame.HLine)
         line.setFrameShadow(QtWidgets.QFrame.Sunken)
@@ -48,6 +52,7 @@ class Ui_MainWindow(object):
         return line
 
     def _label(self, parent, name, text=""):
+        """A QLabel stored as ``self.<name>`` and returned."""
         lbl = QtWidgets.QLabel(parent)
         lbl.setObjectName(name)
         if text:
@@ -57,6 +62,8 @@ class Ui_MainWindow(object):
 
     # ------------------------------------------------------------------ #
     def setupUi(self, MainWindow):
+        """Build the whole window: menu bar, sidebar | centre tabs splitter,
+        status bar."""
         MainWindow.setObjectName("MainWindow")
         MainWindow.resize(1100, 980)
         icon = QtGui.QIcon()
@@ -135,9 +142,10 @@ class Ui_MainWindow(object):
     # menu bar: File / View / Tools / Help skeleton                      #
     # ------------------------------------------------------------------ #
     def _build_menubar(self, MainWindow):
+        """File / View / Tools / Help menus and their actions."""
         self.menuBar = QtWidgets.QMenuBar(MainWindow)
         self.menuBar.setObjectName("menuBar")
-        # R2: keep the menu inside the window (mockup layout) — on macOS the
+        # keep the menu inside the window (mockup layout) — on macOS the
         # native system menu bar would otherwise swallow it, hiding the
         # corner theme toggle too.
         self.menuBar.setNativeMenuBar(False)
@@ -240,6 +248,8 @@ class Ui_MainWindow(object):
     # left sidebar                                                       #
     # ------------------------------------------------------------------ #
     def _build_sidebar(self):
+        """Left pane: scrollable setup/temperature/info cards and the fixed
+        Start/Stop area; also creates the hidden legacy widgets."""
         self.sidebarContainer = QtWidgets.QWidget()
         self.sidebarContainer.setObjectName("sidebarContainer")
         sb = QtWidgets.QVBoxLayout(self.sidebarContainer)
@@ -266,7 +276,7 @@ class Ui_MainWindow(object):
         # allow wrapping so the rich-text brand does not force a wide minimum
         # width on the whole sidebar (it was pinning ~459 px otherwise)
         self.label_2.setWordWrap(True)
-        # VER 0.1.5b machine identification number, filled in once the board
+        # machine identification number, filled in once the board
         # answers 'S'. Hidden until then: an empty line under the brand would be
         # a gap nobody can explain.
         self.lblSerialNumber = QtWidgets.QLabel(self.groupBox_2)
@@ -369,7 +379,7 @@ class Ui_MainWindow(object):
             radio.hide()
             setattr(self, "radioBtn_" + name, radio)
             self.horizontalLayout_2.addWidget(radio)
-            # quick-select proxy button (Phase 3b)
+            # quick-select proxy button of the hidden radio
             btn = QtWidgets.QPushButton(label, self.sidebarContainer)
             btn.setObjectName("overtoneBtn_" + name)
             btn.setProperty("overtoneBtn", True)
@@ -473,7 +483,7 @@ class Ui_MainWindow(object):
 
         # legacy buttons kept alive (hidden) for the controller logic:
         # Clear Reference is merged into the Set/Clear Reference toggle, and
-        # Stop is superseded by the single Start/Stop toggle (Phase 3a).
+        # Stop is superseded by the single Start/Stop toggle.
         self.pButton_Reference_Not = QtWidgets.QPushButton("Clear Reference ",
                                                            self.sidebarContainer)
         self.pButton_Reference_Not.setObjectName("pButton_Reference_Not")
@@ -555,6 +565,7 @@ class Ui_MainWindow(object):
     # Temperature control card                                           #
     # ------------------------------------------------------------------ #
     def _build_temperature_tabs(self):
+        """Temperature Control widgets of the sidebar card, in ``self.tab``."""
         # Temperature Control widgets go directly into the groupTempPID card
         # (no inner QTabWidget wrapper / extra bordered box). `self.tab` is a
         # plain, borderless container holding gridLayout_4; it is added straight
@@ -652,6 +663,7 @@ class Ui_MainWindow(object):
         return card
 
     def _build_center(self):
+        """Centre tab widget: the Plots tab and the System Log tab."""
         self.centerTabs = QtWidgets.QTabWidget()
         self.centerTabs.setObjectName("centerTabs")
 
