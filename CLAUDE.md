@@ -59,6 +59,24 @@ shortcut: the sources are `HANDOFF.md`, the `## [Unreleased]` entries of `CHANGE
   magnitude attenuator is not compensated in `<n>.txt` but is in `g<n>.txt`).
 - Data acquired outside the hardware spec (DDS clock above 125 MHz at 3.3 V) is a diagnostic,
   never evidence.
+- No dead code in comments: unused code is deleted, not commented out or parked in `''' '''`;
+  no `VER 0.1.x` / `Phase n` tags (git has the history). A comments-only commit must leave the
+  file's `ast.dump` (comments and stand-alone strings stripped) identical. Every module starts with
+  a docstring: role, process it runs in, callers.
+- Serial I/O: every read is `read(inWaiting())` and every deadline is an application one;
+  `Constants.serial_read_timeout_s = 0`, `serial_write_timeout_s = 0.5`, set via `write_timeout`
+  (`writetimeout` is not a pyserial attribute). Queues are drained only through
+  `Worker.consume_all()` (F and D before the temperature message that writes the datalog row).
+- Dissipation: `main` publishes D = amplitude band (0.3 dB below the peak) / F in ppm
+  (`resonance.dissipation_ppm`, since 2026-12-18) -- the branch's `legacy` method and its
+  `_amplitude` file use the same number. It is not 1/Q. Datalogs before that date are in MHz.
+
+## Open, postponed by Marco (2026-12-18; detail in HANDOFF §5)
+
+- Crystals other than 5 and 10 MHz must not crash the code (today: unbound names / empty lists in
+  `Serial.py`, `Multiscan.py`, the 5/10 MHz switchers and the Peak Detection pop-up).
+- 10 MHz crystals: overtones above 50 MHz (switcher and `getMultiscanParameters_10Mhz` handle
+  slots 0-2 only).
 
 ## Before a production build
 
