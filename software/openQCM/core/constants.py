@@ -206,9 +206,6 @@ class Constants:
     PID_boolean_default = 0
     CTRL_boolean_default = 0
 
-    # datalog sampling time choices in s; "Default" (index 0) logs every point
-    SAMPLING_TIME_LIST = ["Default", "10", "30", "60"]
-    SAMPLING_TIME_LIST_DEFAULT_INDEX = 0
 
     # TEC status codes shown in the GUI:
     # control active, temperature out of range, TEC current null

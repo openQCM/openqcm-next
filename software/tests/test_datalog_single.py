@@ -26,7 +26,7 @@ def _now_us():
 class SingleModeWarmupTests(unittest.TestCase):
 
     def test_warmup_writes_no_row_and_the_first_row_starts_at_zero(self):
-        w = W.Worker(source=SourceType.serial, sampling_time=-1)
+        w = W.Worker(source=SourceType.serial)
         with contextlib.redirect_stdout(io.StringIO()):
             w.reset_buffers(Constants.argument_default_samples)
         w._csv_filename = "datalog_single_test"
