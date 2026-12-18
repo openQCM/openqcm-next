@@ -748,7 +748,8 @@ MAG/PHASE signals (software post-processing; same firmware/protocol as the class
     fallback, counted and logged; datalog `<ts>_multi_lorentzian.csv`.
   - **`argmax`**: the maximum of G and the half-height width above; datalog `<ts>_multi.csv`.
   - **`legacy`**: `main`'s amplitude peak and −0.3 dB `band` (`elaborate_multi`'s `pub_fres`/`pub_gamma`),
-    **D = band / f_res in ppm** (Marco's choice "b", 2026-12-17: NOT `main`'s band/1e6); datalog
+    **D = band / f_res in ppm** (Marco's choice "b", 2026-12-17; `main` publishes the same D since
+    2026-12-18, `resonance.dissipation_ppm`); datalog
     `<ts>_multi_legacy.csv`, no `_amplitude` file (`Worker._amplitude_datalog_on`). F equals the
     `_amplitude` F of the same sweeps exactly (replay: 20 of 20 cycles). G/B and the GB message still carry
     the maximum of G, with mode `"legacy"`; the views (`admittanceCircle.no_fit_mode`) say the datalog came

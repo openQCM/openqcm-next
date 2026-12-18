@@ -5,6 +5,12 @@ Conventional Commits. Versions are marked by Git tags.
 
 ## [Unreleased] — `impedance-analysis`
 
+### Added — `resonance.dissipation_ppm`, shared with `main` (2026-12-18)
+
+`1e1e83a`: D = amplitude band at `THRESHOLD_DB` / peak frequency × 1e6, the number of this branch's
+`legacy` method. `main` now publishes it (`main`'s `e8bdf93`). The Raw Data View shows it (it printed
+band/1e6 under the name D); Datalog View's unit note updated. `tests/test_dissipation_ppm.py`.
+
 ### Fixed — serial timeouts in seconds; the write timeout is applied at last (2026-12-18)
 
 `06ca74a`. `serial_timeout_ms` / `serial_writetimeout_ms` = 4.0 went to pyserial, which takes seconds.
