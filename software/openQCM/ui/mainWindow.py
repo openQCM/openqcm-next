@@ -1,18 +1,31 @@
+"""Main window of openQCM NEXT: the GUI process.
 
-# from openQCM.ui.mainWindow_ui import Ui_Controls, Ui_Info, Ui_Plots
+What lives here
+---------------
+* ``MainWindow`` -- the single application window. It owns the ``Worker``
+  (core/worker.py), which spawns the acquisition process (processors/Serial.py
+  for Single, processors/Multiscan.py for Multiscan, processors/Calibration.py
+  for Peak Detection) and exposes its ring buffers.
+* A ``QTimer`` (``_timer_plot``) calls ``_update_plot`` every
+  ``Constants.plot_update_ms``: it reads the worker buffers and redraws the
+  frequency, dissipation, temperature and amplitude-sweep plots.
+* While NO acquisition runs, the GUI owns the serial port itself (explicit
+  Connect button, port lock file) to query firmware version, board serial
+  number, PID values and the TEC error register, and to drive the TEC.
+  While an acquisition runs, the port belongs to the acquisition process and
+  every GUI query is refused (``_can_query_device``).
+* Secondary windows (Raw/Peak Data View, Datalog View, PID Control,
+  TEC Current) are opened from the menu bar and only READ the
+  worker buffers; each has an ``_open_*`` / ``_forget_*`` / ``_close_*`` trio.
 
-# GUI redesign R1: programmatic UI builder (was: generated mainWindow_new_ui)
+Widgets are built in code by ui/mainWindow_ui.py; colours and QSS come from
+ui/theme.py; every tunable number lives in core/constants.py.
+"""
 from openQCM.ui.mainWindow_ui import Ui_MainWindow
-
-#from openQCM.ui.ui_controls import Ui_Controls
-#from openQCM.ui.ui_info import Ui_Info
-#from openQCM.ui.ui_plots import Ui_Plots
 
 import pyqtgraph as pg
 
-# from PyQt5 import QtCore, QtGui
-# VER 0.1.2
-# importing from PyQt5 or PySide2
+# PyQt5 is the supported binding; PySide2 is a best-effort fallback.
 try:
     from PyQt5 import QtCore, QtGui
 except:
@@ -54,7 +67,7 @@ from time import sleep
 # existing, nor pay matplotlib's import at start-up for a menu entry it hides.
 
 
-# VER 0.1.5b the identification number as the board reports it: one compact
+# the identification number as the board reports it: one compact
 # integer, SSNN, no separator. Valid range 100-25599 (series 1-255, unit 00-99),
 # so three to five digits and nothing else. The old dashed form is not accepted.
 _BOARD_SERIAL_RE = re.compile(r'^\d{3,5}$')
@@ -106,7 +119,9 @@ DRAIN_QUIET = "quiet"
 DRAIN_BUSY = "busy"
 DRAIN_LINK_LOST = "link-lost"
 
-TAG = ""#"[MainWindow]"
+# Prefix of this module's console/log lines. Empty on purpose: the System Log
+# already stamps every line with its time.
+TAG = ""
 
 class LogStream:
     """Mirror stdout/stderr into the System Log tab (timestamped) while still
@@ -141,53 +156,42 @@ class LogStream:
             self._stream.flush()
 
 
-##########################################################################################
-# Package that handles the UIs elements and connects to worker service to execute processes
-##########################################################################################
-
 class MainWindow(QtGui.QMainWindow):
+    """The application window: UI state, plots, GUI-side serial link, TEC
+    controls, and the Worker that runs the acquisition process."""
 
-    ###########################################################################
-    # Initializes methods, values and sets the UI
-    ###########################################################################
     def __init__(self, samples=Constants.argument_default_samples):
+        """Build the UI, the plots, timers and signal connections, apply the
+        saved theme and leave the window disconnected in Peak Detection mode.
 
-        #:param samples: Default samples shown in the plot :type samples: int.
-        # to be always placed at the beginning, initializes some important methods
+        ``samples`` is accepted for compatibility with app.py and unused.
+        """
         QtGui.QMainWindow.__init__(self)
 
-        # VER 0.1.6 Flag to track closing state in closeEvent method 
-        self._closing = False 
+        # Flag to track closing state in closeEvent method
+        self._closing = False
 
         self.ui = Ui_MainWindow()
         self.ui.setupUi(self)
-        
-        # VER 0.1.6 start time 
+
         self.start_time = None
 
-        # Shared variables, initial values
+        # Plot items: _plt0 amplitude sweep, _plt2 frequency, _pltD dissipation,
+        # _plt4 temperature. *_line is the single-mode curve, *_multiline the
+        # five per-overtone curves (fundamental, 3rd, 5th, 7th, 9th).
         self._plt0 = None
         self._plt2 = None
-        # TODO 2m self._plt3 DISSIPATION
-        # TODO delete
-        # self._plt3 = None
         self._plt4 = None
         self._pltD = None
-        
-        # VER 0.1.6 init references to the line object of PyQtGraph plot 
-        self._plt0_line = None 
+        self._plt0_line = None
         self._plt2_line = None
         self._plt4_line = None
         self._pltD_line = None
-        
-        # VER 0.1.6 init a referencve to the line object in PyQtGraph plot 
         self._plt2_multiline = [None, None, None, None, None]
         self._pltD_multiline = [None, None, None, None, None]
-        
-        # VER 0.1.6 init a reference to the line object amplitude sweep in multiscan mode
         self._plt0_multiline = [None, None, None, None, None]
 
-        # VER 0.1.6 number of overtone lines/legend items; set per-run in start()
+        # number of overtone lines/legend items; set per-run in start()
         # for serial/multiscan. Default 0 so stop()'s legend-removal loop is a
         # no-op in calibration/peak-detection mode (which never populates a legend)
         # — previously this attribute was undefined there and stop() (now reachable
@@ -203,9 +207,8 @@ class MainWindow(QtGui.QMainWindow):
         self._ser_control = 0
         self._ser_error1 = 0
         self._ser_error2 = 0
-        
-        # VER 0.1.4
-        # TEC status var
+
+        # TEC state as last read from the worker
         self._TEC_status = 0
         self._old_value = 0
         # the TEC controller's active errors as last reported (names), and the
@@ -215,13 +218,12 @@ class MainWindow(QtGui.QMainWindow):
         # GUI: intended state of the single Temperature ON/OFF toggle
         self._tec_on = False
 
-        # internet connection variable
         self._internet_connected = False
 
-        # Reference variables
+        # Reference (zero) of the F/D plots, and plot display options
         self._reference_flag = False
         self._nscale = False        # Plot Controls > N-SCALE
-        # B1 (OPTIMIZATION_PLAN): _update_plot redraws the curves only when the
+        # _update_plot redraws the curves only when the
         # worker's data revision or the view state moved. _plot_dirty forces the
         # next tick to redraw (START, clear()); _plot_drawn_key is what the last
         # complete redraw was made from, None when it did not complete.
@@ -235,133 +237,83 @@ class MainWindow(QtGui.QMainWindow):
         self._vector_1 = None
         self._vector_2 = None
 
-        # Instantiates a Worker class
         self.worker = Worker()
 
-        # Populates comboBox for sources
         self.ui.cBox_Source.addItems(Constants.app_sources)
-
-        # VER 0.1.4
-        # add datalog sampling time combobox
         self.ui.cBox_sampling_time.addItems(Constants.SAMPLING_TIME_LIST)
         self.ui.cBox_sampling_time.setCurrentIndex(Constants.SAMPLING_TIME_LIST_DEFAULT_INDEX)
-        
-        # VER 0.1.6 moved multiscan array selector here before self._configure_plot()
+
+        # Which of the five overtones are plotted (1 = shown). Must exist
+        # before _configure_plot().
         self.scan_selector = [0, 0, 0, 0, 0]
 
-        # Phase 3b: compact F0..F9 overtone quick-select buttons (proxy the
-        # legacy radios, which stay the source of truth for scan_selector)
+        # Compact F0..F9 overtone quick-select buttons: they proxy the overtone
+        # radios, which stay the source of truth for scan_selector.
         self._setup_overtone_buttons()
-
-        # Configures specific elements of the PyQtGraph plots
         self._configure_plot()
-
-        # Phase 4: custom right-click menu, grid toggle, Δ cursors (F / D)
+        # custom right-click menu, grid toggle, delta cursors (F / D)
         self._setup_plot_interactions()
-
-        # Configures specific elements of the QTimers
         self._configure_timers()
-
-        # Configures the connections between signals and UI elements
         self._configure_signals()
 
-        # Populates combo box for serial ports
+        # Populate the port/overtone combos, then start in Peak Detection mode
         self._source_changed()
-        # set calibration to default measurement mode
         self.ui.cBox_Source.setCurrentIndex(SourceType.calibration.value)
 
-        # TODO delete sbox number of samples
-        # self.ui.sBox_Samples.setValue(samples)  #samples
-
-        # VER 0.1.6 the temperature/frequency/dissipation readout fields are now
-        # styled by the theme QSS (via their objectNames), so they follow the
-        # active light/dark theme instead of a hardcoded white background.
-
-        # VER 0.1.6 theme system (GUI redesign Phase 0): build the View > Theme
-        # menu and apply the saved theme (default light on first run).
+        # Readout fields are styled by the theme QSS through their objectNames.
+        # View > Theme menu, then the saved theme (light on first run).
         self._theme = "light"
         self._setup_theme_menu()
         _saved = QtCore.QSettings("openQCM", "NEXT").value("theme", "light")
         _saved = str(_saved) if _saved else "light"
         self._apply_theme(_saved if _saved in ("light", "dark") else "light")
 
-        # VER 0.1.6 frequency and dissipation label color
-        # init the array of frequency label color 
+        # Colour swatches next to the F and D readouts, one per overtone
         label_F = [self.ui.label_F0_col, self.ui.label_F3_col, self.ui.label_F5_col, self.ui.label_F7_col, self.ui.label_F9_col]
         label_D = [self.ui.label_D0_col, self.ui.label_D3_col, self.ui.label_D5_col, self.ui.label_D7_col, self.ui.label_D9_col]
-        
-        # init the array of dissipation label color 
+
         for color, label in zip(Constants.plot_color_multi, label_F):
             rgb_color = "rgb(%d, %d, %d)" % (color[0], color[1], color[2])
             label.setStyleSheet("background-color: %s;" % rgb_color)
-            
+
         for color, label in zip(Constants.plot_color_multi_diss, label_D):
             rgb_color = "rgb(%d, %d, %d)" % (color[0], color[1], color[2])
             label.setStyleSheet("background-color: %s;" % rgb_color)
 
-        
-
-        # enable ui
         self._enable_ui(True)
-
-        # disable temperature control at startup
         self._Temperature_Setting_isEnabled(False)
 
-        ###################################################################################################################################
+        # silent check for a newer software release
         self.get_web_info(True)
-        # Gets the QCS installed on the device (not used now)
-        # self._QCS_installed = PopUp.question_QCM(self, Constants.app_title, "Please choose the Quartz Crystal Resonator installed on the openQCM-1 Device (default 5MHz if exit)")
 
         self.ui.label_Temperature_state.setStyleSheet(self._tec_state_pill("warn"))
 
-        
 
         # set-point and flags to their defaults at init. ⚠️ Not the PID rows:
         # they are the operator's last Set PID and outlive a restart, so that
         # the controller is put back to them at the next connect.
         self._reset_temperature_config()
 
-        # VER 0.1.6 TODO multiscan y-range limit lists
-        # VER 0.1.2
-        # multiscan y-range limit lists
+        # per-overtone Y-range limits of the multiscan F/D plots
         self._y_freq_max = [0, 0, 0, 0, 0]
         self._y_freq_min = [0, 0, 0, 0, 0]
         self._y_diss_max = [0, 0, 0, 0, 0]
         self._y_diss_min = [0, 0, 0, 0, 0]
-        
-# =============================================================================
-#         # DEV RAWDATA
-#         self._window_pro = ApplicationWindow()
-#         self._window_pro.show()
-#         
-#         plot_sweep_spline.script()
-# =============================================================================
-        
-        # VER 0.1.4 enable sampling time datalog only in multiscan mode 
+
+        # the datalog sampling time applies to Multiscan only
         if ( self._get_source() == SourceType.calibration):
             self.ui.cBox_sampling_time.setEnabled(False)
         if (self._get_source() == SourceType.serial):
             self.ui.cBox_sampling_time.setEnabled(False)
         if (self._get_source() == SourceType.multiscan):
             self.ui.cBox_sampling_time.setEnabled(True)
-        
-        
-        # VER 0.1.4  get device firmware version 
-# =============================================================================
-#         
-#         self._get_firmware_version()
-# 
-# =============================================================================
-        
-        # VER 0.1.4 toolbar menu bar 
+
+        # menu bar actions
         self.ui.actionFirmware.triggered.connect(lambda: self.get_firmware_version(False))
         self.ui.actionSerialNumber.triggered.connect(
             lambda: self._query_serial_number(auto_mode=False))
-# =============================================================================
-#         self.ui.actionFirmware.triggered.connect(self.dummy)
-# =============================================================================
         self.ui.actionSoftware.triggered.connect(lambda: self.get_web_info(False))
-        # VER 0.1.6 (Fase 5) real Help target + About entry (replaces the dummy)
+        # Help opens the website; About is added to the Help menu
         self.ui.actionHelp.triggered.connect(self._open_help_website)
         try:
             self.ui.menuHelp.addSeparator()
@@ -371,7 +323,7 @@ class MainWindow(QtGui.QMainWindow):
         except Exception:
             pass
 
-        # VER 0.1.6 toolbar menu add on application
+        # Tools menu: secondary windows
         self.ui.actionTEC_current.triggered.connect(self._open_tec_current_view)
         self.ui.actionRaw_Data.triggered.connect(self._raw_data_plot)
         self.ui.actionRawDataView.triggered.connect(self._open_raw_data_view)
@@ -393,14 +345,12 @@ class MainWindow(QtGui.QMainWindow):
         # the live Raw Data View, while it is open
         self._raw_data_view = None
 
-        # VER 0.1.6 init the null numpy array
+        # all-NaN arrays used to blank a curve without destroying it
         self._numpy_nan_signal = np.empty(Constants.ring_buffer_samples, dtype=float)
         self._numpy_nan_signal.fill(np.nan)
         self._numpy_nan_sweep = np.empty(Constants.SAMPLES, dtype=float)
         self._numpy_nan_sweep.fill(np.nan)
 
-        # GUI redesign R1: the programmatic UI (ui/mainWindow_ui.py) builds the
-        # single-window shell directly; here we only bind the runtime state.
         self._board_serial = None       # SSNN read from the board EEPROM
         self._setup_log_filename_label()
         self._install_system_log()
@@ -411,26 +361,17 @@ class MainWindow(QtGui.QMainWindow):
 
 
     def _toggle_start_stop(self):
-        # Phase 3a: single Start/Stop toggle — one button drives both actions.
+        """The single Start/Stop button: stop if running, start otherwise."""
         if self.worker.is_running():
             self.stop()
         else:
             self.start()
 
-    ###########################################################################
-    # Starts the acquisition of the selected serial port
-    ###########################################################################
     def start(self):
-        
-        
-        # VER 0.1.6 do not clear the console 
-# =============================================================================
-#         import os
-#         os.system('cls' if os.name == 'nt' else 'clear')
-# =============================================================================
-
-        # This function is connected to the clicked signal of the Start button.
-        #print("")
+        """START: validate the request, hand the serial port to the worker,
+        start the acquisition process of the selected mode and set up the
+        plots and legends for it. Returns early (with a pop-up) when the run
+        cannot start."""
         print(TAG, 'Clicked START')
         Log.i(TAG, "Clicked START")
 
@@ -444,12 +385,6 @@ class MainWindow(QtGui.QMainWindow):
                           "Select another overtone, or repeat the Peak Detection.")
             return
 
-        # TODO Disable temperature control button
-        #DEV
-# =============================================================================
-#         self.ui.pButton_Tswitch_OFF.setEnabled(False)
-#         self.ui.pButton_Tswitch_ON.setEnabled(False)
-# =============================================================================
 
         # Release the previous worker BEFORE building the new one: each holds
         # ~100 file descriptors (queues), and two at once took the process to
@@ -460,10 +395,10 @@ class MainWindow(QtGui.QMainWindow):
         print(TAG, "{} (before START)".format(fdLimit.describe()))
         Log.i(TAG, "{} (before START)".format(fdLimit.describe()))
 
-        # a new run draws on its first tick, whatever the revisions say (B1)
+        # a new run draws on its first tick, whatever the revisions say
         self._plot_dirty = True
 
-        # Instantiates process
+        # A fresh Worker per run: it owns the queues and the process
         self.worker = Worker(port = self.ui.cBox_Port.currentText(),
                              speed = self.ui.cBox_Speed.currentText(),
                              samples = Constants.argument_default_samples,
@@ -479,211 +414,83 @@ class MainWindow(QtGui.QMainWindow):
             # the port now belongs to the acquisition process
             self._enable_device_queries()
 
-        # SINGLE
-        # ---------------------------------------------------------------------
         if self.worker.start():
-            # Phase 3d: show the datalog filename (empty in calibration mode)
+            # datalog filename on screen (empty in Peak Detection)
             self._show_log_filename(self.worker.get_csv_filename())
 
-            # Gets frequency range
-            # self._readFREQ = self.worker.get_frequency_range()
-
-            # Duplicate frequencies
+            # a new run starts without a reference
             self._reference_flag = False
             self._update_reference_button()   # keep the Set/Clear toggle label in sync
-            # self._vector_reference_frequency = list(self._readFREQ)
             self._reference_value_frequency = 0
             self._reference_value_dissipation = 0
 
-            # init frequency reference array values
+            # per-overtone references (multiscan)
             self._reference_value_frequency_array = [0, 0, 0, 0, 0]
-            # init dissipation reference array values
             self._reference_value_dissipation_array = [0, 0, 0, 0, 0]
 
-            # progressbar variables
+            # warm-up progress bar and worker error flags
             self._completed = 0
             self._ser_control = 0
-            # error variables
             self._ser_error1 = 0
             self._ser_error2 = 0
-            ##### other useful location #########
-            #self.get_web_info()
-            #####
-            
-            # VER 0.1.4
-            # disable the sampling time 
+
             self.ui.cBox_sampling_time.setEnabled(False)
 
-
-            #### SINGLE
+            # SINGLE: one overtone, chosen in cBox_Speed
             # -----------------------------------------------------------------
             if self._get_source() == SourceType.serial:
-                # TODO DELETE
-                # overtones_number = len(self.worker.get_source_speeds(SourceType.serial))
-
-                # for single scan Gets frequency range
+                # sweep frequency axis of the selected overtone
                 self._readFREQ = self.worker.get_frequency_range()
 
                 self._overtones_number_all = len(self.worker.get_source_speeds(SourceType.serial))
-                
-                # VER 0.1.6 delete the quartz label in the drop down menu  
-                # not necessary to manually select the fundamental frequency of quartz
-                # it is automatically identified by the new peak detection procedure
 
-# =============================================================================
-#                 if ( float(self.worker.get_source_speeds(SourceType.serial)[self._overtones_number_all-1])>4e+06 and float(self.worker.get_source_speeds(SourceType.serial)[self._overtones_number_all-1])<6e+06):
-#                    label_quartz = "@5MHz_QCM"
-#                 elif (float(self.worker.get_source_speeds(SourceType.serial)[self._overtones_number_all-1])>9e+06 and float(self.worker.get_source_speeds(SourceType.serial)[self._overtones_number_all-1])<11e+06):
-#                    label_quartz = "@10MHz_QCM"
-# 
-# =============================================================================
-# =============================================================================
-#                 #  TODO set the legend in single mode
-#                 overtone_selected = self._overtones_number_all - self.ui.cBox_Speed.currentIndex() - 1
-# =============================================================================
-# =============================================================================
-#                 # TODO PRINT THE LEGEND
-#                 # frequency
-#                 self._plt2.plot(pen = pg.mkPen(color = Constants.plot_color_multi[overtone_selected], width = Constants.plot_line_width), name = Constants.name_legend[overtone_selected])
-#                 # dissipation
-#                 self._pltD.plot(pen = pg.mkPen(color = Constants.plot_color_multi[overtone_selected], width = Constants.plot_line_width), name = Constants.name_legend[overtone_selected])
-# =============================================================================
-                
-                # VER 0.1.6 clear the plot now 
-                self.clear()    
-                # clear the amplitude once again 
+                self.clear()
                 self._plt0.clear()
-                
+
+                # cBox_Speed lists the overtones in reverse order
                 overtone_selected = self._overtones_number_all - self.ui.cBox_Speed.currentIndex() - 1
 
-                # VER 0.1.6 reference to the line object frequency   
-                self._plt2_line = self._plt2.plot(pen = pg.mkPen(color = Constants.plot_color_multi[overtone_selected], 
+                # curves of this run (the clear() above removed the old ones)
+                self._plt2_line = self._plt2.plot(pen = pg.mkPen(color = Constants.plot_color_multi[overtone_selected],
                                                                  width = Constants.plot_line_width))
-                                        
-                # reference to the line object dissipation 
-                self._pltD_line = self._pltD.plot(pen = pg.mkPen(color = Constants.plot_color_multi_diss[overtone_selected], 
+
+                self._pltD_line = self._pltD.plot(pen = pg.mkPen(color = Constants.plot_color_multi_diss[overtone_selected],
                                                                  width = Constants.plot_line_width))
-                                                
-                
-                # VER 0.1.6 after clear the plt create the reference to the ampli lines again 
                 self._plt0_line = self._plt0.plot(pen=self._curve_color())
-                
-# =============================================================================
-#                 # reference to the line object temperature 
-#                 self._plt4_line = self._plt4.plot(pen=Constants.plot_colors[4])
-# =============================================================================
-                # reference to the line object temperature 
                 self._plt4_line = self._plt4.plot(pen=self._curve_color())
-                
-                # VER 0.1.6 add legend in single mode 
+
                 self._legend_f.addItem(item = self._plt2_line, name = Constants.name_legend[overtone_selected])
                 self._legend_D.addItem(item = self._pltD_line, name = Constants.name_legend[overtone_selected])
-                
-                # VER 0.1.6 do not autorange  
-# =============================================================================
-#                 # enable autoragne here 
-#                 self._plt4.enableAutoRange(axis= 'y', enable = True)
-# =============================================================================
 
-
-# =============================================================================
-#                 # VER 0.1.2
-#                 # add phase plot additional axis
-#                 self._plt0.scene().addItem(self._plt1)
-# =============================================================================
-                
-                # VER 0.1.6 BUG the ampli signal is not clear move the clear up
-                # clear plot
-                # self.clear()
-                # VER 0.1.6 remove reference to phase signal
-                
-# =============================================================================
-#                 self._plt1.clear()
-# =============================================================================
-
-            #### CALIBRATION
+            # PEAK DETECTION (SourceType.calibration)
             # -----------------------------------------------------------------
             elif self._get_source() == SourceType.calibration:
 
-                # VER 0.1.6 peak detection populates no overtone legend; keep the
+                # peak detection populates no overtone legend; keep the
                 # count at 0 so a Stop-triggered stop() removes no legend items.
                 self._overtones_number_all = 0
-
-                # VER 0.1.6 delete the call to label_quartz in calibration peak detection mode
-# =============================================================================
-#                 label_quartz = self.ui.cBox_Speed.currentText()
-# =============================================================================
-
-                # VER 0.1.2
-                # add phase plot additional axis
-                # VER 0.1.6 remove reference to phase signal
-# =============================================================================
-#                 self._plt0.scene().addItem(self._plt1)
-# =============================================================================
-                # clear plot
                 self.clear()
-                # VER 0.1.6 remove reference to phase signal
-# =============================================================================
-#                 self._plt1.clear()
-# =============================================================================
 
-
-
-            #### MULTISCAN
+            # MULTISCAN: all calibrated overtones, one curve each
             # -----------------------------------------------------------------
             elif self._get_source() == SourceType.multiscan:
-
-                # TODO get number of overtones and do nothing apparently
+                # number of overtones found by the last Peak Detection
                 self._overtones_number_all = len(self.worker.get_source_speeds(SourceType.serial))
-                
-                # VER 0.1.6 TODO Initialize time_axis_new with NaNs
                 self._time_axis_new = np.full(self._overtones_number_all, np.nan)
-                
-                # VER 0.1.6 delete the label quartz 
-                # TODO get the quartz crystal fundamental frequency
-# =============================================================================
-#                 if ( float(self.worker.get_source_speeds(SourceType.multiscan)[self._overtones_number_all-1])>4e+06 and 
-#                     float(self.worker.get_source_speeds(SourceType.multiscan)[self._overtones_number_all-1])<6e+06):
-#                    label_quartz = "@5MHz_QCM"
-#                 elif (float(self.worker.get_source_speeds(SourceType.multiscan)[self._overtones_number_all-1])>9e+06 and 
-#                       float(self.worker.get_source_speeds(SourceType.multiscan)[self._overtones_number_all-1])<11e+06):
-#                    label_quartz = "@10MHz_QCM"
-# =============================================================================
 
-# =============================================================================
-#                 # legend
-#                 for idx in range(self._overtones_number_all):
-#                     # TODO PRINT THE LEGEND
-#                     # frequency
-#                     self._plt2.plot(pen = pg.mkPen(color = Constants.plot_color_multi[idx], width = Constants.plot_line_width), name = Constants.name_legend[idx])
-#                     # dissipation
-#                     self._pltD.plot(pen = pg.mkPen(color = Constants.plot_color_multi[idx], width = Constants.plot_line_width), name = Constants.name_legend[idx])
-# =============================================================================
-                
-                # VER 0.1.6 create the reference to the multi lines for real time plot
-                # legend
                 for idx in range(self._overtones_number_all):
-                    
-                    # frequency multilines 
-                    self._plt2_multiline[idx] = self._plt2.plot(pen = pg.mkPen(color = Constants.plot_color_multi[idx], 
+                    self._plt2_multiline[idx] = self._plt2.plot(pen = pg.mkPen(color = Constants.plot_color_multi[idx],
                                                                                width = Constants.plot_line_width))
-                    # dissipation multilines 
-                    self._pltD_multiline[idx] = self._pltD.plot(pen = pg.mkPen(color = Constants.plot_color_multi_diss[idx], 
+                    self._pltD_multiline[idx] = self._pltD.plot(pen = pg.mkPen(color = Constants.plot_color_multi_diss[idx],
                                                                                width = Constants.plot_line_width))
-                
-                
-                # VER 0.1.6 create the reference to the sweep aplitude multi lines for real time plot
+
+                # amplitude-sweep curves, one per overtone
                 for idx in range(self._overtones_number_all):
                     self._plt0_multiline[idx] = self._plt0.plot(pen = Constants.plot_color_multi[idx])
-            
-# =============================================================================
-#                 # VER 0.1.6 reference to the line object temperature 
-#                 self._plt4_line = self._plt4.plot(pen=Constants.plot_colors[4])    
-# =============================================================================
-                # VER 0.1.6 create the reference to theto the temperature line for real time plot
+
                 self._plt4_line = self._plt4.plot(pen=self._curve_color())
 
-                # init radio button
+                # every overtone shown at START
                 self.ui.radioBtn_F0.setChecked(True)
                 self.ui.radioBtn_F3.setChecked(True)
                 self.ui.radioBtn_F5.setChecked(True)
@@ -691,20 +498,10 @@ class MainWindow(QtGui.QMainWindow):
                 self.ui.radioBtn_F9.setChecked(True)
 
                 self._update_scan_selector()
-                # Phase 3b: mirror the all-checked default on the quick-select row
                 self._sync_overtone_buttons_from_radios()
-
-# =============================================================================
-#                 # VER 0.1.2
-#                 # add phase plot additional axis
-#                 self._plt0.scene().removeItem(self._plt1)
-# =============================================================================
-
-                # clear plot
                 self.clear()
 
-
-            # VER 0.1.6 the elapsed-time axes latch their reference from the
+            # the elapsed-time axes latch their reference from the
             # first samples of this run: clear the previous one here, so a second
             # acquisition does not count from the first one's start.
             self.start_time = None
@@ -712,40 +509,26 @@ class MainWindow(QtGui.QMainWindow):
             self._xaxisD.reset_start_time()
             self._xaxisT.reset_start_time()
 
-            # SET TIMER UPDATE
-            # -----------------------------------------------------------------
+            # plot timer
             self._timer_plot.start(Constants.plot_update_ms)
             # peak detection ends its own process by design: not watched
             self._acquisition_watch = self._get_source() in (SourceType.serial,
                                                              SourceType.multiscan)
 
-            # CONNECT UPDATE PLOT
-            # -----------------------------------------------------------------
-            # VER 0.1.6 BUG multiple executions of the connected slot (self._update_plot) for a single timer timeout.
-            # self._timer_plot.timeout.connect(self._update_plot) # moved from _configure_timers mothod
-            
-            # VER 0.1.6 disconnect the slot before reconnecting it to avoid multiple executions of self._update_plot
+            # Disconnect before connecting: each START used to add one more
+            # connection, and _update_plot then ran N times per timeout.
             try:
                 self._timer_plot.timeout.disconnect(self._update_plot)
             except TypeError:
                 # handles the case where the slot was not connected
-                pass 
+                pass
             self._timer_plot.timeout.connect(self._update_plot)
-            
+
             self._enable_ui(False)
-            
-            # VER 0.1.6 do not autorange here 
-            # VER 0.1.2
-            # auto scale frequency and dissipation plt
-            
-# =============================================================================
-#             self._plt2.enableAutoRange(axis= 'y', enable = True)
-#             self._pltD.enableAutoRange(axis= 'y', enable = True)
-# =============================================================================
 
             if self._get_source() == SourceType.calibration:
-               self.ui.pButton_Clear.setEnabled(False) #insert
-               self.ui.pButton_Reference.setEnabled(False) #insert
+               self.ui.pButton_Clear.setEnabled(False)
+               self.ui.pButton_Reference.setEnabled(False)
                self.ui.pButton_Reference_Not.setEnabled(False)
 
         else:
@@ -758,29 +541,27 @@ class MainWindow(QtGui.QMainWindow):
             self._reacquire_serial_lock()
             PopUp.warning(self, Constants.app_title, "Warning: Selected Port [{}] is not available!".format(self.ui.cBox_Port.currentText()))
 
-    ###########################################################################
-    # Stops the acquisition of the selected serial port
-    ###########################################################################
     def stop(self):
+        """STOP: end the acquisition process, take the serial port back for
+        the GUI, switch the TEC off and return the window to Standby.
 
-        # This function is connected to the clicked signal of the Stop button.
+        Peak Detection normally ends on its own inside _update_plot; it only
+        reaches stop() when the operator cancels it."""
         self._acquisition_watch = False
-        # Phase 3d: clear the datalog filename display (sidebar + window title)
         self._show_log_filename("")
-        # R2: reset the bottom-bar compact readings
         self._reset_status_readings()
         # stop() re-acquires the port, so the dot goes back to connected-and-idle
         self._set_status("standby", "Standby")
         self._set_message("acquisition stopped")
 
-        # VER 0.1.6 peak detection is the only mode that reaches stop() while
+        # peak detection is the only mode that reaches stop() while
         # still running via the Stop button — normal completion (and errors)
         # tear down inline in _update_plot, never through stop(). So a stop()
         # during calibration is always a user cancellation: reflect it.
         if self._get_source() == SourceType.calibration:
             self._set_status("warn", "Peak detection cancelled")
             self._set_message("cancelled by user")
-            # VER 0.1.6 clear the real-time amplitude sweep trace: the generic
+            # clear the real-time amplitude sweep trace: the generic
             # clear() later in stop() is a no-op during calibration (its frequency
             # buffer is NaN), so the last partial sweep would otherwise linger on
             # the amplitude plot after a cancellation.
@@ -790,13 +571,9 @@ class MainWindow(QtGui.QMainWindow):
         # connected (it is gated on the serial connection).
         self.ui.pButton_Tswitch_ON.setEnabled(self._serial_connected)
 
-        # remove legend item
         for idx in range(self._overtones_number_all):
             self._legend_f.removeItem(Constants.name_legend[idx])
             self._legend_D.removeItem(Constants.name_legend[idx])
-
-        # set temperature to default value
-        # self.ui.doubleSpinBox_Temperature.setValue( Constants.Temperature_Set_Value )
 
         self._timer_plot.stop()
         self._enable_ui(True)
@@ -804,17 +581,15 @@ class MainWindow(QtGui.QMainWindow):
         print(TAG, "{} (after STOP)".format(fdLimit.describe()))
         Log.i(TAG, "{} (after STOP)".format(fdLimit.describe()))
 
-        # add a delay to prevent the error caused by the serial com port open
+        # give the child process time to close the port before the GUI reopens it
         time.sleep(1)
 
         # Re-acquire the serial port for the GUI (Standby) now that the child
         # acquisition process has released it, so the queries below can run.
         self._reacquire_serial_lock()
 
-        # turn off the peltier
+        # STOP always turns the TEC off
         self.Temperature_Control_OFF()
-
-        # add a little delay
         time.sleep(0.5)
         # reset the temperature set-point to its default. ⚠️ The PID rows are
         # left alone: a STOP used to put them back to the default while the
@@ -823,36 +598,21 @@ class MainWindow(QtGui.QMainWindow):
         # again. Now file, window and controller stay the same across STOP.
         self._reset_temperature_config()
 
-        # VER 0.1.4
-        # set TEC status control to null 
         self.ui.label_Temperature_state.setStyleSheet(self._tec_state_pill("off"))
         self.ui.label_Temperature_state.setText("Temperature Control")
-        
-# =============================================================================
-#         # VER 0.1.4
-#         self.clear()
-# =============================================================================
-        
-        # VER 0.1.6 clear all plot and remove all the legend items 
-        # self.clear_all_plot()
+
         self.clear()
         self._remove_legend()
-        
-        
-        # VER 0.1.4
-        # enable - disble the sampling time 
-# =============================================================================
-#         self.ui.cBox_sampling_time.setEnabled(True)
-# =============================================================================
-        # VER 0.1.4 enable sampling time datalog only in multiscan mode 
+
+        # the datalog sampling time applies to Multiscan only
         if ( self._get_source() == SourceType.calibration):
             self.ui.cBox_sampling_time.setEnabled(False)
         if (self._get_source() == SourceType.serial):
             self.ui.cBox_sampling_time.setEnabled(False)
         if (self._get_source() == SourceType.multiscan):
             self.ui.cBox_sampling_time.setEnabled(True)
-            
-        # VER 0.1.6 enable again frequency drop down menu only if in single mode 
+
+        # the overtone combo is a Single-mode control
         if (self._get_source() == SourceType.serial):
             self.ui.cBox_Speed.setEnabled(True)
 
@@ -865,44 +625,21 @@ class MainWindow(QtGui.QMainWindow):
         # live control, from Standby (bench, 2026-09-10: the card went idle
         # with RESET grey while the latch-up was still set).
         self._reapply_tec_error_lock()
-         
-        # VER 0.1.6 the elapsed-time reference is cleared in start(), not here:
+
+        # the elapsed-time reference is cleared in start(), not here:
         # the finished run stays on screen after STOP and its ticks have to keep
         # meaning something.
-        
 
-    ###########################################################################
-    # SET TEMPERATURE
-    ###########################################################################
+    # -------------------------------------------------------------------------
+    # Temperature control (TEC). Board commands: T<mK> set-point, X1 / X0 on/off.
+    # config.txt rows (Constants.manual_frequencies_path), one integer each:
+    #   0 set-point [m°C]   1-4 PID (cycling, P, I, D)   5 "send set-point" flag
+    #   6 TEC on/off
+    # The acquisition process re-reads the file at each sweep, so writing it is
+    # how the GUI talks to the TEC while a run owns the serial port.
+    # -------------------------------------------------------------------------
     def temperatureSet(self):
-        '''
-        print ("SET TEMPERATURE")
-        var = self.ui.doubleSpinBox_Temperature.value()
-        print ('T' + str(int(var)) + '\n')
-
-        self._my_serial.port = self.ui.cBox_Port.currentText()
-        self._my_serial.baudrate = Constants.serial_default_speed #115200
-        self._my_serial.stopbits = serial.STOPBITS_ONE
-        self._my_serial.bytesize = serial.EIGHTBITS
-        self._my_serial.timeout = Constants.serial_timeout_ms
-        self._my_serial.writetimeout = Constants.serial_writetimeout_ms
-
-        # Gets the state of the serial port
-#        if not self._my_serial.isOpen():
-#            # OPENS the serial port
-#            self._my_serial.open()
-#            cmd = 'T' + str(int(var)) + '\n'
-#            self._my_serial.write(cmd.encode())
-##            print(self._my_serial.readall)
-##            buffer = self._my_serial.read(self._my_serial.in_waiting).decode(Constants.app_encoding)
-##            print(buffer)
-        # OPENS the serial port
-        self._my_serial.open()
-        cmd = 'T' + str(int(var)) + '\n'
-        self._my_serial.write(cmd.encode())
-        self._my_serial.close()
-        '''
-
+        """T SET: store the set-point in config.txt and send it to the board."""
         var = self._get_temperature()
         cmd = 'T' + str(int(var)) + '\n'
 
@@ -912,11 +649,10 @@ class MainWindow(QtGui.QMainWindow):
         self._serial_write(cmd.encode())
 
     def _get_temperature(self):
+        """Read the set-point spin box, write it to config.txt row 0 with the
+        'send it' flag raised, and return it in m°C."""
         _var = self.ui.doubleSpinBox_Temperature.value() * 1000
         _path = Constants.manual_frequencies_path
-        # np.savetxt( _path,  np.row_stack( [_var, 1] ) )
-        # np.savetxt( _path,  [_var])
-        # return self.ui.doubleSpinBox_Temperature.value()
 
         # the flag that makes the acquisition send the set-point at its next sweep
         _var_bool = 1
@@ -932,20 +668,16 @@ class MainWindow(QtGui.QMainWindow):
 
         return _var
 
-    # TEMPERATURE CONTROL FUNCTION
-    ###########################################################################
-
     def _toggle_temperature_control(self):
-        # Single ON/OFF toggle: turn the TEC off if it is on, otherwise on.
+        """The single TEC ON/OFF button."""
         if self._tec_on:
             self.Temperature_Control_OFF()
         else:
             self.Temperature_Control_ON()
 
     def _update_tec_toggle(self):
-        # Reflect the TEC state on the single toggle button: accent "Temperature
-        # ON" when the control is off (a click turns it on); brown "Temperature
-        # OFF" when the control is on (a click turns it off).
+        """Show on the toggle what a click will do: "ON" (accent) while the
+        TEC is off, "OFF" (brown, QSS property tecOn) while it is on."""
         btn = self.ui.pButton_Tswitch_ON
         btn.setText("OFF" if self._tec_on else "ON")
         btn.setProperty("tecOn", self._tec_on)
@@ -953,42 +685,26 @@ class MainWindow(QtGui.QMainWindow):
         btn.style().polish(btn)
 
     def Temperature_Control_ON(self):
-
-        # GUI: mark the toggle state on and restyle it (brown = will turn off)
+        """TEC ON: send X1, record it in config.txt row 6, enable T SET."""
         self._tec_on = True
         self._update_tec_toggle()
-
-        # change the indicator color
         self.ui.label_Temperature_state.setStyleSheet(self._tec_state_pill("active"))
 
         print ("Temperature Control ON")
-        # enable TEC over the persistent connection
         var = 1
         cmd = 'X' + str(int(var)) + '\n'
         self._serial_write(cmd.encode())
 
-# =============================================================================
-#         # VER 0.1.2 TODO
-#         elif  ( self.worker.is_running() == True ):
-#             # DEV
-#             print ("the worker is running ")
-# =============================================================================
-
-        # VER 0.1.2
-        # save temperature control boolean to config file
         _path = Constants.manual_frequencies_path
         param = loadtxt(Constants.manual_frequencies_path)
         _ctrl_bool = 1
         np.savetxt( _path,  np.row_stack([param[0], param[1], param[2], param[3], param[4], param[5], _ctrl_bool]), fmt='%d' )
 
-        # enable - disable UI control
         self._Temperature_Setting_isEnabled(True)
 
-
     def Temperature_Control_OFF(self):
-
+        """TEC OFF: send X0, then the GUI/config side (_tec_off_state)."""
         print ("Temperature Control OFF ")
-        # disable TEC over the persistent connection
         var = 0
         cmd = 'X' + str(int(var)) + '\n'
         self._serial_write(cmd.encode())
@@ -997,11 +713,8 @@ class MainWindow(QtGui.QMainWindow):
     def _tec_off_state(self):
         """The GUI and config.txt side of TEC OFF, without the X0: OFF sends its
         own, and the Standby reset ends with the X0 of its sequence."""
-        # GUI: mark the toggle state off and restyle it (accent = will turn on)
         self._tec_on = False
         self._update_tec_toggle()
-
-        # change the led color
         self.ui.label_Temperature_state.setStyleSheet(self._tec_state_pill("warn"))
         # ⚠️ The set-point spin box is NOT reset here. Switching the TEC off
         # changes neither the set-point in config.txt nor the one the
@@ -1009,30 +722,21 @@ class MainWindow(QtGui.QMainWindow):
         # while both still had 20: the next ON then looked like it was going
         # to the wrong temperature (bench, 2026-09-08).
 
-# =============================================================================
-#         elif  ( self.worker.is_running() == True ):
-#             #DEV
-#             print ("waring: unable to send disable temperature control message")
-# =============================================================================
-
-        #DEV version 0.1.1.d
-        # save temperature control boolean to config file
         _path = Constants.manual_frequencies_path
         param = loadtxt(Constants.manual_frequencies_path)
         _ctrl_bool = 0
         np.savetxt( _path,  np.row_stack([param[0], param[1], param[2], param[3], param[4], param[5], _ctrl_bool]), fmt='%d' )
 
-        # enable - disable UI control
         self._Temperature_Setting_isEnabled(False)
 
     def _Temperature_Setting_isEnabled(self, my_bool):
-        # T SET and its spin box follow the TEC switch; the PID has its own
-        # window (Tools > PID Control) and follows the connection instead
+        """T SET and its spin box follow the TEC switch; the PID has its own
+        window (Tools > PID Control) and follows the connection instead."""
         self.ui.pButton_Temperature_Set.setEnabled(my_bool)
         self.ui.doubleSpinBox_Temperature.setEnabled(my_bool)
 
     def _setup_overtone_buttons(self):
-        """Phase 3b: compact F0..F9 quick-select buttons (adapted from openQCM
+        """Compact F0..F9 quick-select buttons (adapted from openQCM
         Q-1 v3.0). They proxy the legacy overtone radios, which stay the source
         of truth for scan_selector but are hidden. Multiscan: multi-select,
         purely-visual curve filter (all overtones are always acquired).
@@ -1040,8 +744,8 @@ class MainWindow(QtGui.QMainWindow):
         self._overtone_radios = [self.ui.radioBtn_F0, self.ui.radioBtn_F3,
                                  self.ui.radioBtn_F5, self.ui.radioBtn_F7,
                                  self.ui.radioBtn_F9]
-        # R1: the buttons are created (and the radios hidden) by the UI
-        # builder — here we only mirror the initial state and wire the signals.
+        # the buttons are created (and the radios hidden) by the UI
+        # builder -- here we only mirror the initial state and wire the signals.
         self._overtone_buttons = list(self.ui.overtone_buttons)
         for idx, btn in enumerate(self._overtone_buttons):
             btn.setChecked(self._overtone_radios[idx].isChecked())
@@ -1102,6 +806,7 @@ class MainWindow(QtGui.QMainWindow):
         return [i for i in range(len(peaks)) if not np.isfinite(peaks[i])]
 
     def _selected_speed_is_discarded(self):
+        """True when the overtone chosen in cBox_Speed is a discarded (NaN) slot."""
         try:
             return not np.isfinite(float(self.ui.cBox_Speed.currentText()))
         except (TypeError, ValueError):
@@ -1122,13 +827,14 @@ class MainWindow(QtGui.QMainWindow):
                 buttons[idx].blockSignals(False)
 
     def _Overtone_radioBtn_isEnabled(self, my_bool):
+        """Enable the overtone radios and the quick-select buttons."""
         self.ui.radioBtn_F0.setEnabled(my_bool)
         self.ui.radioBtn_F3.setEnabled(my_bool)
         self.ui.radioBtn_F5.setEnabled(my_bool)
         self.ui.radioBtn_F7.setEnabled(my_bool)
         self.ui.radioBtn_F9.setEnabled(my_bool)
-        # Phase 3b: the quick-select buttons follow the mode gating (multiscan:
-        # my_bool; serial: enabled while idle — they drive cBox_Speed there)
+        # the quick-select buttons follow the mode gating (multiscan:
+        # my_bool; serial: enabled while idle -- they drive cBox_Speed there)
         _serial_idle = (self._get_source() == SourceType.serial
                         and not self.worker.is_running())
         for b in getattr(self, "_overtone_buttons", []):
@@ -1136,10 +842,6 @@ class MainWindow(QtGui.QMainWindow):
             b.setToolTip("")
         if my_bool or _serial_idle:
             self._apply_discarded_overtones()
-
-
-    # PID CONTROL FUNCTION
-    ###########################################################################
 
     def _reset_temperature_config(self):
         """Set-point and the two flags back to their defaults; PID rows kept.
@@ -1166,7 +868,6 @@ class MainWindow(QtGui.QMainWindow):
         `_reset_temperature_config` for a missing or unreadable file: nothing
         else may write the PID rows but Set PID (HANDOFF §3)."""
         _path = Constants.manual_frequencies_path
-        # save default file in config.ini file
         np.savetxt( _path,  np.row_stack([Constants.Temperature_Set_Value * 1000,
                                           Constants.cycling_time_default,
                                           Constants.P_share_default,
@@ -1175,32 +876,36 @@ class MainWindow(QtGui.QMainWindow):
                                           Constants.PID_boolean_default,
                                           Constants.CTRL_boolean_default]), fmt='%d'  )
 
-        # update indicator to default value
         self.ui.doubleSpinBox_Temperature.setValue(Constants.Temperature_Set_Value)
         # the PID Control window, if open, must show the file and not the past
         self._sync_pid_control()
-    
-    # VER 0.1.4 check if the datalog sampling time is changed 
+
     def _datalog_sampling_time_changed(self):
+        """Slot of cBox_sampling_time: log the change, return the new index."""
         print ("datalog sampling time changed ")
         _my_index = self.ui.cBox_sampling_time.currentIndex()
         return _my_index
-        
+
     def _get_sampling_time(self):
+        """Datalog sampling time in seconds; -1 (first entry) = every sweep."""
         index = self.ui.cBox_sampling_time.currentIndex()
         if index == 0:
             time = - 1
         else:
             time = int(Constants.SAMPLING_TIME_LIST[index])
-        
-        return time
-        
-    
-    # VER 0.1.4 get frimware version 
-    def get_firmware_version(self, autoMode):
-        # query the device over the persistent connection (opened on Connect)
 
-        # VER 0.1.5b no port, no question. Without this the query returns an
+        return time
+
+    def get_firmware_version(self, autoMode):
+        """Ask the board its firmware version ('F') and offer the updater
+        when it is not Constants.FW_VERSION.
+
+        autoMode True = silent check after Connect (pop-ups only when an
+        update is needed); False = Help > Firmware (always answers). Refused
+        while an acquisition owns the port. The auto and menu branches below
+        are the same query; only the final "up to date" pop-up differs.
+        """
+        # no port, no question. Without this the query returns an
         # empty string and the branch below reads that as "no firmware
         # information", which answers a closed port with *Please update
         # firmware version* -- the wrong problem, and the one the operator then
@@ -1214,11 +919,10 @@ class MainWindow(QtGui.QMainWindow):
             print(TAG, "Firmware version query skipped: port not available")
             return
 
-        # init the byte at port and read serlai string
         read_serial = ""
         firmware_version_current = ""
-        
-        # chek if worker is running, to prevent conflict
+
+        # AUTO MODE: silent check after Connect
         if ( (self.worker.is_running() == False) and (autoMode == True)):
             try:
                 # query firmware version over the persistent connection
@@ -1235,14 +939,14 @@ class MainWindow(QtGui.QMainWindow):
                 Log.i(TAG, "Firmware version response: {}".format(
                     repr(read_serial)))
 
-                # VER 0.1.6 a dead handle is not a busy board, and it is
+                # a dead handle is not a busy board, and it is
                 # checked first: after a firmware update the device
                 # re-enumerates and every read raises instead of answering
                 if self._link_lost():
                     self._report_link_lost("Firmware version query", autoMode)
                     return
 
-                # VER 0.1.5c a board still finishing a sweep is not a board
+                # a board still finishing a sweep is not a board
                 # with old firmware, and must not be reported as one
                 if self._board_busy(firmware_version_current):
                     print (TAG, "Board still busy: firmware check skipped")
@@ -1253,59 +957,50 @@ class MainWindow(QtGui.QMainWindow):
                                       "data.\nWait a moment and try again.")
                     return
 
-                # no firmware information
+                # no version at all: offer the update (Yes), insist once (No)
                 if (firmware_version_current == ""):
-                    # print ("No firmware information. Please upgrade firmware to the version ", Constants.FW_VERSION)
-                    # VER 0.1.4 popup a warning
                     upgrade_firmware = PopUp.warning_exec(self, "FIRMWARE UPDATE", "Please update firmware version " + str(Constants.FW_VERSION) +
                                                           ". Press Yes button to continue the firmware update procedure")
 
                     if (upgrade_firmware == True):
-                        # run the firmware the updater application
                         self._run_firmware_updater()
 
                     elif (upgrade_firmware == False):
-                        # pop a critical
                         upgrade_firmware_critical = PopUp.critical_exec(self, "FIRMWARE UPDATE",
                                                                         "Failure to update the firmware may result in a software crash or malfunction." + "\n\r" +
                                                                         "Please update firmware version " + str(Constants.FW_VERSION) +
                                                                         ". Press Yes button to continue the firmware update procedure")
                         if (upgrade_firmware_critical == True):
-                            # run the firmware the updater application
-                            self._run_firmware_updater()
+                                self._run_firmware_updater()
 
-                # previous old firmware installed
+                # wrong version: same two dialogs
                 elif (not _firmware_is_current(firmware_version_current)):
-                    # VER 0.1.4 popup a warning  
-                    upgrade_firmware = PopUp.warning_exec(self, "FIRMWARE UPDATE", "Please update firmware version " + str(Constants.FW_VERSION) + 
+                    upgrade_firmware = PopUp.warning_exec(self, "FIRMWARE UPDATE", "Please update firmware version " + str(Constants.FW_VERSION) +
                                                           ". Press Yes button to continue the firmware update procedure")
-                    if (upgrade_firmware == True): 
-                        # run the firmware the updater application
+                    if (upgrade_firmware == True):
                         self._run_firmware_updater()
-                    
-                    elif (upgrade_firmware == False): 
-                        # pop a critical 
-                        upgrade_firmware_critical = PopUp.critical_exec(self, "FIRMWARE UPDATE", 
-                                                                        "Failure to update the firmware may result in a software crash or malfunction." + "\n\r" + 
-                                                                        "Please update firmware version " + str(Constants.FW_VERSION) + 
+
+                    elif (upgrade_firmware == False):
+                        upgrade_firmware_critical = PopUp.critical_exec(self, "FIRMWARE UPDATE",
+                                                                        "Failure to update the firmware may result in a software crash or malfunction." + "\n\r" +
+                                                                        "Please update firmware version " + str(Constants.FW_VERSION) +
                                                                         ". Press Yes button to continue the firmware update procedure")
                         # "Yes" here used to do nothing for an outdated firmware (only the
                         # empty-version branch ran the updater) -- 2026-12-17
                         if (upgrade_firmware_critical == True):
                             self._run_firmware_updater()
-                 
-                # firmware is update to the lates version    
+
+                # up to date
                 elif (_firmware_is_current(firmware_version_current)):
                     # the reported string, not the expected one: on the
                     # prototype board they differ, and the operator has to see
                     # which firmware actually answered
                     print ("Firmware Version " + str(firmware_version_current))
-            
-            except: 
+
+            except:
                 print ("Warning: Unable to open serial port. Please check device connection.")
-    
-        # AUTOMODE FALSE: GET FW INFO from MENU BAR only if the worker is not running     
-        # VER 0.1.5 if the worker is not running get firmware info and eventually launch the firmware updater application                             
+
+        # MENU: Help > Firmware, only while no acquisition runs
         elif ((self.worker.is_running() == False) and (autoMode == False)):
             try:
                 # query firmware version over the persistent connection
@@ -1322,14 +1017,14 @@ class MainWindow(QtGui.QMainWindow):
                 Log.i(TAG, "Firmware version response: {}".format(
                     repr(read_serial)))
 
-                # VER 0.1.6 a dead handle is not a busy board, and it is
+                # a dead handle is not a busy board, and it is
                 # checked first: after a firmware update the device
                 # re-enumerates and every read raises instead of answering
                 if self._link_lost():
                     self._report_link_lost("Firmware version query", autoMode)
                     return
 
-                # VER 0.1.5c a board still finishing a sweep is not a board
+                # a board still finishing a sweep is not a board
                 # with old firmware, and must not be reported as one
                 if self._board_busy(firmware_version_current):
                     print (TAG, "Board still busy: firmware check skipped")
@@ -1339,107 +1034,57 @@ class MainWindow(QtGui.QMainWindow):
                                       "The board is still sending measurement "
                                       "data.\nWait a moment and try again.")
                     return
-                
-                # no firmware information 
-                if (firmware_version_current == ""): 
-                    # print ("No firmware information. Please upgrade firmware to the version ", Constants.FW_VERSION)
-                    # VER 0.1.4 popup a warning 
-                    upgrade_firmware = PopUp.warning_exec(self, "FIRMWARE UPDATE", "Please update firmware version " + str(Constants.FW_VERSION) + 
+
+                # no version at all: offer the update (Yes), insist once (No)
+                if (firmware_version_current == ""):
+                    upgrade_firmware = PopUp.warning_exec(self, "FIRMWARE UPDATE", "Please update firmware version " + str(Constants.FW_VERSION) +
                                                           ". Press Yes button to continue the firmware update procedure")
-                   
-                    if (upgrade_firmware == True): 
-                        # run the firmware the updater application
+
+                    if (upgrade_firmware == True):
                         self._run_firmware_updater()
-                    
-                    elif (upgrade_firmware == False): 
-                        # pop a critical 
-                        upgrade_firmware_critical = PopUp.critical_exec(self, "FIRMWARE UPDATE", 
-                                                                        "Failure to update the firmware may result in a software crash or malfunction." + "\n\r" + 
-                                                                        "Please update firmware version " + str(Constants.FW_VERSION) + 
+
+                    elif (upgrade_firmware == False):
+                        upgrade_firmware_critical = PopUp.critical_exec(self, "FIRMWARE UPDATE",
+                                                                        "Failure to update the firmware may result in a software crash or malfunction." + "\n\r" +
+                                                                        "Please update firmware version " + str(Constants.FW_VERSION) +
                                                                         ". Press Yes button to continue the firmware update procedure")
-                        if (upgrade_firmware_critical == True): 
-                            # run the firmware the updater application
-                            self._run_firmware_updater()
-                
-                # previous old firmware installed
+                        if (upgrade_firmware_critical == True):
+                                self._run_firmware_updater()
+
+                # wrong version: same two dialogs
                 elif (not _firmware_is_current(firmware_version_current)):
-                    # VER 0.1.4 popup a warning  
-                    upgrade_firmware = PopUp.warning_exec(self, "FIRMWARE UPDATE", "Please update firmware version " + str(Constants.FW_VERSION) + 
+                    upgrade_firmware = PopUp.warning_exec(self, "FIRMWARE UPDATE", "Please update firmware version " + str(Constants.FW_VERSION) +
                                                           ". Press Yes button to continue the firmware update procedure")
-                    if (upgrade_firmware == True): 
-                        # run the firmware the updater application
+                    if (upgrade_firmware == True):
                         self._run_firmware_updater()
-                    
-                    elif (upgrade_firmware == False): 
-                        # pop a critical 
-                        upgrade_firmware_critical = PopUp.critical_exec(self, "FIRMWARE UPDATE", 
-                                                                        "Failure to update the firmware may result in a software crash or malfunction." + "\n\r" + 
-                                                                        "Please update firmware version " + str(Constants.FW_VERSION) + 
+
+                    elif (upgrade_firmware == False):
+                        upgrade_firmware_critical = PopUp.critical_exec(self, "FIRMWARE UPDATE",
+                                                                        "Failure to update the firmware may result in a software crash or malfunction." + "\n\r" +
+                                                                        "Please update firmware version " + str(Constants.FW_VERSION) +
                                                                         ". Press Yes button to continue the firmware update procedure")
                         # "Yes" here used to do nothing for an outdated firmware (only the
                         # empty-version branch ran the updater) -- 2026-12-17
                         if (upgrade_firmware_critical == True):
                             self._run_firmware_updater()
-                 
-                # VER 0.1.5 if the firmware is update send a feedback message 
-                # firmware is update to the lates version    
+
+                # up to date: say so
                 elif (_firmware_is_current(firmware_version_current)):
                     print ("Firmware Version " + str(firmware_version_current))
-                    PopUp.info_not_blocking_rtf(self, "Firmware Information", 
-                    "Firmware Version " +  str(firmware_version_current) + "<br>" + 
-                    "openQCM Next installed the most recent firmware. " + "<br>"  + 
-                    "For more info please visit " + "<br>"  + 
+                    PopUp.info_not_blocking_rtf(self, "Firmware Information",
+                    "Firmware Version " +  str(firmware_version_current) + "<br>" +
+                    "openQCM Next installed the most recent firmware. " + "<br>"  +
+                    "For more info please visit " + "<br>"  +
                     "<a href='https://openqcm.com/openqcm-next-software/'>openQCM NEXT Firmware webpage</a>"
                     )
-            
-            except: 
+
+            except:
                 print ("Warning: Unable to open serial port. Please check device connection.")
-# =============================================================================
-#             try:
-#                 # open serial port
-#                 self._my_serial.open()
-#                 # send firmware version  
-#                 cmd = 'F' + '\n'
-#                 self._my_serial.write(cmd.encode())
-#                 sleep(0.1)
-#                 # serial read answer from the device 
-#                 byte_at_port = self._my_serial.inWaiting()
-#                 read_serial += self._my_serial.read(byte_at_port).decode(Constants.app_encoding)
-#                 
-#                 sleep(0.1)
-#                 # close the serial 
-#                 self._my_serial.close()
-#         
-#                 # firmare version from serial read strip new line char 
-#                 firmware_version_current = read_serial.rstrip('\r\n')
-#                 
-#                 # no firmware information 
-#                 if (firmware_version_current == ""): 
-#                     PopUp.info_not_blocking(self, "Firmware information", "No firmware information. Please update firmware")
-#                 
-#                 # previous old firmware installed
-#                 elif (firmware_version_current != Constants.FW_VERSION):
-#                     # VER 0.1.5 get response action from popup
-#                     PopUp.info_not_blocking(self, "Firmware information", "Previous firmware installed. Please update firmware")
-#                     
-#                 # firmware is update to the latest version        
-#                 elif (firmware_version_current == Constants.FW_VERSION):
-#                     print ("Firmware Version " +  str(Constants.FW_VERSION))
-#                     
-#                     PopUp.info_not_blocking_rtf(self, "Firmware Information", 
-#                                                 "Firmware Version " +  str(Constants.FW_VERSION) + "<br>" + 
-#                                                 "openQCM Next installed the most recent firmware. " + "<br>"  + 
-#                                                 "For more info please visit " + "<br>"  + 
-#                                                 "<a href='https://openqcm.com/openqcm-next-software/'>openQCM NEXT Firmware webpage</a>"
-#                                                 )
-#             except: 
-#                 print ("Warning: Unable to open serial port. Please check device connection.")
-# =============================================================================
-        
-        # VER 0.1.5 if the worker is running just open a warning pop-up window
+
+        # MENU during an acquisition: the port is not ours
         elif ((self.worker.is_running() == True) and (autoMode == False)):
             PopUp.warning_not_blocking(self, "Firmware information","Warning: unable to get firmware information during a measurement session")
-    
+
     def _firmware_image(self, directory):
         """The .hex this software wants on the board, right variant included.
 
@@ -1476,6 +1121,9 @@ class MainWindow(QtGui.QMainWindow):
         return None
 
     def _run_firmware_updater(self):
+        """Launch the Teensy loader (TyUploader.exe on Windows, Teensy.app on
+        macOS) with the expected .hex, then drop the GUI serial connection:
+        flashing re-enumerates the USB device."""
         import os, sys, subprocess
         # ⚠️ Resolved from this module, not from os.getcwd(). The old path
         # only existed when the application happened to be started from
@@ -1485,10 +1133,10 @@ class MainWindow(QtGui.QMainWindow):
         directory_firmware_update = os.path.normpath(
             os.path.join(os.path.dirname(os.path.abspath(__file__)),
                          "..", "firmware_update")) + os.sep
-        
+
         exe_name = "TyUploader.exe"
         app_name = "Teensy.app"
-      
+
         # ⚠️ The launch used to be silent whichever way it went. os.startfile
         # raises and `open` returns a non-zero code, and neither was looked
         # at, so a procedure that did nothing read exactly like one that
@@ -1562,27 +1210,20 @@ class MainWindow(QtGui.QMainWindow):
                 "Firmware update in progress.\n"
                 "Reconnect when it is done.")
 
-            
-    ###########################################################################
-    # Overrides the QTCloseEvent,is connected to the close button of the window
-    ###########################################################################
-    # VER 0.1.6 added a confirmation dialog when closing the application
     def closeEvent(self, evnt):
-        """
-        Overrides the QTCloseEvent, is connected to the close button of the window
-        :param evnt: QT evnt.
-        """
+        """Window close: ask for confirmation, stop a running acquisition,
+        close every secondary window and restore stdout/stderr."""
         # Check if we're already handling a close event
         if self._closing:
             evnt.accept()
             return
-            
+
         # Set the closing flag
         self._closing = True
-        
+
         # Show confirmation popup before closing
         res = PopUp.question(self, "Exit Application", "Are you sure you want to quit the application?")
-        
+
         if res:
             # If user confirms, handle closing process as before
             if self.worker.is_running():
@@ -1606,10 +1247,6 @@ class MainWindow(QtGui.QMainWindow):
             self._closing = False
             evnt.ignore()
 
-
-    ###########################################################################
-    # Enables or disables the UI elements of the window.
-    ###########################################################################
     def _board_busy(self, response):
         """True when the reply cannot be trusted because the board was talking.
 
@@ -1741,28 +1378,27 @@ class MainWindow(QtGui.QMainWindow):
         self._sync_pid_control()
 
     def _enable_ui(self, enabled):
+        """Set the controls for idle (enabled=True) or running (False).
 
-        #:param enabled: The value to be set for the UI elements :type enabled: bool
-        # VER 0.1.6b keep the port combo disabled while a connection is active
+        Run-time controls (Stop, Clear, Reference, Autoscale, TEC reset) take
+        the opposite state of the setup controls."""
+        # the port combo stays locked while a connection is active
         self.ui.cBox_Port.setEnabled(enabled and not self._serial_connected)
-        
-        # VER 0.1.6 not enable the combo box in calibration peak detection mode  
+
+        # both branches are identical (kept for the explicit mode split)
         if ( self._get_source() == SourceType.calibration):
             self.ui.cBox_Speed.setEnabled(not enabled)
-        else: 
+        else:
             self.ui.cBox_Speed.setEnabled(not enabled)
-            
-        # self.ui.cBox_Speed.setEnabled(enabled)
 
-        # Phase 3b: serial quick-select buttons are idle-only (multiscan keeps
+        # serial quick-select buttons are idle-only (multiscan keeps
         # them live during acquisition as a purely-visual curve filter)
         if self._get_source() == SourceType.serial:
             for b in getattr(self, "_overtone_buttons", []):
                 b.setEnabled(enabled)
 
-        # VER 0.1.6b Start requires an active serial connection
-        # Phase 3a: pButton_Start is a single Start/Stop toggle — keep it usable
-        # while running (to act as Stop); gate only on the active connection.
+        # pButton_Start is the Start/Stop toggle: usable while running (as
+        # Stop), gated only on an active serial connection.
         self.ui.pButton_Start.setEnabled(self._serial_connected)
         # the two device queries follow the same rule as Start
         self._enable_device_queries()
@@ -1774,25 +1410,16 @@ class MainWindow(QtGui.QMainWindow):
         self.ui.pButton_Start.style().unpolish(self.ui.pButton_Start)
         self.ui.pButton_Start.style().polish(self.ui.pButton_Start)
 
-        # TODO delete or implement export txt file
-        # self.ui.chBox_export.setEnabled(enabled)
-
         self.ui.cBox_Source.setEnabled(enabled)
         self.ui.pButton_Stop.setEnabled(not enabled)
-
-        # TODO delete the sample
-        # self.ui.sBox_Samples.setEnabled(not enabled) #insert
 
         self.ui.pButton_Clear.setEnabled(not enabled)
         self.ui.pButton_Reference.setEnabled(not enabled)
         self.ui.pButton_Autoscale.setEnabled(not enabled)
         self.ui.pButton_Reference_Not.setEnabled(not enabled)
-        
-        # VER 0.1.4
-        # tec reset button 
+
         self.ui.pButton_TEC_Reset.setEnabled(not enabled)
-        
-        # VER 0.1.4 enable sampling time datalog only in multiscan mode 
+
         if ( self._get_source() == SourceType.calibration):
             self.ui.cBox_sampling_time.setEnabled(enabled)
         if (self._get_source() == SourceType.serial):
@@ -1800,26 +1427,20 @@ class MainWindow(QtGui.QMainWindow):
         if (self._get_source() == SourceType.multiscan):
             self.ui.cBox_sampling_time.setEnabled(enabled)
 
-        #DEV
-# =============================================================================
-#         self.ui.pButton_Tswitch_OFF.setEnabled(enabled)
-#         self.ui.pButton_Tswitch_ON.setEnabled(enabled)
-# =============================================================================
-
-
-    ###########################################################################
-    # VER 0.1.6 Theme system (GUI redesign Phase 0)
-    ###########################################################################
+    # -------------------------------------------------------------------------
+    # View menu, theme, status bar
+    # -------------------------------------------------------------------------
     def _setup_theme_menu(self):
-        """Add a View > Theme submenu with an exclusive Light/Dark choice."""
-        # R1: the programmatic UI provides the View menu in the menu skeleton
+        """Fill the View menu: Sidebar, Status Bar, delta cursors, Grid, and a
+        Theme submenu with an exclusive Light/Dark choice."""
+        # the UI builder provides the View menu in the menu skeleton
         menu_view = getattr(self.ui, "menuView", None)
         if menu_view is None:
             menu_view = self.menuBar().addMenu("View")
         # Order taken from Q-1 v3.0: what the window shows first, what the plots
         # show next, then the theme last behind a separator. Same entries as
         # before -- only the order and the grouping move.
-        # Fase 5: panel visibility toggles (Sidebar, Status bar)
+        # panel visibility toggles (Sidebar, Status bar)
         self._act_view_sidebar = QtGui.QAction("Sidebar", self)
         self._act_view_sidebar.setCheckable(True)
         self._act_view_sidebar.setChecked(True)
@@ -1830,7 +1451,7 @@ class MainWindow(QtGui.QMainWindow):
         self._act_view_statusbar.setChecked(True)
         self._act_view_statusbar.toggled.connect(self._toggle_statusbar)
         menu_view.addAction(self._act_view_statusbar)
-        # Phase 4: Δ Cursors, Grid (frequency / dissipation panels).
+        # delta cursors and Grid (frequency / dissipation panels).
         # Grid lives here because pyqtgraph's own right-click menu has no grid
         # entry, and the custom right-click menu that used to carry it is gone.
         # Q-1 has no Grid entry, so it sits beside the cursors, which is the
@@ -1858,15 +1479,12 @@ class MainWindow(QtGui.QMainWindow):
         theme_menu.addAction(self._act_theme_dark)
         self._act_theme_light.triggered.connect(lambda: self._apply_theme("light"))
         self._act_theme_dark.triggered.connect(lambda: self._apply_theme("dark"))
-        # R2: menu-bar corner quick toggle (mockup top-right)
+        # menu-bar corner quick toggle
         _btn = getattr(self.ui, "themeToggleButton", None)
         if _btn is not None:
             _btn.clicked.connect(lambda: self._apply_theme(
                 "dark" if self._theme == "light" else "light"))
 
-    ###########################################################################
-    # VER 0.1.6 Fase 5 — Help / View menu handlers
-    ###########################################################################
     def _open_help_website(self):
         """Open the openQCM NEXT software page in the default browser."""
         import webbrowser
@@ -1929,8 +1547,8 @@ class MainWindow(QtGui.QMainWindow):
         """The message beside the status: plain text, no colour of its own."""
         self.ui.infobar.setText(text)
 
-    # R2 polish: TEC state banner (softened colors, rounded; 'off' follows the
-    # theme). Keys: off / warn (getting setpoint) / active / err.
+    # TEC state banner colours (background, text). Keys: off (follows the
+    # theme, see _tec_state_pill) / warn (reaching the set-point) / active / err.
     _TEC_PILL_BG = {"warn": ("#ffd54f", "#4a3f00"),
                     "active": ("rgba(0, 142, 192, 0.35)", None),
                     "err": ("#ef5350", "#ffffff")}
@@ -1950,12 +1568,12 @@ class MainWindow(QtGui.QMainWindow):
                 "border-radius: 6px; padding: 3px 6px;").format(bg, fg_css)
 
     def _set_indicator_temperature(self, value):
-        """Sidebar temperature readout + bottom-bar mirror (R2)."""
+        """Sidebar temperature readout + its bottom-bar mirror."""
         self.ui.indicator_temperature.setText(str(value))
         self.ui.statusTempValue.setText("T: {}".format(value))
 
     def _reset_status_readings(self):
-        """Reset the bottom-bar compact readings to placeholders (R2)."""
+        """Reset the bottom-bar compact readings to placeholders."""
         for lbl, tag in ((self.ui.statusTempValue, "T"),
                          (self.ui.statusSampValue, "S")):
             lbl.setText("{}: --".format(tag))
@@ -1984,14 +1602,14 @@ class MainWindow(QtGui.QMainWindow):
                 if isinstance(widget, ChevronComboBox):
                     widget._style_popup()
                 widget.update()
-        # Phase 3c: re-apply the status pill so 'standby' follows the theme
+        # re-apply the status dot so it survives the new style sheet
         self.ui.statusIndicator.setStyleSheet(
             self._status_dot(getattr(self, "_status_key", "standby")))
-        # R2: corner toggle shows the theme it switches to
+        # the corner toggle shows the theme it switches to
         _btn = getattr(self.ui, "themeToggleButton", None)
         if _btn is not None:
             _btn.setText("☾ dark" if name == "light" else "☀ light")
-        # R2 polish: re-apply the TEC state banner so 'off' follows the theme
+        # re-apply the TEC state banner so 'off' follows the theme
         self.ui.label_Temperature_state.setStyleSheet(
             self._tec_state_pill(getattr(self, "_tec_state_key", "off")))
         # pyqtgraph plots (background / axes / titles)
@@ -2062,9 +1680,9 @@ class MainWindow(QtGui.QMainWindow):
                     plot.setTitle(title_item.text, color=pt["title"])
             except Exception:
                 pass
-        # VER 0.1.7 recolor the theme-dependent single curves: the amplitude
+        # recolor the theme-dependent single curves: the amplitude
         # sweep and the temperature used to be drawn white, and vanished on the
-        # light theme's white plot background — give them the theme foreground
+        # light theme's white plot background -- give them the theme foreground
         # curve color.
         curve = pt.get("curve", pt["axis"])
         for line in (getattr(self, "_plt0_line", None),
@@ -2081,9 +1699,9 @@ class MainWindow(QtGui.QMainWindow):
         theme's white plot background)."""
         return theme.PLOT[self._theme].get("curve", "#333333")
 
-    ###########################################################################
-    # VER 0.1.6 GUI redesign Phase 1 — single-window splitter shell
-    ###########################################################################
+    # -------------------------------------------------------------------------
+    # System Log, window title, datalog filename, board number
+    # -------------------------------------------------------------------------
     def _install_system_log(self):
         """Redirect stdout/stderr into the System Log tab, keeping the original
         streams (terminal / file logging unaffected). Reversed in closeEvent."""
@@ -2102,8 +1720,8 @@ class MainWindow(QtGui.QMainWindow):
             sys.stderr = self._stderr_orig
 
     def _setup_log_filename_label(self):
-        """Phase 3d: datalog-filename label (created by the UI builder in the
-        sidebar status area, hidden while idle — calibration writes no log)."""
+        """Bind the datalog-filename label (created by the UI builder in the
+        sidebar status area, hidden while idle -- Peak Detection writes no log)."""
         self._window_title_base = self.windowTitle()
         self.lblLogFile = self.ui.lblLogFile
 
@@ -2176,9 +1794,6 @@ class MainWindow(QtGui.QMainWindow):
         self.setWindowTitle(
             self._window_title(getattr(self, "_current_log_filename", None)))
 
-    ###########################################################################
-    # VER 0.1.5b machine identification number
-    ###########################################################################
     def _query_serial_number(self, auto_mode=False):
         """Ask the board for its identification number (serial command 'S').
 
@@ -2274,28 +1889,29 @@ class MainWindow(QtGui.QMainWindow):
                                         "Board identification number: {}"
                                         .format(response))
 
-    ###########################################################################
-    # Configures specific elements of the PyQtGraph plots.
-    ###########################################################################
+    # -------------------------------------------------------------------------
+    # Plots, timers, serial connection
+    # -------------------------------------------------------------------------
     def _configure_plot(self):
+        """Create every PlotItem of the main window, once, at start-up.
 
-        #----------------------------------------------------------------------
-        # set background color background="#0c2c36"
-        # TEMPERATURE and SWEEP PLOT #0c2c36
+        Layout widgets (built by mainWindow_ui): ui.plt = amplitude sweep
+        (_plt0) + temperature (_plt4); ui.pltB = frequency (_plt2); ui.pltD =
+        dissipation (_pltD).
+        Curves are created per run in start(). Every plot has the pyqtgraph
+        context menu and 'Export' disabled: setMenuEnabled(False) silences the
+        PlotItem menu AND the ViewBox one (a `ctrlMenu = None` only removed the
+        former); the custom menu comes from _setup_plot_interactions.
+        """
+        # backgrounds: temperature + sweep, frequency, dissipation
         self.ui.plt.setBackground(background=Constants.plot_background_color)
-        # FREQUENY PLOT
         self.ui.pltB.setBackground(background=Constants.plot_background_color)
-        # DISSIPATION PLOT
         self.ui.pltD.setBackground(background=Constants.plot_background_color)
-        #----------------------------------------------------------------------
 
-        # defines the graph title
         title1 = "Real-Time Plot: Amplitude / Phase"
         title2 = "Real-Time Plot: Resonance Frequency "
         title3 = "Real-Time Plot: Temperature"
-        #----------------------------------------------------------------------
 
-        # Configures elements of the PyQtGraph plots: amplitude
         self.ui.plt.setAntialiasing(True)
         self.ui.pltB.setAntialiasing(True)
         self.ui.pltD.setAntialiasing(True)
@@ -2303,252 +1919,87 @@ class MainWindow(QtGui.QMainWindow):
         self._xaxis_sweep =  NonScientificAxis(orientation='bottom')
         self._xaxis_sweep.enableAutoSIPrefix(False)
 
-        '''
-        -----------------------------------------------------------------------
-        SWEEP PLOT AMPLITUDE PHASE
-        -----------------------------------------------------------------------
-        '''
+        # ---------------------------------------------------------------------
+        # AMPLITUDE SWEEP (x = frequency, or offset from the peak in multiscan)
+        # ---------------------------------------------------------------------
         self._plt0 = self.ui.plt.addPlot(row=0, col=0, title= title1, **{'font-size':'10pt'}, axisItems={"bottom":self._xaxis_sweep})
-        # self._plt0.showGrid(x=True, y=True)
         self._plt0.setLabel('bottom', 'Frequency', units='Hz')
-        # VER 0.1.6 simplify the plot label 
-        # self._plt0.setLabel('left', 'Amplitude', units='dB', color=Constants.plot_title_color, **{'font-size':'10pt'})
         self._plt0.setLabel('left', 'Amplitude', units='dB')
 
-
-        '''
-        # Configures elements of the PyQtGraph plots: phase
-        self._plt1 = self.u2.plt.addPlot(row=1, col=1, title= "Real-Time Plot: Phase", **{'font-size':'12pt'})
-        # Phase 4: grids default OFF everywhere (toggle via right-click menu)
-        self._plt1.showGrid(x=False, y=False)
-        self._plt1.setLabel('bottom', 'Samples', units='n')
-        self._plt1.setLabel('left', 'Phase', units='deg')
-        '''
-        #--------------------------------------------------------------------------------------------------------------
-        # Configures elements of the PyQtGraph plots: Multiple Plot amplitude and phase
-        
-        # VER 0.1.6 remove reference to phase signal
-# =============================================================================
-#         self._plt1 = pg.ViewBox()
-#         self._plt0.showAxis('right')
-#         self._plt0.scene().addItem(self._plt1)
-#         self._plt0.getAxis('right').linkToView(self._plt1)
-#         self._plt1.setXLink(self._plt0)
-#         self._plt0.enableAutoRange(axis= 'y', enable = True)
-#         self._plt1.enableAutoRange(axis= 'y', enable = True)
-#         self._plt0.setLabel('right', 'Phase', units='deg', color = Constants.plot_title_color, **{'font-size':'10pt'})
-# =============================================================================
-
-        # VER 0.1.2
-        # editing pyqtgraph context menu
-        # https://groups.google.com/g/pyqtgraph/c/h-dyr0l6yZU/m/NpMQxh-jf5cJ
-        # get rid of 'Plot Options'
         # setMenuEnabled(False) silences the PlotItem menu AND the ViewBox one;
         # `ctrlMenu = None` only removed the former, which is why the default menu
         # kept appearing under the custom one.
         self._plt0.setMenuEnabled(False)
-        
-        # VER 0.1.6 remove reference to phase signal
-# =============================================================================
-#         self._plt1.ctrlMenu = None
-# =============================================================================
-        # get rid of 'Export'
         self._plt0.scene().contextMenu = None
-        # VER 0.1.6 remove reference to phase signal
-# =============================================================================
-#         self._plt1.scene().contextMenu = None
-# =============================================================================
 
-        '''
-        -----------------------------------------------------------------------
-        FREQUENCY PLOT
-        -----------------------------------------------------------------------
-        '''
-        #--------------------------------------------------------------------------------------------------------------
-        # Configures elements of the PyQtGraph plots: resonance
+        # ---------------------------------------------------------------------
+        # FREQUENCY and DISSIPATION (x = elapsed time, X-linked)
+        # ---------------------------------------------------------------------
         self._yaxis = NonScientificAxis(orientation='left')
         self._yaxis.enableAutoSIPrefix(False)
-        #self._yaxis.setTickSpacing(levels=[(280, 0),(25, 0), (10, 0)]) #(20,1, None)
-        # VER 0.1.6 TODO
         self._xaxis = ElapsedTimeAxis(orientation='bottom')
 
-        '''
-        TODO 2m 
-        '''
-        # Configures elements of the PyQtGraph plots: dissipatin
         self._yaxisD = NonScientificAxis(orientation='left')
         self._yaxisD.enableAutoSIPrefix(False)
-        #self._yaxis.setTickSpacing(levels=[(280, 0),(25, 0), (10, 0)]) #(20,1, None)
-        # VER 0.1.6 TODO
         self._xaxisD = ElapsedTimeAxis(orientation='bottom')
-        
 
-
-        '''
-        self._plt2 = self.PlotsWin.ui2.pltB.addPlot(row=0, col=2, title= title2, **{'font-size':'12pt'}, axisItems={"bottom":self._xaxis, 'left':self._yaxis})
-        '''
-        '''
-        TODO 2m
-        FREQUENCY PLOT
-        '''
         self._plt2 = self.ui.pltB.addPlot(row=0, col=2, title= title2, **{'font-size':'12pt'}, axisItems={"bottom":self._xaxis, 'left':self._yaxis})
 
-        # self._plt2.showGrid(x=True, y=True)
-# =============================================================================
-#         self._plt2.setLabel('bottom', 'Time',units='s')
-# =============================================================================
-        
-        # VER 0.1.6 set x axis as h:m:s and disable SI prefix 
+
+        # set x axis as h:m:s and disable SI prefix
         self._xaxis.enableAutoSIPrefix(False)
         self._plt2.setLabel('bottom', 'Time (hh:mm:ss)')
-       
-        # VER 0.1.6 optimize the frequency real time plot 
-        # self._plt2.setLabel('left', 'Resonance Frequency', units='Hz', color = Constants.plot_title_color, **{'font-size':'10pt'})
         self._plt2.setLabel('left', 'Resonance Frequency', units='Hz')
-        
-        # VER 0.1.6 reference to the plot legend item frequency 
-        # https://pyqtgraph.readthedocs.io/en/pyqtgraph-0.11.0/graphicsItems/legenditem.html
         self._legend_f = self._plt2.addLegend()
-        
-        # change the orientation of all items of the legend
-        # self._legend_f.setColumnCount(5)
-        # TODO LEGEND
-        # self.setColumnCount(self._legend_f, 5)
-
-        # VER 0.1.2
-        # editing pyqtgraph context menu
-        # https://groups.google.com/g/pyqtgraph/c/h-dyr0l6yZU/m/NpMQxh-jf5cJ
-        # get rid of 'Plot Options'
-        # setMenuEnabled(False) silences the PlotItem menu AND the ViewBox one;
-        # `ctrlMenu = None` only removed the former, which is why the default menu
-        # kept appearing under the custom one.
         self._plt2.setMenuEnabled(False)
-        # get rid of 'Export'
         self._plt2.scene().contextMenu = None
 
-        '''
-        TODO 2m
-        DISSIPATION PLOT
-        '''
-        # self._pltD = self.ui.pltD.addPlot(row=0, col=1, title= "Real-Time Plot: Dissipation", **{'font-size':'12pt'}, axisItems={"bottom":self._xaxisD, 'left':self._yaxisD})
         self._pltD = self.ui.pltD.addPlot(row=0, col=1, title= "Real-Time Plot: Dissipation", **{'font-size':'12pt'}, axisItems={"bottom":self._xaxisD})
-# =============================================================================
-#         self._pltD.setLabel('bottom', 'Time',units='s')
-# =============================================================================
-        # VER 0.1.6 set x axis as h:m:s
         self._xaxisD.enableAutoSIPrefix(False)
         self._pltD.setLabel('bottom', 'Time (hh:mm:ss)')
-        
-        # VER 0.1.6 optimize the dissipation real time plot 
-        # self._pltD.setLabel('left', 'Dissipation', units='', color = Constants.plot_title_color, **{'font-size':'10pt'})
         self._pltD.setLabel('left', 'Dissipation', units='')
-        
-        # VER 0.1.6 reference to the plot legend item dissipation 
-        # https://pyqtgraph.readthedocs.io/en/pyqtgraph-0.11.0/graphicsItems/legenditem.html
         self._legend_D = self._pltD.addLegend()
-        
-        # change the orientation of all items of the legend
-        # self._legend_D.setColumnCount(5)
-        # TODO LEGEND
-        # self.setColumnCount(self._legend_D, 5)
-
-        # VER 0.1.2
-        # editing pyqtgraph context menu
-        # https://groups.google.com/g/pyqtgraph/c/h-dyr0l6yZU/m/NpMQxh-jf5cJ
-        # get rid of 'Plot Options'
-        # setMenuEnabled(False) silences the PlotItem menu AND the ViewBox one;
-        # `ctrlMenu = None` only removed the former, which is why the default menu
-        # kept appearing under the custom one.
         self._pltD.setMenuEnabled(False)
-        # get rid of 'Export'
         self._pltD.scene().contextMenu = None
 
-        # CONNECT PLOT
-        # ---------------------------------------------------------------------
+        # frequency and dissipation share the time axis
         self._pltD.setXLink(self._plt2)
-        '''
-        TODO 2m
-        it is not TRIVIAL to connect y axis with different range
-        # self._pltD.setYLink(self._plt2)
-        '''
 
-        #--------------------------------------------------------------------------------------------------------------
-        # Configures elements of the PyQtGraph plots: Multiple Plot resonance frequency and dissipation
-
-        # Configures elements of the PyQtGraph plots: temperature
-        
+        # ---------------------------------------------------------------------
+        # TEMPERATURE (x = elapsed time)
+        # ---------------------------------------------------------------------
         self._xaxisT = ElapsedTimeAxis(orientation='bottom')
         self._xaxisT.enableAutoSIPrefix(False)
         self._plt4 = self.ui.plt.addPlot(row=0, col=1, title= title3, axisItems={'bottom': self._xaxisT})
-        # self._plt4.showGrid(x=True, y=True)
-
-        # do not autoscale y axis
-        # VER 0.1.6 enable autorange at the end of the configure plot 
-# =============================================================================
-#         self._plt4.enableAutoRange(axis= 'y', enable = True)
-# =============================================================================
-
-        # VER 0.1.2
-        # change the Temperature Y-range to 5 - 45 Â°C
-        # self._plt4.setYRange(5, 45, padding = 0)
-
-# =============================================================================
-#         self._plt4.setLabel('bottom', 'Time',units='s')
-# =============================================================================
-        # VER 0.1.6 set x axis as h:m:s
         self._plt4.getAxis('bottom').enableAutoSIPrefix(False)
         self._plt4.setLabel('bottom', 'Time (hh:mm:ss)')
-        
-        # VER 0.1.6 optimize the temperature real time plot 
-        # self._plt4.setLabel('left', 'Temperature', units='°C', color = Constants.plot_title_color, **{'font-size':'10pt'})
         self._plt4.setLabel('left', 'Temperature', units='°C')
-        
-        # VER 0.1.2
-        # editing pyqtgraph context menu
-        # https://groups.google.com/g/pyqtgraph/c/h-dyr0l6yZU/m/NpMQxh-jf5cJ
-        # get rid of 'Plot Options'
-        # setMenuEnabled(False) silences the PlotItem menu AND the ViewBox one;
-        # `ctrlMenu = None` only removed the former, which is why the default menu
-        # kept appearing under the custom one.
         self._plt4.setMenuEnabled(False)
-        # get rid of 'Export'
         self._plt4.scene().contextMenu = None
-        
-        # VER 0.1.6 enable auto range for all plot
-        # amplitude sweep 
+
         self._plt0.enableAutoRange(enable=True)
-        # frequency 
         self._plt2.enableAutoRange(enable=True)
-        # dissipation 
         self._pltD.enableAutoRange(enable=True)
-        # temperature 
         self._plt4.enableAutoRange(enable=True)
-        
-        # VER 0.1.6 update legend in configure plot 
+
         self._update_legend()
-        
-    ###########################################################################
-    # Configures specific elements of the QTimers
-    ###########################################################################
+
     def _configure_timers(self):
-
+        """Create the plot timer; start() starts it and connects _update_plot."""
         self._timer_plot = QtCore.QTimer(self)
-        # moved to start method
-        #self._timer_plot.timeout.connect(self._update_plot) 
 
-    ###########################################################################
-    # Serial connection managed as a separate feature (Connect/Disconnect)
-    # VER 0.1.6b - Step 1: explicit, port-locked connection decoupled from the
-    # operation mode. The persistent exclusive handle (_serial_lock) plus the
-    # migration of GUI queries and acquisition hand-off are a later step.
-    ###########################################################################
+    # Serial connection (Connect / Disconnect), independent of the mode.
+    # Two locks protect the port: a lock FILE per port (another openQCM
+    # instance, Unix only -- Windows COM ports are exclusive by themselves) and
+    # the persistent exclusive pyserial handle _serial_lock, held by the GUI
+    # while idle and closed (reference kept) while an acquisition owns the port.
     def _setup_serial_connection_ui(self):
-        # Serial connection state
+        """Initial connection state and the Connect / Refresh signals."""
         self._serial_connected = False
         self._connected_port = None
         self._lock_file = None
 
-        # R1: Connect / Refresh are created by the UI builder inside the
+        # Connect / Refresh are created by the UI builder inside the
         # connection card (bottom row); here we only wire their signals.
         self.ui.pButton_Refresh.clicked.connect(self._refresh_ports)
         self.ui.pButton_Connect.clicked.connect(self._toggle_serial_connection)
@@ -2559,8 +2010,7 @@ class MainWindow(QtGui.QMainWindow):
         self._set_message("select a port and click Connect")
 
     def _refresh_ports(self):
-        # Rescan connected devices (serial ports) and repopulate the port combo.
-        # Disabled while connected (no rescan on a held port).
+        """Rescan the serial ports and repopulate the port combo (idle only)."""
         if self._serial_connected:
             return
         source = self._get_source()
@@ -2576,15 +2026,16 @@ class MainWindow(QtGui.QMainWindow):
         Log.i(TAG, "Serial ports refreshed: {} found".format(n))
 
     def _get_lock_file_path(self, port):
-        # Build a filesystem-safe lock-file path for the given port
+        """<tmp>/openqcm_locks/<port name made filesystem-safe>.lock"""
         safe_port_name = re.sub(r'[^A-Za-z0-9_.-]', '_', port)
         lock_dir = os.path.join(tempfile.gettempdir(), 'openqcm_locks')
         os.makedirs(lock_dir, exist_ok=True)
         return os.path.join(lock_dir, safe_port_name + '.lock')
 
     def _acquire_port_lock(self, port):
-        # Level-1 lock (multi-instance protection). Windows COM ports are
-        # natively exclusive, so the file lock is only needed on Unix.
+        """Take the per-port lock file (flock, non-blocking). False when
+        another instance holds it. Windows: always True (COM ports are
+        exclusive natively)."""
         if sys.platform == 'win32':
             return True
         import fcntl
@@ -2602,6 +2053,7 @@ class MainWindow(QtGui.QMainWindow):
             return False
 
     def _release_port_lock(self):
+        """Release and close the per-port lock file."""
         if sys.platform == 'win32':
             return
         if self._lock_file:
@@ -2614,15 +2066,16 @@ class MainWindow(QtGui.QMainWindow):
             self._lock_file = None
 
     def _toggle_serial_connection(self):
-        # Connect or disconnect the serial port as an explicit action,
-        # independent from the selected operation mode.
+        """Connect button. Connect = lock file + exclusive handle, then the
+        silent queries: firmware version, board number, PID alignment, TEC
+        error register. Disconnect = _disconnect_serial()."""
         if not self._serial_connected:
             # ---- CONNECT ----
             port = self.ui.cBox_Port.currentText()
             if not port:
                 PopUp.warning(self, Constants.app_title, "No serial port selected!")
                 return
-            # Level 1: multi-instance lock file
+            # multi-instance lock file
             if not self._acquire_port_lock(port):
                 self._set_status("err")
                 self._set_message("port locked by another instance")
@@ -2641,7 +2094,6 @@ class MainWindow(QtGui.QMainWindow):
                               "Unable to open port [{}]:\n{}".format(port, str(e)))
                 print(TAG, "Connection failed: {}".format(str(e)))
                 return
-            # Connected (Standby)
             self._serial_connected = True
             self._connected_port = port
             self.ui.pButton_Connect.setText("Disconnect")
@@ -2659,9 +2111,9 @@ class MainWindow(QtGui.QMainWindow):
             self._set_message("connected to {} (exclusive)".format(port))
             print(TAG, "Connected to serial port {}".format(port))
             Log.i(TAG, "Connected to serial port {}".format(port))
-            # Firmware version check on connection (moved here from app startup)
+            # firmware version check
             self.get_firmware_version(True)
-            # VER 0.1.5b and the board's own identification number, silently:
+            # and the board's own identification number, silently:
             # it is printed on nothing else, so the GUI is where it becomes
             # visible at all.
             self._query_serial_number(auto_mode=True)
@@ -2714,9 +2166,8 @@ class MainWindow(QtGui.QMainWindow):
         Log.i(TAG, "Disconnected from serial port ({})".format(message))
 
     def _open_serial_lock(self, port):
-        # Open the persistent, exclusive serial handle held by the GUI while
-        # connected and idle (Standby). Configuration matches the former
-        # per-query setup.
+        """Open the persistent, exclusive serial handle the GUI holds while
+        connected and idle (Standby)."""
         self._serial_lock = serial.Serial()
         self._serial_lock.port = port
         self._serial_lock.baudrate = Constants.serial_default_speed
@@ -2731,15 +2182,16 @@ class MainWindow(QtGui.QMainWindow):
         self._serial_lock.open()
 
     def _reacquire_serial_lock(self):
-        # Re-open the persistent handle after the acquisition process released
-        # the port (called on stop). No-op if not connected or already open.
+        """Re-open the persistent handle after the acquisition process
+        released the port. No-op if not connected or already open; goes to
+        Disconnected if the port cannot be reopened."""
         if not self._serial_connected:
             return
         if self._serial_lock is not None and self._serial_lock.isOpen():
             return
         try:
             self._open_serial_lock(self._connected_port)
-            # VER 0.1.5c firmware 0.1.5c ends the sweep in progress on 'Q'.
+            # firmware 0.1.5c ends the sweep in progress on 'Q'.
             # On an older firmware the letter has no branch, so it is only sent
             # when the reported version is one that knows it.
             #
@@ -2779,8 +2231,8 @@ class MainWindow(QtGui.QMainWindow):
             self._enable_device_queries()
 
     def _serial_write(self, payload):
-        # Write a command on the persistent connection. Requires an active
-        # connection and no running acquisition (the child owns the port then).
+        """Write a command on the persistent handle. False (and nothing sent)
+        when not connected or while an acquisition owns the port."""
         if not self._serial_connected or self._serial_lock is None:
             print(TAG, "Serial write skipped: not connected")
             return False
@@ -2861,7 +2313,9 @@ class MainWindow(QtGui.QMainWindow):
         return DRAIN_LINK_LOST
 
     def _serial_query(self, payload, wait=0.4):
-        # Write a command on the persistent connection and read the reply.
+        """Drain the port, write a command on the persistent handle and
+        return the reply text ("" on any failure). The drain outcome is kept
+        in self._last_drain for _board_busy / _link_lost."""
         if not self._serial_connected or self._serial_lock is None:
             return ""
         # nothing sensible can be read while the board is still mid-sweep
@@ -2879,15 +2333,11 @@ class MainWindow(QtGui.QMainWindow):
             Log.e(TAG, "Serial query error: {}".format(str(e)))
             return ""
 
-    ###########################################################################
-    # Configures the connections between signals and UI elements
-    ###########################################################################
     def _configure_signals(self):
-
-        # VER 0.1.6b set up the serial connection feature (button + state)
+        """Connect the sidebar widgets to their slots."""
         self._setup_serial_connection_ui()
 
-        # Phase 3a: single Start/Stop toggle — pButton_Start drives both; Stop hidden.
+        # single Start/Stop toggle: pButton_Start drives both; Stop hidden
         self.ui.pButton_Start.setStyleSheet("")   # drop inline style so theme QSS (#pButton_Start) applies
         self.ui.pButton_Start.clicked.connect(self._toggle_start_stop)
         self.ui.pButton_Stop.hide()
@@ -2898,58 +2348,34 @@ class MainWindow(QtGui.QMainWindow):
         self.ui.pButton_Reference.clicked.connect(self._toggle_reference)
         self.ui.pButton_Reference_Not.clicked.connect(self.reference_not)
 
-        # TODO delete sample box
-        # self.ui.sBox_Samples.valueChanged.connect(self._update_sample_size)
-
         self.ui.cBox_Source.currentIndexChanged.connect(self._source_changed)
         self.ui.pButton_Temperature_Set.clicked.connect(self.temperatureSet)
 
-        # VER 0.1.4
-        # add changed sampling data file function 
         self.ui.cBox_sampling_time.currentIndexChanged.connect(self._datalog_sampling_time_changed)
 
-        # Temperature control button
-        # GUI: single Temperature control ON/OFF toggle. pButton_Tswitch_ON is
-        # repurposed as the toggle; the separate OFF button is hidden.
+        # single TEC ON/OFF toggle: pButton_Tswitch_ON is the toggle, the
+        # separate OFF button is hidden
         self.ui.pButton_Tswitch_ON.clicked.connect(self._toggle_temperature_control)
         self.ui.pButton_Tswitch_OFF.hide()
         self._update_tec_toggle()
         # gated on the serial connection: disabled/grey until connected
         self.ui.pButton_Tswitch_ON.setEnabled(self._serial_connected)
-        
-        
-        # VER 0.1.4
-        # TEC controller reset button
+
         self.ui.pButton_TEC_Reset.clicked.connect(self._TEC_Reset_button)
 
-        # Frequency scan selector
+        # overtone radios (multiscan display filter)
         self.ui.radioBtn_F0.clicked.connect(self._update_scan_selector)
         self.ui.radioBtn_F3.clicked.connect(self._update_scan_selector)
         self.ui.radioBtn_F5.clicked.connect(self._update_scan_selector)
         self.ui.radioBtn_F7.clicked.connect(self._update_scan_selector)
         self.ui.radioBtn_F9.clicked.connect(self._update_scan_selector)
 
-        '''
-        #--------
-        self.InfoWin.ui3.pButton_Download.clicked.connect(self.start_download)
-        '''
-        '''
-        TODO 2m
-        connect start download
-        
-        '''
-        
-        '''
-        # Buttons removed. Action moved in the menu bar
-
-        # DEV RAWDATA
-        self.ui.rawData_btn.clicked.connect(self._raw_data_plot)
-        
-        # VER 0.1.6 push button for TEC current data plot secondary window 
-        self.ui.pButtonSecondWindow.clicked.connect(self.open_second_window)
-        '''
-    
-    # Live Raw Data View: reads the acquisition buffers in memory, never a file.
+    # -------------------------------------------------------------------------
+    # Secondary windows. Each one has _open_* (single instance: raise if open),
+    # _forget_* (connected to `destroyed`: WA_DeleteOnClose deletes the C++
+    # object, so the Python reference must go with it) and _close_* (called
+    # from closeEvent; the dialog may already be gone -> RuntimeError ignored).
+    # -------------------------------------------------------------------------
     def current_single_overtone(self):
         """Single-frequency mode: index of the overtone being interrogated
         (0 = fundamental, the slot the acquisition fills); None in multiscan.
@@ -2963,6 +2389,8 @@ class MainWindow(QtGui.QMainWindow):
         return count - 1 - self.ui.cBox_Speed.currentIndex()
 
     def _open_raw_data_view(self):
+        """Tools > Raw Data View: live amplitude/phase of the acquisition
+        buffers, read in memory, never from a file."""
         from openQCM.ui.rawDataView import RawDataViewDialog
 
         # already open: raise it instead of stacking a second timer on the same
@@ -3016,7 +2444,7 @@ class MainWindow(QtGui.QMainWindow):
     def _forget_peak_data_view(self, *_args):
         self._peak_data_view = None
 
-    # File > Open Log…: pick a datalog and plot it. Unlike the other views this
+    # File > Open Log...: pick a datalog and plot it. Unlike the other views this
     # one is NOT a singleton -- comparing two runs side by side is the reason to
     # open a log at all -- so every invocation makes a new window and the list
     # only exists to close them with the application.
@@ -3181,6 +2609,8 @@ class MainWindow(QtGui.QMainWindow):
                 pass
 
     def _apply_pid(self, cycling, p_share, i_share, d_share):
+        """Set PID: write config.txt, then send and read back (Standby) or
+        leave it to the acquisition process (running)."""
         wanted = (int(cycling), int(p_share), int(i_share), int(d_share))
         sent = self._pid_text(wanted)
 
@@ -3253,6 +2683,7 @@ class MainWindow(QtGui.QMainWindow):
         self._show_pid_reported(reported, "read now")
 
     def _pid_status(self, text):
+        """A PID Control message: console, log file and the dialog."""
         print(TAG, "PID Control: {}".format(text))
         Log.i(TAG, "PID Control: {}".format(text))
         self._pid_dialog_status(text)
@@ -3339,26 +2770,22 @@ class MainWindow(QtGui.QMainWindow):
             # the underlying C++ object was already deleted
             pass
 
-    # VER 0.1.4
-    # add-on view sweep raw data plot
     def _raw_data_plot(self):
-        # VER 0.1.6 Try-except code block to prevent the software from freezing when calling the raw data plot
-
+        """Tools > Raw Data (development only): plot the sweep dump files.
+        Errors are printed, never raised, so the GUI cannot freeze here."""
         # Development viewer, reading sweep_data/*.txt. Imported here, not at
         # module level, so that a production tree without that dump (and the
         # package that plots it) still starts; the menu entry that reaches
         # this method is hidden unless the sweep dump is enabled.
         from openQCM.sweep_data import plot_sweep_spline
 
-        # multiscan mode 
         if  (self._get_source() == SourceType.multiscan):
             try:
                 plot_sweep_spline.script()
             except Exception as e:
                 print ("Warning: unable to plot raw data in multiscn mode.")
                 print(f"error occurred: {e}")
-        
-        # else if single mode 
+
         elif (self._get_source() == SourceType.serial):
             try:
                 overtone_nn = self._overtones_number_all - self.ui.cBox_Speed.currentIndex() - 1
@@ -3366,33 +2793,33 @@ class MainWindow(QtGui.QMainWindow):
             except Exception as e:
                 print ("Warning: unable to plot raw data in single mode ")
                 print(f"error occurred: {e}")
-            
-    # VER 0.1.4
-###########################################################################
-    # Updates the sample size of the plot (now not used)
-    ###########################################################################
-    def _update_sample_size(self):
 
-        # This function is connected to the valueChanged signal of the sample Spin Box.
+    def _update_sample_size(self):
+        """Reset the worker buffers. Not connected to any widget any more
+        (the sample-size spin box was removed); kept as an API entry point."""
         if self.worker is not None:
             self.worker.reset_buffers(Constants.argument_default_samples)
 
-    ###########################################################################
-    # Updates and redraws the graphics in the plot.
-    ###########################################################################
     def _update_plot(self):
+        """Plot-timer tick (every Constants.plot_update_ms): the heart of the GUI.
 
-        # This function is connected to the timeout signal of a QTimer
+        1. Drain every worker queue into the worker's ring buffers (the
+           datalog row is written by the worker inside consume_queue5).
+        2. Detect an acquisition process that died on its own.
+        3. Per mode (Single / Peak Detection / Multiscan): status bar,
+           progress bar during warm-up (Constants.environment sweeps), TEC
+           state, and in Peak Detection the end-of-procedure teardown.
+        4. Skip the redraw when neither the data revision nor the view state
+           changed (only re-assert the Y ranges); otherwise redraw the curves,
+           with or without the reference subtracted.
+        """
         self.worker.consume_queue1()
         self.worker.consume_queue2()
         self.worker.consume_queue3()
         self.worker.consume_queue4()
-        # TODO note that data is logged here, when self.worker.consume_queue5() is called
+        # the datalog row is written while this queue is consumed
         self.worker.consume_queue5()
-         
-        # VER 0.1.6 consume TEC current queue 
         self.worker.consume_queueCurrentTec()
-        
         # general error queue
         self.worker.consume_queue6()
         # lines from the acquisition process for the System Log
@@ -3411,7 +2838,6 @@ class MainWindow(QtGui.QMainWindow):
         # MultiscanProcess fills its queue on every sweep.
         self.worker.consume_queue_P_multi()
 
-
         # The run's process ended on its own -- the board was unplugged, or the
         # process died. Checked after the drains, so its last rows and its last
         # System Log line are in. Without this the window stayed in "running"
@@ -3421,12 +2847,6 @@ class MainWindow(QtGui.QMainWindow):
             self._on_acquisition_ended()
             return
 
-
-        # VER 0.1.4 get time elapsed 
-# =============================================================================
-#         print ("THE TIMER IS NOW ")
-#         print (self.worker.get_time_elapsed())
-# =============================================================================
         # ⚠️ Two different quantities under two different labels, and they used
         # to be one. get_time_elapsed() is the sampling INTERVAL -- seconds
         # between datalog writes -- which is exactly what the status bar's "S:"
@@ -3435,34 +2855,27 @@ class MainWindow(QtGui.QMainWindow):
         sampling_value = float("{0:.1f}".format(self.worker.get_time_elapsed()))
         elapsed_value = float("{0:.1f}".format(self.worker.get_run_elapsed()))
         self.ui.time_indicator.setText(str(elapsed_value))
-        # R2: bottom-bar sampling-interval mirror
+        # bottom-bar sampling-interval mirror
         self.ui.statusSampValue.setText("S: {} s".format(sampling_value))
 
-        #### SINGLE check 
+        # SINGLE: status and warm-up progress
         # --------------------------------------------------------------------
         if  self._get_source() == SourceType.serial:
             vector1 = self.worker.get_d1_buffer()
             vector2 = self.worker.get_d2_buffer()
 
-            # TODO changed the get error number of elemts
-            # self._ser_error1,self._ser_error2, self._ser_control,self._ser_err_usb = self.worker.get_ser_error()
             self._ser_error1, self._ser_error2, self._ser_control, _, self._overtone_number = self.worker.get_ser_error()
-            
-            # VER 0.1.4
-            # get TEC status current value 
+
             self._TEC_status = self.worker.get_TEC_status()
-            # update TEC status 
             self._update_TEC_status(self._TEC_status)
             self._update_tec_error_lock(self.worker.get_TEC_error_register())
 
-            #print(self._ser_err_usb, end='\r')
-            #if self._ser_err_usb <=1:
             if vector1.any:
-               # progressbar
+               # warm-up progress
                if self._ser_control<=Constants.environment:
                    self._completed = self._ser_control * 100 / Constants.environment
 
-               # VER 0.1.6 the axis origin is the first DISPLAYED datum, in
+               # the axis origin is the first DISPLAYED datum, in
                # epoch microseconds -- the unit the axes plot in.
                #
                # ⚠️ This replaces np.nanmin(t1_buffer), which was the oldest
@@ -3496,7 +2909,7 @@ class MainWindow(QtGui.QMainWindow):
 
                if str(vector1[0])=='nan' and not self._ser_error1 and not self._ser_error2:
                   labelstatus = 'Processing'
-                  self.ui.statusIndicator.setStyleSheet(self._status_dot("warn")) #ff8000
+                  self.ui.statusIndicator.setStyleSheet(self._status_dot("warn"))
 
                   labelbar = 'processing early data...'
 
@@ -3509,7 +2922,6 @@ class MainWindow(QtGui.QMainWindow):
                       elif self._ser_error1:
                         labelstatus = 'Warning'
                         labelbar = 'Warning: lower -3dB frequency not found'
-                        # self.ControlsWin.ui1.infostatus.setStyleSheet(self._status_dot("err"))
                       elif self._ser_error2:
                         labelstatus = 'Warning'
                         labelbar = 'Warning: upper -3dB frequency not found'
@@ -3535,34 +2947,27 @@ class MainWindow(QtGui.QMainWindow):
                         labelstatus = 'Warning'
                         labelbar = 'Warning: upper -3dB frequency not found'
                         self.ui.statusIndicator.setStyleSheet(self._status_dot("err"))
-               
+
                self.ui.infostatus.setText(labelstatus)
                self.ui.infobar.setText(labelbar)
-               # progressbar
                self.ui.progressBar.setValue(self._completed)
 
-            #elif self._ser_err_usb >1:
-                # PopUp.warning(self, Constants.app_title, "Warning: USB cable device disconnected!")
-                # self.stop()
-            
-            # VER 0.1.6 BUG coreection sweep range x-axis get the current frequency range 
-            # use a try-except code block. If an error is encountered when opening the file, use the global value and continue.
-            try: 
+            # current sweep range for the amplitude x axis; on a read error the
+            # previous one is kept
+            try:
                 self._readFREQ = self.worker.get_frequency_range()
             except Exception:
-                # print(f"An error occurred: {e}")
                 pass
 
-        #### CALIBRATION check
+        # PEAK DETECTION: progress, outcome, and the end of the procedure
         # ---------------------------------------------------------------------
-    
         elif self._get_source() == SourceType.calibration:
             # flag for terminating calibration
             stop_flag = 0
-            
-            # VER 0.1.6 user cancellation (ported from openQCM Q-1 v3.0): if the
+
+            # user cancellation (ported from openQCM Q-1 v3.0): if the
             # user pressed Stop mid-sweep, CalibrationProcess emitted the -1
-            # sentinel and the worker latched it — tear down cleanly, once.
+            # sentinel and the worker latched it -- tear down cleanly, once.
             # The Stop button is intentionally left ENABLED during peak detection
             # (it used to be disabled here) so the procedure can be cancelled.
             if self.worker.is_calibration_cancelled():
@@ -3570,96 +2975,84 @@ class MainWindow(QtGui.QMainWindow):
                     self.stop()
                 return
 
-            # get additional error flag 
+            # In this mode the buffers carry flags, not data:
+            # vector2[0] = 1 signal acquisition error, vector3[0] = 1 peak not
+            # found; both 0 = success.
             vector1 = self.worker.get_value1_buffer()
-            # vector2[0] and vector3[0] flag error
             vector2 = self.worker.get_t3_buffer()
-            # VER 0.1.6 update temperature data plot using setData, rounding to one decimal place
             vector3 = self.worker.get_d3_buffer().round(decimals = 1)
-            
-            #print(vector1[0],vector2[0],vector3[0])
+
             labelstatus = 'Peak Detection Processing'
             labelbar = 'please wait...'
 
             self.ui.statusIndicator.setStyleSheet(self._status_dot("warn"))
 
-            # request the error data from Worker.py
+            # error1 = 1: empty calibration buffer
             error1, error2, error3, self._ser_control, self._overtone_number = self.worker.get_ser_error()
-                    
-            # VER 0.1.4
-            # get TEC status current value
+
             self._TEC_status = self.worker.get_TEC_status()
-            # update TEC status
             self._update_TEC_status(self._TEC_status)
             self._update_tec_error_lock(self.worker.get_TEC_error_register())
-            
-            # progressbar update 
+
+            # progress: _ser_control counts the calibration sections done
             if self._ser_control < (Constants.calib_sections):
-                      self._completed = (self._ser_control/(Constants.calib_sections))*100 
-            
+                      self._completed = (self._ser_control/(Constants.calib_sections))*100
+
             # CHECK THE STATUS ERROR
             # -----------------------------------------------------------------
             # EXCEPTION: Calibration buffer empty
-            #if vector1[0]== 0 and vector3[0]==1:
             if error1 == 1 and vector3[0] == 1:
               labelstatus = 'Calibration Warning'
               self.ui.statusIndicator.setStyleSheet(self._status_dot("err"))
               labelbar = 'empty buffer - reconnect the device and retry'
-              # set stop flag True
               stop_flag = 1
-              
+
             # EXCEPTION: Calibration buffer empty and ValueError from the serial port
             elif error1 == 1 and vector2[0] == 1:
               labelstatus = 'Calibration Warning'
               self.ui.statusIndicator.setStyleSheet(self._status_dot("err"))
               labelbar = 'empty buffer / value error - reconnect the device and retry'
-              # set stop flag True
               stop_flag=1
-            
+
             # NOT EXCEPTION: Calibration buffer not empty
             elif error1 == 0:
-              
+
               labelstatus = 'Peak Detection Processing'
               labelbar = 'please wait...'
-              
-              # CALIBRATION SUCCESS 
+
+              # CALIBRATION SUCCESS
               # ---------------------------------------------------------------
               if vector2[0] == 0 and vector3[0] == 0:
                  labelstatus = 'Calibration Success'
                  self.ui.statusIndicator.setStyleSheet(self._status_dot("ok"))
                  labelbar = 'peak detection completed - ready for baseline correction'
-                 
-                 # Set the boolean stop flag True to stop the loop                   
+
                  stop_flag = 1
-                 
+
               elif vector2[0] == 1 or vector3[0] == 1:
                  labelstatus = 'Calibration Warning'
                  self.ui.statusIndicator.setStyleSheet(self._status_dot("err"))
 
                  if vector2[0]== 1:
                    labelbar = 'signal acquisition error - retry'
-                   stop_flag=1 ##
+                   stop_flag=1
                  elif vector3[0]== 1:
-                     
+
                    PopUp.warning_not_blocking(self, "Peak Detection", "WARNING: unable to identify fundamental peak. Please, repeat the calibration")
-                   
+
                    labelbar = 'peak not found - retry'
-                   stop_flag=1 ##
-            
+                   stop_flag=1
+
             self.ui.infostatus.setText(labelstatus)
             self.ui.infobar.setText(labelbar)
-            
-            # progressbar -------------
+
             self.ui.progressBar.setValue(self._completed + 10)
-            
-            # terminate the  calibration (simulate clicked stop)
+
+            # end of the procedure: result pop-up, then the same teardown as
+            # stop() minus the TEC/config handling
             if stop_flag == 1:
-               
-               # VER 0.1.6 make a pop-up window at the end of calibration
                sleep(1.0)
-               # make a pop up window at the end of the calibration 
                if vector2[0]== 0 and vector3[0]== 0:
-                   # get peak 
                    data  = loadtxt(Constants.cvs_peakfrequencies_path)
                    peaks_mag = data[:,0]
                    # NaN slots are overtones the detection discarded (2026-12-17)
@@ -3667,159 +3060,96 @@ class MainWindow(QtGui.QMainWindow):
                    _discarded = [Constants.name_legend[i] if i < len(Constants.name_legend)
                                  else "slot {}".format(i)
                                  for i in range(len(peaks_mag)) if i not in _kept]
-                   # slect the quart sensor at 5 MHz 
+                   # nominal crystal from the fundamental (5 or 10 MHz only;
+                   # any other value leaves `label` undefined -> NameError)
                    if ((peaks_mag[0]>4e+06 and peaks_mag[0]<6e+06)):
                        label = "5 MHz"
-                   # slect the quartz sensor at 10 MHz     
                    elif ((peaks_mag[0]>9e+06 and peaks_mag[0]<11e+06)):
-                       label = "10 MHz"   
-                   # VER 0.1.6 TODO generalize to other quartz sensors 
-                   
-                   
-                   # pop-up info on peak detection
-                   PopUp.info_exec_rtf(self, "Peak Detection", "Fundamental Frequency = " +  label + "<br>" + 
-                                               "Number of overtones detected = " + str(len(_kept)) + "<br>" + 
+                       label = "10 MHz"
+
+                   PopUp.info_exec_rtf(self, "Peak Detection", "Fundamental Frequency = " +  label + "<br>" +
+                                               "Number of overtones detected = " + str(len(_kept)) + "<br>" +
                                                ("Discarded = " + ", ".join(_discarded) + "<br>" if _discarded else "") +
                                                "Frequency detected = " + str(peaks_mag))
-               
+
                if vector3[0] == 1:
-                 # pop-up warning on peak detection
-                 PopUp.warning_blocking(self, "Peak Detection", "WARNING: unable to identify fundamental peak. Please, repeat the calibration")    
-                
-               # VER 0.1.6 stop the timer and the worker
-# =============================================================================
-#                sleep(1.0)  
-# =============================================================================
+                 PopUp.warning_blocking(self, "Peak Detection", "WARNING: unable to identify fundamental peak. Please, repeat the calibration")
+
                self._timer_plot.stop()
                self._enable_ui(True)
-               # VER 0.1.5c a peak detection ends here, not through stop(), so
+               # a peak detection ends here, not through stop(), so
                # this is the only place that can give the port back to the GUI.
                # Without it the two device queries stay greyed out until the
                # user disconnects and reconnects.
                self._reacquire_serial_lock()
                self.worker.stop()
-               
+
                time.sleep(1)
-               
-               # reset stop flag 
                stop_flag = 0
-               
-        #### MULTISCAN check
+
+        # MULTISCAN: status, warm-up progress, time-axis origin
         # ---------------------------------------------------------------------
         elif self._get_source() == SourceType.multiscan:
             vector1 = self.worker.get_d1_buffer()
-
-            # TODO update plot
+            # _overtone_number: the overtone the last bandwidth error refers to
             self._ser_error1, self._ser_error2, self._ser_control, _, self._overtone_number = self.worker.get_ser_error()
-        
-# =============================================================================
-#             # TODO DEBUG STOP SOFTWARE
-#             if self._ser_error1:
-#                 print ("WARNING:: general error of kind #1 ")
-#             if self._ser_error2:
-#                 print ("WARNING:: general error of kind #2 ")
-#             if self._ser_err_usb:
-#                 print("WARNING: Main Window general error on serial ")
-# =============================================================================
 
-            # VER 0.1.4
-            # get TEC status current value
             self._TEC_status = self.worker.get_TEC_status()
-            # update TEC status 
             self._update_TEC_status(self._TEC_status)
             self._update_tec_error_lock(self.worker.get_TEC_error_register())
 
             if vector1.any:
-               # progressbar
-               # VER 0.1.6 minus 
+               # warm-up: _ser_control counts sweeps up to Constants.environment
                if self._ser_control <= Constants.environment:
-                  # VER 0.1.2 just a little thing  
                   self._completed = self._ser_control * 100 / Constants.environment
-                  
-                  # VER 0.1.2
-                  # Optimize and update infobar and infostatus in multiscan mode
                   labelstatus = 'Processing'
                   labelbar = 'processing early data...'
                   self._set_status("warn", labelstatus)
                   self._set_message(labelbar)
 
-               # progressbar
                self.ui.progressBar.setValue(self._completed)
-               
+
+            # end of the warm-up: the time axis starts at the oldest of the
+            # per-overtone first samples
             if self._ser_control == Constants.environment:
-                
-                # VER 0.1.6 TODO set the start time using the time axis buffer 
-                
-                # 1 option 
-# =============================================================================
-#                 # VER 0.1.6 save the start time 
-#                 # self.start_time = time.time()  
-#                 import datetime
-#                 epoch= datetime.datetime(1970, 1, 1, 0, 0)
-#                 self.start_time = (datetime.datetime.now() - epoch).total_seconds()
-#                 self._xaxis.start_time = self.start_time
-#                 # print (self.start_time)
-#                 # set the start time on the x-axis
-# =============================================================================
-                
-                # VER 0.1.6 TODO
-                
-                # 2 option 
-                
-                # Iterate over each overtone and update time_axis_new
                 for idx in range(self._overtones_number_all):
                     buffer = self.worker.get_time_values_buffer(idx)
-                    # Check if the buffer is not empty and the first element is not NaN
-                    if buffer.size > 0 and not np.isnan(buffer[0]): 
-                        # Assuming the buffer is a list-like structure and you want the first element
+                    if buffer.size > 0 and not np.isnan(buffer[0]):
                         self._time_axis_new[idx] = buffer[0]
-                    
-                # Set start_time to the smallest value in time_axis_new
                 self.start_time = np.nanmin(self._time_axis_new)
-                
-                # VER 0.1.6 clear plt reset buffer at the end of processing early data
-                # TODO not necessary to clear here ?
+
+                # drop the warm-up samples, then set the origin (clear() resets it)
                 self.clear()
-                
-                # VER 0.1.6 TODO wait ?
-                
-                # VER 0.1.6 set the start time after the clear
                 self._xaxis.set_start_time(self.start_time)
                 self._xaxisD.set_start_time(self.start_time)
                 self._xaxisT.set_start_time(self.start_time)
-                
-                # VER 0.1.2
-                # Optimize and update infobar and infostatus in multiscan mode
+
                 labelstatus = 'Monitoring'
                 labelbar = 'Monitoring!'
                 self._set_status("ok", labelstatus)
                 self._set_message(labelbar)
-            
-            # VER 0.1.6 check bandwidth error 
+
+            # after the warm-up: report a bandwidth that could not be measured
             if self._ser_control > Constants.environment:
-               
+
                 if (self._ser_error1 or self._ser_error2):
                   labelstatus = 'Warning'
                   labelbar = f'Warning: bandwidth not measurable on F{2*self._overtone_number + 1}'
                   self._set_status("warn", labelstatus)
                   self._set_message(labelbar)
-                
-                else: 
-                    # VER 0.1.2
-                    # Optimize and update infobar and infostatus in multiscan mode
+
+                else:
                     labelstatus = 'Monitoring'
                     labelbar = 'Monitoring!'
                     self._set_status("ok", labelstatus)
                     self._set_message(labelbar)
-                    
 
         # Kept on every tick, where it always ran: it overwrites N-SCALE's
-        # "/ n" (OPTIMIZATION_PLAN, defects met on the way), and B1 is not the
-        # place to change that.
+        # "/ n" label (a known defect, see OPTIMIZATION_PLAN), left as it is.
         if not self._reference_flag:
             self._plt2.setLabel('left', 'Resonance Frequency', units='Hz')
 
-        # B1: everything below draws from the worker's buffers and the view
+        # Everything below draws from the worker's buffers and the view
         # state, so it is skipped when neither moved since the last complete
         # redraw. On the board (B0, 2026-10-23) 96.5 % of the ticks brought
         # nothing new and still cost 16.3 ms each.
@@ -3831,88 +3161,22 @@ class MainWindow(QtGui.QMainWindow):
         self._plot_drawn_key = None     # set again only if the redraw completes
         self._yrange_last = {}          # refilled by this redraw's _set_yrange_forced
 
-        #### REFERENCE SET
-        # ---------------------------------------------------------------------
+        # =====================================================================
+        # REDRAW WITH REFERENCE SET: F and D are plotted relative to it
+        # =====================================================================
         if self._reference_flag:
 
-            #### SINGLE Reference set
+            # SINGLE, reference set
             # -----------------------------------------------------------------
             if self._get_source() == SourceType.serial:
-
-# =============================================================================
-#                 self._plt2.setLabel('left', 'Resonance Frequency', units='Hz', color=Constants.plot_colors[6], **{'font-size':'10pt'})
-#                 self._plt2.setLabel('right', 'Dissipation', units='', color=Constants.plot_colors[7], **{'font-size':'10pt'})
-# =============================================================================
-                '''
-                self.InfoWin.ui3.inforef1.setText("<font color=#0000ff > Ref. Frequency </font>" + self._labelref1)
-                self.InfoWin.ui3.inforef2.setText("<font color=#0000ff > Ref. Dissipation </font>" + self._labelref2)
-                '''
-                '''
-                TODO 2m set reset frequency abnd dissipation
-                '''
-
-                # AMPLITUDE and PHASE
-                # -------------------------------------------------------------
-                
-                
-                
-# =============================================================================
-#                 self._plt0.clear()
-#                 self._plt0.plot(x=self._readFREQ, y=self.worker.get_value1_buffer(), pen=Constants.plot_colors[0])
-# =============================================================================
-                
+                # amplitude sweep, decimated by FREQ_STEP_PLOT
                 x_sweep_reduced = self._readFREQ[1:Constants.SAMPLES:Constants.FREQ_STEP_PLOT]
                 y_sweep = self.worker.get_value1_buffer()
                 y_sweep_reduced = y_sweep[1:Constants.SAMPLES:Constants.FREQ_STEP_PLOT]
-# =============================================================================
-#                 self._plt0_line.setData(x = self._readFREQ, y = self.worker.get_value1_buffer(), pen=Constants.plot_colors[0])
-# =============================================================================
                 self._plt0_line.setData(x = x_sweep_reduced, y = y_sweep_reduced, pen=self._curve_color())
-        
-                
-                
-                # VER 0.1.6 remove reference to phase signal
-# =============================================================================
-#                 def updateViews1():
-#                     self._plt0.clear()
-#                     
-# =============================================================================
-                    # VER 0.1.6 remove reference to phase signal
-                    
-# =============================================================================
-#                     # VER 0.1.2
-#                     # software freeze when interacting with software when resizing GUI window
-#                     if self._get_source() != SourceType.multiscan:
-#                         self._plt1.clear()
-#                     self._plt1.setGeometry(self._plt0.vb.sceneBoundingRect())
-#                     self._plt1.linkedViewChanged(self._plt0.vb, self._plt1.XAxis)
-# =============================================================================
 
-                
-                # VER 0.1.6 remove reference to phase signal
-# =============================================================================
-#                 # updates for multiple plot y-axes
-#                 updateViews1()
-#                 self._plt0.vb.sigResized.connect(updateViews1)
-#                 self._plt0.plot(x=self._readFREQ, y=self.worker.get_value1_buffer(), pen=Constants.plot_colors[0])
-#                 self._plt1.addItem(pg.PlotCurveItem(x=self._readFREQ, y=self.worker.get_value2_buffer(), pen=Constants.plot_colors[1]))
-# =============================================================================
-                
-                
-                # VER 0.1.6 Do not clear the frequency and dissipation plot each time the plot is updated.
-                # This causes the GUI to slow down when many data points are plotted. 
-                # It's necessary to reference the 'line' object and update it with real-time data for more efficient plot handling
-# =============================================================================
-#                 # frequency and dissipation update view
-#                 def updateViews2():
-#                     self._plt2.clear()
-#                     self._pltD.clear()
-# 
-#                 updateViews2()
-#                 self._plt2.vb.sigResized.connect(updateViews2)
-# =============================================================================
-
-                #  TODO set the legend in single mode
+                # Curves are updated in place with setData, never cleared and
+                # re-plotted: re-plotting slows the GUI down as points pile up.
                 overtone_selected = self._overtones_number_all - self.ui.cBox_Speed.currentIndex() - 1
 
                 # FREQUENCY and DISSIPATION
@@ -3921,604 +3185,185 @@ class MainWindow(QtGui.QMainWindow):
                     overtone_selected,
                     np.array(self.worker.get_d1_buffer()) - self._reference_value_frequency)
                 self._vector_2 = np.array(self.worker.get_d2_buffer()) - self._reference_value_dissipation
-                
-                # VER 0.1.6 Do not set the y-range axis 
-                # TODO try to set the minimum and maximum y-range axis 
 
-# =============================================================================
-#                 # VER 0.1.2
-#                 # get y_freq and y_dissipation max value
-#                 y_freq_single_max = np.nanmax(self._vector_1)
-#                 y_freq_single_min = np.nanmin(self._vector_1)
-#                 y_diss_single_max = np.nanmax(self._vector_2)
-#                 y_diss_single_min = np.nanmin(self._vector_2)
-# 
-#                 # VER 0.1.2 
-#                 # set the y-range of dissipation and frequency axis 
-#                 try: 
-#                     self._plt2.setYRange(y_freq_single_min - 100, y_freq_single_max + 100, padding = 0)
-#                     self._pltD.setYRange(y_diss_single_min - 0.000001, y_diss_single_max + 0.000001, padding = 0)
-#                 except: 
-#                     pass
-# =============================================================================
-                
-                
-                # VER 0.1.6 DO NOT replot again over and over 
-                # this causes the GUI to slow down when many data points are plotted.
-# =============================================================================
-#                 self._plt2.plot( x = self.worker.get_t1_buffer(), y = self._vector_1, pen = pg.mkPen(color = Constants.plot_color_multi[overtone_selected], width = Constants.plot_line_width))
-#                 self._pltD.plot(x = self.worker.get_t1_buffer(), y = self._vector_2, pen = pg.mkPen(color = Constants.plot_color_multi[overtone_selected], width = Constants.plot_line_width))
-# =============================================================================
-
-                # VER 0.1.6 update plot using setData 
-                # SOLVED resources available here 
-                # https://www.pythonguis.com/tutorials/plotting-pyqtgraph/
                 time_x = self.worker.get_t1_buffer()
                 self._plt2_line.setData(x = time_x, y = self._vector_1)
-                self._pltD_line.setData(x = time_x, y = self._vector_2)  
-                
-# =============================================================================
-#              # VER 0.1.6 TODO set y range 
-# =============================================================================
-                # get freq and dissipation min and max
+                self._pltD_line.setData(x = time_x, y = self._vector_2)
+
+                # Y ranges: data span padded by 50 Hz (F) and 5e-4 (D)
                 y_freq_single_max = np.nanmax(self._vector_1)
                 y_freq_single_min = np.nanmin(self._vector_1)
                 y_diss_single_max = np.nanmax(self._vector_2)
                 y_diss_single_min = np.nanmin(self._vector_2)
-                
-                # check if nan 
                 if all(not np.isnan(val) for val in [y_freq_single_max, y_freq_single_min, y_diss_single_max, y_diss_single_min]):
-                    # TODO make it a constants 
                     y_f_range = 50
                     y_d_range = y_f_range * 10e-6
                     y_f_max = y_freq_single_max + y_f_range
                     y_f_min = y_freq_single_min - y_f_range
                     y_d_max = y_diss_single_max + y_d_range
                     y_d_min = y_diss_single_min - y_d_range
-                  
-                    # set y range axis 
                     self._set_yrange_forced(self._plt2, y_f_min, y_f_max)
                     self._set_yrange_forced(self._pltD, y_d_min, y_d_max)
-# =============================================================================
-#                
-# =============================================================================
 
-                # update frequency and dissipation indicator
                 self._update_indicator_F_single (overtone_selected, self._vector_1)
                 self._update_indicator_D_single (overtone_selected, self._vector_2)
 
-
-                # Prevent the user from zooming/panning out of this specified region
-                # TODO set limit of y range axis
-# =============================================================================
-#
-#                 if self._get_source() == SourceType.serial:
-#                    #dy = [(value, str(value)) for value in (range(int(min(self._readFREQ)), int(max(self._readFREQ)+1)))]
-#                    #self._yaxis.setTicks([dy])
-#                    #tickBottom = {self._readFREQ[250]:self._readFREQ[0],self._readFREQ[-1]:self._readFREQ[250]}
-#                    #self._yaxis.setTicks([tickBottom.items()])
-#                    self._plt2.setLimits(yMax=self._vector_reference_frequency[-1],yMin=self._vector_reference_frequency[0], minYRange=5)
-#     #               self._plt3.setLimits(yMax=self._vector_reference_dissipation[-1],yMin=self._vector_reference_dissipation[0], minYRange=1e-7)
-#                    self._plt4.setLimits(yMax=50,yMin=-10)
-#     #            self._plt3.addItem(pg.PlotCurveItem(self.worker.get_t2_buffer(),self._vector_2, pen=Constants.plot_colors[7]))
-# =============================================================================
-
-                # TEMPERATURE
+                # TEMPERATURE (0.1 °C resolution, Y range = span +/- 1 °C)
                 # -------------------------------------------------------------
-                # VER 0.1.6 update temperature data plot using setData, round to 1 decimal
                 y_temperature = self.worker.get_d3_buffer().round(decimals = 1)
-                
-                # VER 0.1.6 do not set the y-axis range 
-                
-# =============================================================================
-#                 # VER 0.1.6 get min and max 
-#                 y_temperature_max = np.nanmax(y_temperature)
-#                 y_temperature_min = np.nanmin(y_temperature)
-#                 # VER 0.1.6 TODO set temperature y-axis 
-#                 try:
-#                     self._plt4.setYRange(y_temperature_min - 0.1, y_temperature_max + 0.1, padding = 0)
-#                 except:
-#                     pass
-# =============================================================================
-                
-                # VER 0.1.6 update temperature data plot using setData 
                 self._plt4_line.setData(x = time_x, y = y_temperature)
-                
-# =============================================================================
-#              # VER 0.1.6 TODO set y range 
-# =============================================================================
-                # get temperature min and max                 
-                y_temperature_max = np.nanmax(y_temperature)               
+
+                y_temperature_max = np.nanmax(y_temperature)
                 y_temperature_min = np.nanmin(y_temperature)
                 if all(not np.isnan(val) for val in [y_temperature_min, y_temperature_max]):
-                    # TODO make it a constants 
                     y_t_range = 1
                     y_t_min = y_temperature_min - y_t_range
                     y_t_max = y_temperature_max + y_t_range
                     self._set_yrange_forced(self._plt4, y_t_min, y_t_max)
-# =============================================================================
-# 
-# =============================================================================
-                
-                # VER 0.1.6 round to 1 decimal
+
                 label_indicator_temperature = float("{0:.1f}".format(y_temperature[0]))
                 self._set_indicator_temperature(label_indicator_temperature)
-                
-# =============================================================================
-#                 self._plt4.clear()
-#                 # do not autoscale y
-#                 self._plt4.enableAutoRange(axis= 'y', enable = True)
-# 
-#                 # set temperature y range
-#                 # VER 0.1.2
-#                 
-#                 # self._plt4.setYRange(5, 45, padding = 0)
-# 
-#                 # get temperature buffer
-#                 y_temperature = self.worker.get_d3_buffer()
-#                 self._plt4.plot(x = self.worker.get_t3_buffer(), y = y_temperature, pen=Constants.plot_colors[4])
-# 
-#                 # set temperature current value
-#                 label_indicator_temperature = float("{0:.2f}".format(y_temperature[0]))
-#                 self._set_indicator_temperature(label_indicator_temperature)
-# =============================================================================
 
-                # VER 0.1.6 TEC CURRENT update plot
-                # -------------------------------------------------------------
                 self._update_tec_current_view()
- 
 
-            #### MULTISCAN Reference set
+            # MULTISCAN, reference set
             # -----------------------------------------------------------------
             elif self._get_source() == SourceType.multiscan:
-                # VER 0.1.6 remove the call to updateViews_multi() 
-# =============================================================================
-#                 def updateViews_multi():
-#                     # VER 0.1.6 remove reference to phase signal
-#                     print (" # VER 0.1.6 remove reference to phase signal")
-# =============================================================================
-# =============================================================================
-#                     self._plt1.setGeometry(self._plt0.vb.sceneBoundingRect())
-#                     self._plt1.linkedViewChanged(self._plt0.vb, self._plt1.XAxis)
-# =============================================================================
-
-                ''' -----------------------------------------------------------
-                # AMPLITUDE
-                # ------------------------------------------------------------
-                # Loads frequencies from calibration file
-                peaks_mag = self.load_frequencies_file()
-                # get sweep frequency range for each overtone
-                x_sweep_axis = self.worker.get_frequency_range_multi(Constants.argument_default_samples, self._overtone_number)
-                # center the sweep frequency axis around each overtone frequency peak
-                x_sweep_axis = x_sweep_axis - peaks_mag[self._overtone_number]
-
-                # 10M
-                if (peaks_mag[0] >9e+06 and peaks_mag[0]<11e+06):
-                   # set XY constant in multiscan mode
-                   self._plt0.setXRange(-(Constants.L10_5th_overtone + 1000), Constants.R10_5th_overtone + 1000, padding = 0)
-                   self._plt0.setYRange(-5, 30, padding = 0)
-
-                # TODO 5M
-                if (peaks_mag[0] >4e+06 and peaks_mag[0]<6e+06):
-                   self._plt0.setXRange( -(Constants.L5_7th_overtone + 1000), Constants.R5_7th_overtone + 1000, padding = 0 )
-
-
-                # updates for multiple plot y-axes
-                updateViews_multi()
-                self._plt0.vb.sigResized.connect(updateViews_multi)
-
-                # TODO AMPLITUDE PLOT
-                # clear plot at fundamental sweep
-                if self._overtone_number == 0:
-                   self._plt0.clear()
-
-                # TODO AMPLITUDE PLOT
-                if self.scan_selector[self._overtone_number] == True:
-                    self._plt0.plot ( x = x_sweep_axis, y = self.worker.get_value1_buffer(), pen = Constants.plot_color_multi[self._overtone_number] )
-                 -----------------------------------------------------------'''
-
-                # AMPLITUDE
-                # -------------------------------------------------------------
-                # Loads frequencies from calibration file
+                # calibration peaks: the amplitude x axis is the offset from them
                 peaks_mag = self.load_frequencies_file()
 
-                # VER 0.1.2 do not set XY limit
-# =============================================================================
-#                 # 10M
-#                 if (peaks_mag[0] >9e+06 and peaks_mag[0]<11e+06):
-#                     # set XY constant in multiscan mode
-#                     self._plt0.setXRange(-(Constants.L10_5th_overtone + 1000), Constants.R10_5th_overtone + 1000, padding = 0)
-#                     # self._plt0.setYRange(-10, 40, padding = 0)
-#                 # TODO 5M
-#                 if (peaks_mag[0] >4e+06 and peaks_mag[0]<6e+06):
-#                     # set XY constant in multiscan mode
-#                     self._plt0.setXRange( -(Constants.L5_7th_overtone + 1000), Constants.R5_7th_overtone + 1000, padding = 0 )
-#                     # self._plt0.setYRange(-5, 30, padding = 0)
-# =============================================================================
-
-# =============================================================================
-#                 # updates for multiple plot y-axes
-#                 updateViews_multi()
-#                 self._plt0.vb.sigResized.connect(updateViews_multi)
-# 
-#                 self._plt0.clear()
-# 
-#                 # loop on the lines
-#                 # TODO introduce this control because I've some trouble in reset buffer ???
-#                 if self._ser_control > Constants.environment:
-#                     for idx in range(self._overtones_number_all):
-#                         # get and scale frequency axis
-#                         x_sweep_axis = self.worker.get_F_Sweep_values_buffer(idx) - peaks_mag[idx]
-#                         # get amplitude axis
-#                         y_sweep_axis = self.worker.get_A_values_buffer(idx)
-# 
-#                         # plot sweep
-#                         # TODO there is something stange in worker.reset_buffers()
-#                         if self.scan_selector[idx] == True and isinstance(x_sweep_axis, np.ndarray):
-#                            self._plt0.plot ( x = x_sweep_axis, y = y_sweep_axis, pen = Constants.plot_color_multi[idx] )
-# =============================================================================
-                
-                # AMPLITUDE
+                # AMPLITUDE: after the warm-up, one decimated sweep per overtone;
+                # an overtone hidden by the selector is blanked with NaN
                 # -------------------------------------------------------------
-                # VER 0.1.6 update amplitude plot using setData without destroy the plot 
                 if self._ser_control > Constants.environment:
                     for idx in range(self._overtones_number_all):
-                        # get and scale frequency axis
                         x_sweep_axis = self.worker.get_F_Sweep_values_buffer(idx) - peaks_mag[idx]
-                        # get amplitude axis
                         y_sweep_axis = self.worker.get_A_values_buffer(idx)
-                        
-                        # VER 0.1.6 reduce the array to plot
+
                         if isinstance(x_sweep_axis, np.ndarray):
                             x_sweep_axis_reduced = x_sweep_axis[1:Constants.SAMPLES:Constants.FREQ_STEP_PLOT]
-                            y_sweep_axis_reduced = y_sweep_axis[1:Constants.SAMPLES:Constants.FREQ_STEP_PLOT] 
-                        
-                        # check the scan selector
+                            y_sweep_axis_reduced = y_sweep_axis[1:Constants.SAMPLES:Constants.FREQ_STEP_PLOT]
+
                         if self.scan_selector[idx] == True and isinstance(x_sweep_axis, np.ndarray):
-                            self._plt0_multiline[idx].setData(x = x_sweep_axis_reduced, 
-                                                              y = y_sweep_axis_reduced, 
+                            self._plt0_multiline[idx].setData(x = x_sweep_axis_reduced,
+                                                              y = y_sweep_axis_reduced,
                                                               pen = pg.mkPen(color = Constants.plot_color_multi[idx], width = Constants.plot_line_width))
-                                                    
-                        else: 
-                            # VER 0.1.6 set the current data to nan 
+
+                        else:
                             self._plt0_multiline[idx].setData(x = self._numpy_nan_sweep, y = self._numpy_nan_sweep)
-                
-                
 
-                # FREQUENCY and DISSIPATION
+                # FREQUENCY and DISSIPATION, relative to the per-overtone reference
                 # ------------------------------------------------------------
-                
-                # VER 0.1.6 do not clear plt
-# =============================================================================
-#                 self._plt2.clear()
-# 
-#                 self._pltD.clear()
-# =============================================================================
-
                 for idx in range(self._overtones_number_all):
                     if self.scan_selector[idx] == True:
-                        # get time axis
                         time_axis_new = self.worker.get_time_values_buffer(idx)
-
-                        # get y frequency and dissipation axis
                         y_freq = self._nscaled(
                             idx,
                             np.array( self.worker.get_F_values_buffer(idx) ) - self._reference_value_frequency_array[idx])
                         y_diss = np.array( self.worker.get_D_values_buffer(idx) ) - self._reference_value_dissipation_array[idx]
-                        
-                        # VER 0.1.6 do not set the y-range axis 
 
-# =============================================================================
-#                         # VER 0.1.2
-#                         # get y_freq and y_dissipation max and min values array
-#                         self._y_freq_max[idx] = np.nanmax(y_freq)
-#                         self._y_freq_min[idx] = np.nanmin(y_freq)
-#                         self._y_diss_max[idx] = np.nanmax(y_diss)
-#                         self._y_diss_min[idx] = np.nanmin(y_diss)
-# 
-#                         # get the frequency and dissipation max and min on overtones
-#                         y_freq_max = max(self._y_freq_max)
-#                         y_freq_min = min(self._y_freq_min)
-#                         y_diss_max = max(self._y_diss_max)
-#                         y_diss_min = min(self._y_diss_min)
-# 
-#                         # print ("GET MAXIMUM VALUES FREQ AND DISSIP = ")
-#                         # print (y_freq_max), print (y_diss_max)
-# 
-#                         try:
-#                             # VER 0.1.2
-#                             # set the y-range of dissipation and frequency axis
-#                             self._plt2.setYRange(y_freq_min - 100, y_freq_max + 100, padding = 0)
-#                             self._pltD.setYRange(y_diss_min - 0.000005, y_diss_max + 0.000005, padding = 0)
-#                         except:
-#                             pass
-# =============================================================================
-                        
-                        # VER 0.1.6 do not call the entire plt
-# =============================================================================
-#                         # plot frequency and dissipation data
-#                         self._plt2.plot(x = time_axis_new, y = y_freq, pen = pg.mkPen(color = Constants.plot_color_multi[idx], width = Constants.plot_line_width))
-#                         self._pltD.plot(x = time_axis_new, y = y_diss, pen = pg.mkPen(color = Constants.plot_color_multi[idx], width = Constants.plot_line_width))
-# =============================================================================
-                        
-                        # VER 0.1.6 update lines using setData
-                        self._plt2_multiline[idx].setData(x = time_axis_new, y = y_freq, 
+                        self._plt2_multiline[idx].setData(x = time_axis_new, y = y_freq,
                                                           pen = pg.mkPen(color = Constants.plot_color_multi[idx], width = Constants.plot_line_width))
-                        self._pltD_multiline[idx].setData(x = time_axis_new, y = y_diss, 
+                        self._pltD_multiline[idx].setData(x = time_axis_new, y = y_diss,
                                                           pen = pg.mkPen(color = Constants.plot_color_multi_diss[idx], width = Constants.plot_line_width))
 
                         self._update_indicator_F (idx, y_freq)
                         self._update_indicator_D (idx, y_diss)
-                        
-                        # VER 0.1.6 TODO set y range 
-# =============================================================================
-                        # get y_freq and y_dissipation max and min values array for each overtones
+
+                        # common Y range over the shown overtones, padded
+                        # by 50 Hz (F) and 5e-4 (D)
                         self._y_freq_max[idx] = np.nanmax(y_freq)
                         self._y_freq_min[idx] = np.nanmin(y_freq)
                         self._y_diss_max[idx] = np.nanmax(y_diss)
                         self._y_diss_min[idx] = np.nanmin(y_diss)
-                        # get the frequency and dissipation max and min on all overtones
                         y_freq_max = max(self._y_freq_max)
                         y_freq_min = min(self._y_freq_min)
                         y_diss_max = max(self._y_diss_max)
                         y_diss_min = min(self._y_diss_min)
-                        
-                        # check if nan 
                         if all(not np.isnan(val) for val in [y_freq_max, y_freq_min, y_diss_max, y_diss_min]):
-                            # TODO make it a constants 
                             y_f_range = 50
                             y_d_range = y_f_range * 10e-6
                             y_f_max = y_freq_max + y_f_range
                             y_f_min = y_freq_min - y_f_range
                             y_d_max = y_diss_max + y_d_range
                             y_d_min = y_diss_min - y_d_range
-                            
-                            # set y range axis 
                             self._set_yrange_forced(self._plt2, y_f_min, y_f_max)
                             self._set_yrange_forced(self._pltD, y_d_min, y_d_max)
 
                     else:
+                        # hidden overtone: zero readout, no legend, NaN curves
                         dummy = [0]
                         self._update_indicator_F (idx, dummy)
                         self._update_indicator_D (idx, dummy)
-                        
+
                         self._legend_f.removeItem(Constants.name_legend[idx])
-                        
-                        # VER 0.1.6 set the current data to nan 
-                        self._plt2_multiline[idx].setData(x = self._numpy_nan_signal, y = self._numpy_nan_signal) 
-                                                          
+                        self._plt2_multiline[idx].setData(x = self._numpy_nan_signal, y = self._numpy_nan_signal)
                         self._pltD_multiline[idx].setData(x = self._numpy_nan_signal, y = self._numpy_nan_signal)
-                                                         
-                        # VER 0.1.6 TODO set to nan 
-                        
-                        # VER 0.1.2
-                        # reset limits to get the correct y-ranges
+
+                        # a hidden overtone must not widen the common Y range
                         self._y_freq_max[idx] = 0
                         self._y_freq_min[idx] = 0
                         self._y_diss_max[idx] = 0
                         self._y_diss_min[idx] = 0
 
-                # TEMPERATURE
+                # TEMPERATURE (0.1 °C resolution, Y range = span +/- 1 °C)
                 # ------------------------------------------------------------
-                # VER 0.1.6 update temperature data plot using setData, round to 1 decimal
                 y_temperature = self.worker.get_d3_buffer().round(decimals = 1)
-                
-                # VER 0.1.6 do not set temperature y-axis
-                
-# =============================================================================
-#                 # VER 0.1.6 TODO set temperature y-axis 
-#                 try:
-#                     self._plt4.setYRange(y_temperature_min - 0.1, y_temperature_max + 0.1, padding = 0)
-#                 except:
-#                     pass
-# =============================================================================
-                
-                # VER 0.1.6 update temperature data plot using setData 
                 self._plt4_line.setData(x = self.worker.get_t3_buffer(), y = y_temperature)
-                
-                # VER 0.1.6 round to 1 decimal
+
                 label_indicator_temperature = float("{0:.1f}".format(y_temperature[0]))
                 self._set_indicator_temperature(label_indicator_temperature)
-                
-                
-                # VER 0.1.6 TODO set y range temperature 
-# =============================================================================               
-                # get temperature min and max                 
-                y_temperature_max = np.nanmax(y_temperature)               
+
+                y_temperature_max = np.nanmax(y_temperature)
                 y_temperature_min = np.nanmin(y_temperature)
                 if all(not np.isnan(val) for val in [y_temperature_min, y_temperature_max]):
-                    # TODO make it a constants 
                     y_t_range = 1
                     y_t_min = y_temperature_min - y_t_range
                     y_t_max = y_temperature_max + y_t_range
                     self._set_yrange_forced(self._plt4, y_t_min, y_t_max)
-                    
-                    
-# =============================================================================
-#                 self._plt4.clear()
-#                 # do not autoscale y
-#                 self._plt4.enableAutoRange(axis= 'y', enable = True)
-# 
-#                 # set temperature y range
-#                 # VER 0.1.2
-#                 # self._plt4.setYRange(5, 45, padding = 0)
-# 
-#                 # get temperature buffer
-#                 y_temperature = self.worker.get_d3_buffer()
-# 
-#                 self._plt4.plot( x = self.worker.get_t3_buffer(), y = y_temperature, pen=Constants.plot_colors[4])
-# 
-#                 # set temperature current value
-#                 label_indicator_temperature = float("{0:.2f}".format(y_temperature[0]))
-#                 self._set_indicator_temperature(label_indicator_temperature)
-# =============================================================================
 
-                # VER 0.1.6 TEC CURRENT update plot
-                # VER 0.1.6 TODO start time set to zero in multi mode
-                # -------------------------------------------------------------
                 self._update_tec_current_view()
 
-        #### REFERENCE NOT SET
-        # ---------------------------------------------------------------------
+        # =====================================================================
+        # REDRAW WITHOUT REFERENCE: absolute F and D
+        # (the 'Resonance Frequency' axis label is set before the skip gate)
+        # =====================================================================
         else:
-            
-            
-            # the 'Resonance Frequency' axis label is set before the B1 gate
-            
-            # VER 0.1.6 remove update views function 
-# =============================================================================
-#             # define update views for amplitude plt
-#             def updateViews1():
-#                 self._plt0.clear()
-# =============================================================================
-                
-                # VER 0.1.6 remove reference to phase signal
-                
-# =============================================================================
-#                 # VER 0.1.2
-#                 # software freeze when interacting with software when resizing GUI window
-#                 if self._get_source() != SourceType.multiscan:
-#                         self._plt1.clear()
-#                 self._plt1.setGeometry(self._plt0.vb.sceneBoundingRect())
-#                 self._plt1.linkedViewChanged(self._plt0.vb, self._plt1.XAxis)
-# =============================================================================
-                
-              # VER 0.1.6 remove update views function   
-# =============================================================================
-#             # VER 0.1.6 remove reference to phase signal
-#             def updateViews_multi():
-#                 print ( "VER 0.1.5a_DEV remove reference to phase signal")
-# =============================================================================
-# =============================================================================
-#                 self._plt1.setGeometry(self._plt0.vb.sceneBoundingRect())
-#                 self._plt1.linkedViewChanged(self._plt0.vb, self._plt1.XAxis)
-# =============================================================================
-
-
-            #### CALIBRATION
+            # PEAK DETECTION: the coarse calibration sweep, re-plotted whole
+            # (one curve, few ticks: no setData optimisation needed)
             # -----------------------------------------------------------------
             if self._get_source() == SourceType.calibration:
-                
-               # VER 0.1.6 do not update, what the hell is that !
-# =============================================================================
-#                # updates for multiple plot y-axes
-#                updateViews1()
-#                self._plt0.vb.sigResized.connect(updateViews1)
-# =============================================================================
-               
-               # VER 0.1.6 clear plot and plot again  
                self._plt0.clear()
-               
-               # VER 0.1.6 the calibration curve white color
                calibration_readFREQ  = np.arange(len(self.worker.get_value1_buffer())) * (Constants.calib_fStep) + Constants.calibration_frequency_start
                self._plt0.plot(x=calibration_readFREQ, y=self.worker.get_value1_buffer(), pen=self._curve_color())
-               
-               # VER 0.1.6 remove reference to phase signal
-# =============================================================================
-#                self._plt1.addItem(pg.PlotCurveItem(x=calibration_readFREQ,y=self.worker.get_value2_buffer(),pen=Constants.plot_colors[1]))
-# =============================================================================
 
-            #### SINGLE Reference NOT set
+            # SINGLE, no reference
             # -----------------------------------------------------------------
             elif self._get_source() == SourceType.serial:
-
-               # AMPLITUDE and PHASE
-               # -------------------------------------------------------------
-               
-               # VER 0.1.6 do not update 
-               # updates for multiple plot y-axes
-# =============================================================================
-#                updateViews1()
-#                self._plt0.vb.sigResized.connect(updateViews1)
-# =============================================================================
-               
-
-
-               # VER 0.1.6 reduce sweep data points
+               # amplitude sweep, decimated by FREQ_STEP_PLOT
                x_sweep_reduced = self._readFREQ[1:Constants.SAMPLES:Constants.FREQ_STEP_PLOT]
                y_sweep = self.worker.get_value1_buffer()
                y_sweep_reduced = y_sweep[1:Constants.SAMPLES:Constants.FREQ_STEP_PLOT]
-# =============================================================================
-#                 self._plt0_line.setData(x = self._readFREQ, y = self.worker.get_value1_buffer(), pen=Constants.plot_colors[0])
-# =============================================================================
                self._plt0_line.setData(x = x_sweep_reduced, y = y_sweep_reduced, pen=self._curve_color())
 
-# =============================================================================
-#                self._plt0.clear()
-#                self._plt0.plot(x = self._readFREQ, y = self.worker.get_value1_buffer(), pen = Constants.plot_colors[0])
-# =============================================================================
-               
-               # VER 0.1.6 remove reference to phase signal
-# =============================================================================
-#                self._plt1.addItem(pg.PlotCurveItem(x = self._readFREQ,y=self.worker.get_value2_buffer(),pen=Constants.plot_colors[1]))
-# =============================================================================
-
-               #  TODO set the legend in single mode
                overtone_selected = self._overtones_number_all - self.ui.cBox_Speed.currentIndex() - 1
 
                y_freq = self._nscaled(overtone_selected,
                                       self.worker.get_d1_buffer())
                y_diss = self.worker.get_d2_buffer()
-               
-               # VER 0.1.6 do not get max and min 
-# =============================================================================
-#                # VER 0.1.2
-#                # get y_freq and y_dissipation max value
-#                y_freq_single_max = np.nanmax(y_freq)
-#                y_freq_single_min = np.nanmin(y_freq)
-#                y_diss_single_max = np.nanmax(y_diss)
-#                y_diss_single_min = np.nanmin(y_diss)
-# =============================================================================
 
-               # FREQUENCY and DISSIPATION
+               # FREQUENCY and DISSIPATION (curves updated in place, never re-plotted)
                # --------------------------------------------------------------
-               
-               # VER 0.1.6 do not clear plt
-# =============================================================================
-#                self._plt2.clear()
-# =============================================================================
-               # VER 0.1.6 do not clear plt
-# =============================================================================
-#                self._pltD.clear()
-# =============================================================================
-               
                time_x = self.worker.get_t1_buffer()
                time_x_D = self.worker.get_t3_buffer()
-               
-               # VER 0.1.6 do not set y-axis 
-# =============================================================================
-#                # VER 0.1.2
-#                # check if t y-axis limit is not a nan
-#                if not ( np.isnan(y_freq_single_max ) ):
-#                    try:
-#                        self._plt2.setYRange(y_freq_min - 100, y_freq_max + 100, padding = 0)
-#                        self._pltD.setYRange(y_diss_min - 0.000001, y_diss_max + 0.000001, padding = 0)
-#                    except:
-#                        pass
-# =============================================================================
-                
-               # VER 0.1.6 DO NOT CLEAR PLOT DO NOT CREATE AGAIN THE PLOT      
-# =============================================================================
-#                self._plt2.plot(x= time_x, y = y_freq, pen = pg.mkPen(color = Constants.plot_color_multi[overtone_selected], width = Constants.plot_line_width))
-#                self._pltD.plot(x = time_x_D, y = y_diss, pen = pg.mkPen(color = Constants.plot_color_multi[overtone_selected], width = Constants.plot_line_width))
-# =============================================================================
-                
-               # VER 0.1.6 update plot using setData 
-               # SOLVED resources available here 
-               # https://www.pythonguis.com/tutorials/plotting-pyqtgraph/
                self._plt2_line.setData(x = time_x, y = y_freq)
-               self._pltD_line.setData(x = time_x_D, y = y_diss)   
-               
-# =============================================================================
-#              # VER 0.1.6 TODO set y range 
-# =============================================================================
-               # get freq and dissipation min and max
+               self._pltD_line.setData(x = time_x_D, y = y_diss)
+
+               # Y ranges: data span padded by 50 Hz (F) and 5e-4 (D)
                y_freq_single_max = np.nanmax(y_freq)
                y_freq_single_min = np.nanmin(y_freq)
                y_diss_single_max = np.nanmax(y_diss)
                y_diss_single_min = np.nanmin(y_diss)
-               
-               # check if nan 
                if all(not np.isnan(val) for val in [y_freq_single_max, y_freq_single_min, y_diss_single_max, y_diss_single_min]):
                    y_f_range = 50
                    y_d_range = y_f_range * 10e-6
@@ -4526,322 +3371,109 @@ class MainWindow(QtGui.QMainWindow):
                    y_f_min = y_freq_single_min - y_f_range
                    y_d_max = y_diss_single_max + y_d_range
                    y_d_min = y_diss_single_min - y_d_range
-                 
-                   # set y range axis 
                    self._set_yrange_forced(self._plt2, y_f_min, y_f_max)
                    self._set_yrange_forced(self._pltD, y_d_min, y_d_max)
-# =============================================================================
-#                
-# =============================================================================
 
-               # update frequency and dissipatuon indicator
                self._update_indicator_F_single (overtone_selected, y_freq)
                self._update_indicator_D_single (overtone_selected, y_diss)
 
-               # TEMPERATURE
+               # TEMPERATURE (0.1 °C resolution, Y range = span +/- 1 °C)
                # -----------------------------------------------------------------
-               # VER 0.1.6 update temperature data plot using setData, round to 1 decimal
                y_temperature = self.worker.get_d3_buffer().round(decimals = 1)
-               
-               # VER 0.1.6 get min and max 
-# =============================================================================
-#                y_temperature_max = np.nanmax(y_temperature)
-#                y_temperature_min = np.nanmin(y_temperature)
-# =============================================================================
-               
-               # VER 0.1.6 do not set temperature yaxis 
-               
-# =============================================================================
-#                # VER 0.1.6 TODO set temperature y-axis 
-#                try:
-#                    self._plt4.setYRange(y_temperature_min - 0.1, y_temperature_max + 0.1, padding = 0)
-#                except:
-#                    pass
-# =============================================================================
-               
                self._plt4_line.setData(x = time_x, y = y_temperature)
-               
-# =============================================================================
-#              # VER 0.1.6 TODO set y range 
-# =============================================================================
-               # get temperature min and max                 
-               y_temperature_max = np.nanmax(y_temperature)               
+
+               y_temperature_max = np.nanmax(y_temperature)
                y_temperature_min = np.nanmin(y_temperature)
                if all(not np.isnan(val) for val in [y_temperature_min, y_temperature_max]):
-                   # TODO make it a constants 
                    y_t_range = 1
                    y_t_min = y_temperature_min - y_t_range
                    y_t_max = y_temperature_max + y_t_range
                    self._set_yrange_forced(self._plt4, y_t_min, y_t_max)
-# =============================================================================
-# 
-# =============================================================================               
-               
-               # VER 0.1.6 temprature round to 1 decimal
+
                label_indicator_temperature = float("{0:.1f}".format(y_temperature[0]))
                self._set_indicator_temperature(label_indicator_temperature)
-               
-# =============================================================================
-# 
-#                self._plt4.clear()
-#                # do not autoscale y
-#                self._plt4.enableAutoRange(axis= 'y', enable = True)
-#                # set temperature y range
-#                # VER 0.1.2
-#                # change the Temperature Y-range to 5 - 45 °C
-#                # self._plt4.setYRange(5, 45, padding = 0)
-# 
-#                # get temperature buffer
-#                y_temperature = self.worker.get_d3_buffer()
-#                self._plt4.plot(x = time_x_D, y = y_temperature, pen=Constants.plot_colors[4])
-# 
-#                # set temperature current value
-#                label_indicator_temperature = float("{0:.2f}".format(y_temperature[0]))
-#                self._set_indicator_temperature(label_indicator_temperature)
-# =============================================================================
 
-               # VER 0.1.6 TEC CURRENT update plot
-               # -------------------------------------------------------------
                self._update_tec_current_view()
 
-            #### MULTISCAN Reference NOT set
+            # MULTISCAN, no reference
             # -----------------------------------------------------------------
             elif self._get_source() == SourceType.multiscan:
-               '''
-               # AMPLITUDE
-               # -------------------------------------------------------------
-               # Loads frequencies from calibration file
-               peaks_mag = self.load_frequencies_file()
-               # get sweep frequency range for each overtone
-               x_sweep_axis = self.worker.get_frequency_range_multi(Constants.argument_default_samples, self._overtone_number)
-               # center the sweep frequency axis around each overtone frequency peak
-               x_sweep_axis = x_sweep_axis - peaks_mag[self._overtone_number]
-
-               # 10M
-               if (peaks_mag[0] >9e+06 and peaks_mag[0]<11e+06):
-                   # set XY constant in multiscan mode
-                   self._plt0.setXRange(-(Constants.L10_5th_overtone + 1000), Constants.R10_5th_overtone + 1000, padding = 0)
-                   self._plt0.setYRange(-5, 30, padding = 0)
-
-               # TODO 5M
-               if (peaks_mag[0] >4e+06 and peaks_mag[0]<6e+06):
-                   self._plt0.setXRange( -(Constants.L5_7th_overtone + 1000), Constants.R5_7th_overtone + 1000, padding = 0 )
-
-               # updates for multiple plot y-axes
-               updateViews_multi()
-               self._plt0.vb.sigResized.connect(updateViews_multi)
-
-               # TODO clear plot at fundamental sweep
-               if self._overtone_number == 0:
-                   self._plt0.clear()
-
-               # plot
-               if self.scan_selector[self._overtone_number] == True:
-                   self._plt0.plot ( x = x_sweep_axis, y = self.worker.get_value1_buffer(), pen = Constants.plot_color_multi[self._overtone_number] )
-               '''
-
-               # AMPLITUDE
-               # -------------------------------------------------------------
-               # Loads frequencies from calibration file
+               # calibration peaks: the amplitude x axis is the offset from them
                peaks_mag = self.load_frequencies_file()
 
-               # VER 0.1.2
-# =============================================================================
-#                # 10M
-#                if (peaks_mag[0] >9e+06 and peaks_mag[0]<11e+06):
-#                    # set XY constant in multiscan mode
-#                    self._plt0.setXRange(-(Constants.L10_5th_overtone + 1000), Constants.R10_5th_overtone + 1000, padding = 0)
-#                    # self._plt0.setYRange(-5, 35, padding = 0)
-#                # TODO 5M
-#                if (peaks_mag[0] >4e+06 and peaks_mag[0]<6e+06):
-#                    # set XY constant in multiscan mode
-#                    self._plt0.setXRange( -(Constants.L5_7th_overtone + 1000), Constants.R5_7th_overtone + 1000, padding = 0 )
-#                    # self._plt0.setYRange(-5, 30, padding = 0)
-# =============================================================================
-
-
-# =============================================================================
-#                # updates for multiple plot y-axes
-#                updateViews_multi()
-#                self._plt0.vb.sigResized.connect(updateViews_multi)
-# 
-#                self._plt0.clear()
-# 
-#                # loop on the lines
-#                # TODO introduce this control because I've some trouble in reset buffer ???
-#                if self._ser_control > Constants.environment:
-#                    for idx in range(self._overtones_number_all):
-#                        # get and scale frequency axis
-#                        x_sweep_axis = self.worker.get_F_Sweep_values_buffer(idx) - peaks_mag[idx]
-#                        # get amplitude axis
-#                        y_sweep_axis = self.worker.get_A_values_buffer(idx)
-#                        # plot sweep
-#                        if self.scan_selector[idx] == True and isinstance(x_sweep_axis, np.ndarray):
-#                            self._plt0.plot ( x = x_sweep_axis, y = y_sweep_axis, pen = Constants.plot_color_multi[idx] )
-# =============================================================================
-
-               # AMPLITUDE
+               # AMPLITUDE: after the warm-up, one decimated sweep per overtone
                # -------------------------------------------------------------
-               # VER 0.1.6 update amplitude plot using setData without destroy the plot 
                if self._ser_control > Constants.environment:
                     for idx in range(self._overtones_number_all):
-                        # get and scale frequency axis
                         x_sweep_axis = self.worker.get_F_Sweep_values_buffer(idx) - peaks_mag[idx]
-                        # get amplitude axis
                         y_sweep_axis = self.worker.get_A_values_buffer(idx)
-                        
-                        # VER 0.1.6 reduce the array to plot
+
                         if isinstance(x_sweep_axis, np.ndarray):
                             x_sweep_axis_reduced = x_sweep_axis[1:Constants.SAMPLES:Constants.FREQ_STEP_PLOT]
-                            y_sweep_axis_reduced = y_sweep_axis[1:Constants.SAMPLES:Constants.FREQ_STEP_PLOT] 
-                        
-                        
-                        
-                        
-                        # VER 0.1.6 reduce the array to plot
-# =============================================================================
-#                         if isinstance(y_sweep_axis, np.ndarray):
-#                             y_sweep_axis_reduced = y_sweep_axis[1:Constants.SAMPLES:Constants.FREQ_STEP_PLOT]
-# =============================================================================
-                        
-                       
-                        
+                            y_sweep_axis_reduced = y_sweep_axis[1:Constants.SAMPLES:Constants.FREQ_STEP_PLOT]
+
                         if self.scan_selector[idx] == True and isinstance(x_sweep_axis, np.ndarray):
-                            self._plt0_multiline[idx].setData(x = x_sweep_axis_reduced, 
-                                                              y = y_sweep_axis_reduced, 
+                            self._plt0_multiline[idx].setData(x = x_sweep_axis_reduced,
+                                                              y = y_sweep_axis_reduced,
                                                               pen = pg.mkPen(color = Constants.plot_color_multi[idx], width = Constants.plot_line_width))
-# =============================================================================
-#                            self._plt0_multiline[idx].setData(x = x_sweep_axis, y = y_sweep_axis, pen = pg.mkPen(color = Constants.plot_color_multi[idx]))
-# =============================================================================
 
-                        else: 
-# =============================================================================
-#                            print ("DEBUG: Warning sweep data set to NAN  ")
-# =============================================================================
-                           # VER 0.1.6 set data to nan 
+                        else:
                            self._plt0_multiline[idx].setData(x = self._numpy_nan_sweep, y = self._numpy_nan_sweep)
-                
 
-               # FREQUENCY and DISSIPATION
+               # FREQUENCY and DISSIPATION (Y left on autorange here)
                # --------------------------------------------------------------
-               # clear plot
-# =============================================================================
-#                self._plt2.clear()
-#                self._pltD.clear()
-# =============================================================================
-
-               # loop on the lines
                for idx in range(self._overtones_number_all):
                    if self.scan_selector[idx] == True:
-                       # get time axis
                        time_axis_new = self.worker.get_time_values_buffer(idx)
-
-                       # get y frequency and dissipation axis
                        y_freq = self._nscaled(
                            idx, self.worker.get_F_values_buffer(idx))
                        y_diss = self.worker.get_D_values_buffer(idx)
-                       
-# =============================================================================
-#                        # frequency
-#                        self._plt2.plot(x = time_axis_new, y = y_freq, pen = pg.mkPen(color = Constants.plot_color_multi[idx], width = Constants.plot_line_width))
-#                        # dissipation
-#                        self._pltD.plot(x =  time_axis_new, y = y_diss, pen = Constants.plot_color_multi[idx], width = Constants.plot_line_width)
-# =============================================================================
 
-                        
-                       # VER 0.1.6 update lines using setData 
-                       self._plt2_multiline[idx].setData(x = time_axis_new, y = y_freq, 
+                       self._plt2_multiline[idx].setData(x = time_axis_new, y = y_freq,
                                                          pen = pg.mkPen(color = Constants.plot_color_multi[idx], width = Constants.plot_line_width))
-                       self._pltD_multiline[idx].setData(x = time_axis_new, y = y_diss, 
+                       self._pltD_multiline[idx].setData(x = time_axis_new, y = y_diss,
                                                          pen = pg.mkPen(color = Constants.plot_color_multi_diss[idx], width = Constants.plot_line_width))
-            
-                       
 
                        self._update_indicator_F (idx, y_freq)
                        self._update_indicator_D (idx, y_diss)
 
                    else:
+                       # hidden overtone: zero readout, no legend, NaN curves
                        dummy = [0]
                        self._update_indicator_F (idx, dummy)
                        self._update_indicator_D (idx, dummy)
-                       
-                       
                        self._legend_f.removeItem(Constants.name_legend[idx])
-                       
-                       # VER 0.1.6 update lines and set data to nan
-                       self._plt2_multiline[idx].setData(x = self._numpy_nan_signal, y = self._numpy_nan_signal) 
-                                                         
+                       self._plt2_multiline[idx].setData(x = self._numpy_nan_signal, y = self._numpy_nan_signal)
                        self._pltD_multiline[idx].setData(x = self._numpy_nan_signal, y = self._numpy_nan_signal)
-                                                         
 
-
-               # TEMPERATURE
+               # TEMPERATURE (0.1 °C resolution, Y range = span +/- 1 °C)
                # --------------------------------------------------------------
-               # VER 0.1.6 update temperature data plot using setData. round to 1 decimal  
                y_temperature = self.worker.get_d3_buffer().round(decimals = 1)
-               
-               # VER 0.1.6 do not set YAXIS 
-# =============================================================================
-#                # VER 0.1.6 get min and max 
-#                y_temperature_max = np.nanmax(y_temperature)
-#                y_temperature_min = np.nanmin(y_temperature)
-#                # VER 0.1.6 TODO set temperature y-axis 
-#                try:
-#                    self._plt4.setYRange(y_temperature_min - 0.1, y_temperature_max + 0.1, padding = 0)
-#                except:
-#                    pass
-# =============================================================================
-               
-               # VER 0.1.6 update temperature data plot using setData 
                self._plt4_line.setData(x = self.worker.get_t3_buffer(), y = y_temperature)
-               
-               # VER 0.1.6 TODO set y range temperature 
-# =============================================================================               
-               # get temperature min and max                 
-               y_temperature_max = np.nanmax(y_temperature)               
+
+               y_temperature_max = np.nanmax(y_temperature)
                y_temperature_min = np.nanmin(y_temperature)
                if all(not np.isnan(val) for val in [y_temperature_min, y_temperature_max]):
-                   # TODO make it a constants 
                    y_t_range = 1
                    y_t_min = y_temperature_min - y_t_range
                    y_t_max = y_temperature_max + y_t_range
                    self._set_yrange_forced(self._plt4, y_t_min, y_t_max)
-               
-               # VER 0.1.6  round to 1 decimal  
+
                label_indicator_temperature = float("{0:.1f}".format(y_temperature[0]))
                self._set_indicator_temperature(label_indicator_temperature)
-# =============================================================================
-#                self._plt4.clear()
-#                # do not autoscale y
-#                self._plt4.enableAutoRange(axis= 'y', enable = True)
-#                # VER 0.1.2
-#                # change the Temperature Y-range to 5 - 45 °C
-#                # self._plt4.setYRange(5, 45, padding = 0)
-# 
-#                # get temperarre buffer
-#                y_temperature = self.worker.get_d3_buffer()
-# 
-#                self._plt4.plot( x = self.worker.get_t3_buffer(), y = y_temperature, pen=Constants.plot_colors[4])
-# 
-#                # set temperature current value
-#                label_indicator_temperature = float("{0:.2f}".format(y_temperature[0]))
-#                self._set_indicator_temperature(label_indicator_temperature)
-# =============================================================================
 
-               # VER 0.1.6 TEC CURRENT update plot
-               # -------------------------------------------------------------
                self._update_tec_current_view()
 
-        # B1: the redraw completed; an exception above leaves None, so the
+        # the redraw completed; an exception above leaves None, so the
         # next tick tries again, as every tick did before
         self._plot_drawn_key = plot_key
         self._yrange_view = {plot: list(plot.viewRange()[1])
                              for plot in self._yrange_last}
 
     def _reassert_yranges(self):
-        """On a tick B1 skips, undo a mouse zoom in Y the way the redraw would.
+        """On a skipped tick, undo a mouse zoom in Y the way the redraw would.
 
-        Before B1 every tick re-imposed the Y range (autorange, or the padded
+        Before the skip existed every tick re-imposed the Y range (autorange, or the padded
         forced range), so a zoom lasted at most one tick. This keeps that, at
         almost no cost: only the plots the last redraw ranged, and only when
         the user has actually moved them -- autorange switched off by the zoom,
@@ -4856,14 +3488,14 @@ class MainWindow(QtGui.QMainWindow):
 
     def _plot_view_key(self):
         """Everything besides the worker's buffers that changes what
-        _update_plot draws (B1). A change here redraws on the next tick, even
+        _update_plot draws. A change here redraws on the next tick, even
         with no new data: SET/UNSET REF, N-SCALE, the overtone chips, the
         single-mode overtone, the theme, the Tec Current window, the time axis
         origin.
 
         ⚠️ Returned as its repr, not as the tuple: a reference taken during the
-        warm-up is NaN, and NaN != NaN would make every tick look changed -- B1
-        would silently do nothing for the whole run, and the plots would still
+        warm-up is NaN, and NaN != NaN would make every tick look changed -- the
+        skip would silently do nothing for the whole run, and the plots would still
         be right, so nothing would show it."""
         return repr((self._reference_flag,
                 self._reference_value_frequency,
@@ -4878,35 +3510,35 @@ class MainWindow(QtGui.QMainWindow):
                 id(self._tec_current_view),
                 self.start_time))
 
-    # VER 0.1.4
-    # update TEC status label 
-    def _update_TEC_status(self, value): 
-        # temperature control active, temperature is out of range, electric current is null ERROR
-        if value == Constants.STATUS_CONTROL_ACTIVE_LOW_CURRENT_NULL: 
+    def _update_TEC_status(self, value):
+        """Temperature card from the TEC state the process reports
+        (Constants.STATUS_*): text, pill colour, RESET availability and the
+        ON/OFF toggle. A pop-up appears once when the error state is entered."""
+        # active, out of range, zero current: controller in error
+        if value == Constants.STATUS_CONTROL_ACTIVE_LOW_CURRENT_NULL:
             self.ui.label_Temperature_state.setStyleSheet(self._tec_state_pill("err"))
             self.ui.label_Temperature_state.setText("Error, please reset the TEC controller ")
             self.ui.pButton_TEC_Reset.setEnabled(True)
-            
+
             if value != self._old_value:
-                # TODO 0.1.3 not blocking popup 
-                # BUG the QTimer update plot is still running !
-                PopUp.warning_not_blocking(self, 
-                                           "TEC Status Error", 
+                # non-blocking: the plot timer keeps running
+                PopUp.warning_not_blocking(self,
+                                           "TEC Status Error",
                                            "TEC status error: please press reset TEC controller button to start the temperature control again. If heatsink over heating occured, please wait for heat dissipation before starting the temperature control again" )
-            
-            
-        # temperature control NOT active     
-        if value == Constants.STATUS_CONTROL_NOT_ACTIVE: 
+
+
+        # temperature control NOT active
+        if value == Constants.STATUS_CONTROL_NOT_ACTIVE:
             self.ui.label_Temperature_state.setStyleSheet(self._tec_state_pill("off"))
             self.ui.label_Temperature_state.setText("Temperature Control: Not active ")
             self.ui.pButton_TEC_Reset.setEnabled(False)
-            
-        # temperature control active, temperature is out of range, electric current is NOT null    
+
+        # active, out of range, current flowing: reaching the set-point
         if value == Constants.STATUS_CONTROL_ACTIVE_LOW_CURRENT_NOT_NULL:
             self.ui.label_Temperature_state.setStyleSheet(self._tec_state_pill("warn"))
             self.ui.label_Temperature_state.setText("Temperature Control: Active getting setpoint ")
             self.ui.pButton_TEC_Reset.setEnabled(False)
-            
+
         # temperature control active and temperature in range
         if value == Constants.STATUS_CONTROL_ACTIVE_HIGH:
             self.ui.label_Temperature_state.setStyleSheet(self._tec_state_pill("active"))
@@ -4933,6 +3565,8 @@ class MainWindow(QtGui.QMainWindow):
     # register rides with every temperature sample; in Standby nobody samples
     # it, so _TEC_Reset_button asks E? itself after its sequence.
     def _update_tec_error_lock(self, register):
+        """Lock/release the temperature controls from the MTD415T error
+        register (decoded by common/tecStatus); logs every change."""
         names = decode_error_register(register)
         locked = bool(names)
         now = time.time()
@@ -5010,7 +3644,7 @@ class MainWindow(QtGui.QMainWindow):
         except ValueError:
             print(TAG, "E? answered '{}', not a register value".format(reply))
             return None
-            
+
     def _TEC_Reset_button(self):
         """Clear the TEC controller's error register.
 
@@ -5068,9 +3702,9 @@ class MainWindow(QtGui.QMainWindow):
         print(TAG, text)
         Log.i(TAG, text)
 
-    ###########################################################################
+    # -------------------------------------------------------------------------
     # N-SCALE: every plotted frequency divided by its harmonic order
-    ###########################################################################
+    # -------------------------------------------------------------------------
     def _nscale_div(self, index):
         """The divisor for overtone ``index``: 1, 3, 5, 7, 9 -- or 1 when off.
 
@@ -5079,6 +3713,10 @@ class MainWindow(QtGui.QMainWindow):
         only because they are handed the same arrays as the curves, which is the
         point -- a card that disagrees with the line above it is the defect this
         codebase keeps producing.
+
+        ⚠️ On main only the frequency is divided; impedance-analysis also
+        divides its dissipation panel when that shows Gamma. The difference is
+        deliberate: do not reconcile it by cherry-pick in either direction.
         """
         if not self._nscale:
             return 1.0
@@ -5096,6 +3734,7 @@ class MainWindow(QtGui.QMainWindow):
         return np.asarray(values, dtype=float) / div
 
     def _set_nscale(self, on):
+        """Plot Controls > N-SCALE toggle: relabel, then redraw if idle."""
         self._nscale = bool(on)
         # the axis label has to say what it now holds
         self._plt2.setLabel(
@@ -5110,8 +3749,13 @@ class MainWindow(QtGui.QMainWindow):
             except Exception:
                 pass          # nothing acquired yet: the label is enough
 
+    # -------------------------------------------------------------------------
+    # Readout cards (F0..F9, D0..D9). `value` is the array the curve is drawn
+    # from; value[0] is the newest sample. Multiscan: a hidden overtone shows
+    # "nan". Single: only the measured overtone has a number.
+    # -------------------------------------------------------------------------
     def _update_indicator_F (self, index, value):
-
+        """Multiscan frequency card of overtone `index`."""
         label = float("{0:.1f}".format(value[0]))
 
         if (index == 0):
@@ -5140,9 +3784,8 @@ class MainWindow(QtGui.QMainWindow):
             else:
                 self.ui.F9.setText("nan")
 
-
     def _update_indicator_F_single (self, index, value):
-
+        """Single-mode frequency cards: `index` gets the value, others "nan"."""
         label = float("{0:.1f}".format(value[0]))
 
         if (index == 0):
@@ -5170,11 +3813,14 @@ class MainWindow(QtGui.QMainWindow):
         else:
             self.ui.F9.setText("nan")
 
-
     def _update_indicator_D (self, index, value):
+        """Multiscan dissipation card of overtone `index`: value[0] x 1e6,
+        one decimal; "nan" when the overtone is hidden by the selector.
+
+        On main the D buffers hold the -THRESHOLD_DB bandwidth in MHz
+        (processors/Multiscan.py), so x1e6 shows it in Hz under the card's
+        "Dissipation (ppm)" caption -- a known open labelling question."""
         value_multiplied = value[0] * 1e6
-        # label = float("{0:.3f}".format(value_multiplied))
-        # VER 0.1.6 dissipation round to 1 decimal  
         label = float("{0:.1f}".format(value_multiplied))
 
         if (index == 0):
@@ -5203,12 +3849,10 @@ class MainWindow(QtGui.QMainWindow):
             else:
                 self.ui.D9.setText("nan")
 
-
     def _update_indicator_D_single (self, index, value):
+        """Single-mode dissipation cards: `index` gets value[0] x 1e6 (one
+        decimal), every other card "nan". Same unit as _update_indicator_D."""
         value_multiplied = value[0] * 1e6
-        
-        #label = float("{0:.3f}".format(value_multiplied))
-        # VER 0.1.6 dissipation round to 1 decimal  
         label = float("{0:.1f}".format(value_multiplied))
 
         if (index == 0):
@@ -5235,9 +3879,9 @@ class MainWindow(QtGui.QMainWindow):
         else:
             self.ui.D9.setText("nan")
 
-
-
     def _update_scan_selector(self):
+        """scan_selector <- overtone radios (discarded slots forced off),
+        then refresh the multiscan legend."""
         self.scan_selector[0] = self.ui.radioBtn_F0.isChecked()
         self.scan_selector[1] = self.ui.radioBtn_F3.isChecked()
         self.scan_selector[2] = self.ui.radioBtn_F5.isChecked()
@@ -5247,11 +3891,10 @@ class MainWindow(QtGui.QMainWindow):
         for idx in self._discarded_overtone_slots():
             if idx < len(self.scan_selector):
                 self.scan_selector[idx] = False
-        # VER 0.1.6 update legend when the radio button is selected 
         self._update_legend()
-    
-    # VER 0.1.6 TODO update legend 
+
     def _update_legend(self):
+        """Multiscan F/D legends: one entry per selected overtone."""
         # ⚠️ Multiscan only. In single mode the overtone buttons reach this
         # through _update_scan_selector, and it added the MULTISCAN lines to the
         # legend: None when no multiscan run had happened yet, so pyqtgraph's
@@ -5260,15 +3903,12 @@ class MainWindow(QtGui.QMainWindow):
         # Clear (_update_legend_single).
         if self._get_source() != SourceType.multiscan:
             return
-        
-        # VER 0.1.6 check the len of the peak file 
+
+        # one slot per overtone in the peak file
         pks = self.load_frequencies_file()
-      
-        # for idx in range (5):
-        # chekc the number of frequency overtones detected    
         for idx in range (len(pks)):
             if  self.scan_selector[idx] == True:
-                try: 
+                try:
                     self._legend_f.removeItem(Constants.name_legend[idx])
                 except:
                     print ("DEBUG: unable to remove legend item")
@@ -5287,66 +3927,45 @@ class MainWindow(QtGui.QMainWindow):
                 except:
                     print ("DEBUG: unable to add itme to legend")
                     pass
-            else: 
+            else:
                 try:
                     self._legend_f.removeItem(Constants.name_legend[idx])
                     self._legend_D.removeItem(Constants.name_legend[idx])
                 except:
                     print ("DEBUG: unable to remove legend item")
                     pass
-    
+
     def _update_legend_single(self):
+        """Single-mode legend: the one measured overtone."""
         overtone_selected = self._overtones_number_all - self.ui.cBox_Speed.currentIndex() - 1
         self._legend_f.addItem(item = self._plt2_line, name = Constants.name_legend[overtone_selected])
         self._legend_D.addItem(item = self._pltD_line, name = Constants.name_legend[overtone_selected])
-    
-    # VER 0.1.6 remove legend from all plot
-    # TODO will work on single and multi mode ?           
+
     def _remove_legend(self):
+        """Remove all five overtone entries from the F and D legends."""
         for idx in range (5):
             self._legend_f.removeItem(Constants.name_legend[idx])
             self._legend_D.removeItem(Constants.name_legend[idx])
-                
-    
-# =============================================================================
-#     def _getLabel(self, plotItem):
-#         """Return the labelItem inside the legend for a given plotItem
-# 
-#         The label-text can be changed via labenItem.setText
-#         """
-#         out = [(it, lab) for it, lab in items if it.item == plotItem]
-#         try:
-#             return out[0][1]
-#         except IndexError:
-#             return None            
-# =============================================================================
 
-    # VER 0.1.6 autoscale all plot 
     def autoscale(self):
         """Plot Controls > Autoscale: re-enable X+Y autorange on all plots."""
         self._autoscale_plot_all(True)
 
     def _autoscale_plot_all (self, boolean):
-       
-       # amplitude sweep 
+       """Autorange on/off for amplitude, frequency, dissipation, temperature."""
        self._plt0.enableAutoRange(enable=boolean)
-       # frequency 
        self._plt2.enableAutoRange(enable=boolean)
-       # dissipation 
        self._pltD.enableAutoRange(enable=boolean)
-       # temperature
        self._plt4.enableAutoRange(enable=boolean)
 
-    # VER 0.1.6 apply the forced (padded) Y-range only when enabled; otherwise
-    # leave the plot in autorange (see Constants.plot_force_yrange). Development
-    # builds run with the flag False (tight autorange); set True and tune the
-    # paddings for distribution.
     # ------------------------------------------------------------------
-    # Phase 4: plot interactions — custom right-click menu, grid toggle,
-    # Δ cursors on the frequency and dissipation panels. Adapted from
+    # Plot interactions: custom right-click menu, grid toggle, delta
+    # cursors on the frequency and dissipation panels. Adapted from
     # openQCM Q-1 v3.0; NEXT keeps F and D in two separate panels.
     # ------------------------------------------------------------------
     def _setup_plot_interactions(self):
+        """Attach the shared right-click menu (ui/plotMenu.py) to every plot
+        and create the two delta cursors on the F and D panels."""
         # The menu is ui/plotMenu.py's, not a copy: this window used to carry its
         # own, which is how one scene-scoping defect came to exist twice. The two
         # things only this window needs are the hooks the shared module already
@@ -5385,6 +4004,7 @@ class MainWindow(QtGui.QMainWindow):
                            lambda: self._toggle_cursors_for(plot))
 
     def _apply_grid(self, plot, on):
+        """Grid callback for PlotMenu."""
         plot.showGrid(x=on, y=on, alpha=0.3)
 
     def _toggle_all_grids(self, on):
@@ -5394,6 +4014,8 @@ class MainWindow(QtGui.QMainWindow):
             menu.set_grid_all(bool(on))
 
     def _toggle_cursors_for(self, plot, on=None):
+        """Show/hide (on=None: toggle) the two cursors of `plot`, placed at
+        30 % and 70 % of the visible X range."""
         info = self._plot_cursors[plot]
         show = (not info["c1"].isVisible()) if on is None else on
         if show:
@@ -5414,12 +4036,14 @@ class MainWindow(QtGui.QMainWindow):
             act.blockSignals(False)
 
     def _toggle_all_cursors(self, checked):
+        """View > delta Cursors: same state on the F and D panels."""
         for plot in self._plot_cursors:
             self._toggle_cursors_for(plot, on=checked)
 
     def _cursor_series(self, kind):
-        # Data behind the cursor Δy: multiscan → fundamental buffers (same
-        # convention as the status bar); single mode → the measured overtone.
+        """(t, y) behind the cursor readout of panel `kind` ("F" or "D"):
+        multiscan -> the fundamental (same convention as the status bar);
+        single -> the measured overtone."""
         if self._get_source() == SourceType.multiscan:
             index = 0
             t = self.worker.get_time_values_buffer(0)
@@ -5439,6 +4063,8 @@ class MainWindow(QtGui.QMainWindow):
         return np.asarray(t, dtype=float), np.asarray(y, dtype=float)
 
     def _update_cursor_delta(self, plot):
+        """Readout of the cursors of `plot`: delta t, and delta F or delta
+        D between the samples nearest to the two cursors."""
         info = self._plot_cursors.get(plot)
         if info is None or not info["c1"].isVisible():
             return
@@ -5455,6 +4081,10 @@ class MainWindow(QtGui.QMainWindow):
                 if info["kind"] == "F":
                     text += "   ΔF: {:+.1f} Hz".format(y2 - y1)
                 else:
+                    # main: the D buffers hold the bandwidth in MHz, so x1e6
+                    # gives Hz under a "ppm" label. Deliberately different from
+                    # impedance-analysis, where D is already in units of 1e-6
+                    # and is not scaled again; do not reconcile by cherry-pick.
                     text += "   ΔD: {:+.2f} ppm".format((y2 - y1) * 1e6)
         except Exception:
             pass
@@ -5463,156 +4093,83 @@ class MainWindow(QtGui.QMainWindow):
         info["text"].setText(text)
 
     def _set_yrange_forced(self, plot, y_min, y_max):
+        """Apply the padded Y range when Constants.plot_force_yrange is on,
+        else autorange. The range is remembered for _reassert_yranges."""
         self._yrange_last[plot] = (y_min, y_max)
         if Constants.plot_force_yrange:
             plot.setYRange(y_min, y_max)
         else:
             plot.enableAutoRange(axis='y', enable=True)
-        
 
-
-###########################################################################
-    # Updates the source and depending boxes on change
-    ###########################################################################
+    # -------------------------------------------------------------------------
+    # Mode (source) selection, Clear, reference, web check
+    # -------------------------------------------------------------------------
     def _source_changed(self):
-
-        # It is connected to the indexValueChanged signal of the Source ComboBox.
-
-        # single frequency measurement
+        """Mode combo changed (Peak Detection / Single / Multiscan): set the
+        mode-specific widgets and repopulate the port and overtone combos."""
+        # SINGLE: the overtone combo is the selector; no datalog sampling time
         if self._get_source() == SourceType.serial:
-           print(TAG, "Operation mode: {}".format(Constants.app_sources[1]))  # self._get_source().name
+           print(TAG, "Operation mode: {}".format(Constants.app_sources[1]))
            Log.i(TAG, "Operation mode: {}".format(Constants.app_sources[1]))
-
-           # show - hide overtone radio button selector
            self._Overtone_radioBtn_isEnabled(False)
-           
-           # VER 0.1.4 disable datalog sampling time 
            self.ui.cBox_sampling_time.setEnabled(False)
-           
-           # VER 0.1.6 enable frequency selector inly in single mode
            self.ui.cBox_Speed.setEnabled(True)
-           # frequency dropdown is only meaningful in Single Measurement
            self.ui.cBox_Speed.setVisible(True)
-
-           # Phase 3b: reflect the current combo selection on the quick-select row
            self._sync_overtone_buttons_from_speed()
 
-        # calibration
+        # PEAK DETECTION: no overtone selection, no datalog
         elif self._get_source() == SourceType.calibration:
-           print(TAG, "Operation mode:  {}".format(Constants.app_sources[0]))  # self._get_source().name
+           print(TAG, "Operation mode:  {}".format(Constants.app_sources[0]))
            Log.i(TAG, "Operation mode:  {}".format(Constants.app_sources[0]))
-
-           # show - hide overtone radio button selector
            self._Overtone_radioBtn_isEnabled(False)
-           
-           # VER 0.1.4 disable datalog sampling time 
            self.ui.cBox_sampling_time.setEnabled(False)
-           
-           # VER 0.1.6 NOT enable frequency selector in peak detection
            self.ui.cBox_Speed.setEnabled(False)
-           # hidden outside Single Measurement
            self.ui.cBox_Speed.setVisible(False)
 
-
-        # multi frequency measurement
+        # MULTISCAN: every overtone shown, datalog sampling time selectable
         elif self._get_source() == SourceType.multiscan:
-            print(TAG, "Operation mode:  {}".format(Constants.app_sources[2]))  # self._get_source().name
+            print(TAG, "Operation mode:  {}".format(Constants.app_sources[2]))
             Log.i(TAG, "Operation mode:  {}".format(Constants.app_sources[2]))
-
-            # show - hide overtone radio button selector
             self._Overtone_radioBtn_isEnabled(True)
-            
-            # VER 0.1.4 enable datalog sampling time 
             self.ui.cBox_sampling_time.setEnabled(True)
 
-
-            # init radio button
             self.ui.radioBtn_F0.setChecked(True)
             self.ui.radioBtn_F3.setChecked(True)
             self.ui.radioBtn_F5.setChecked(True)
             self.ui.radioBtn_F7.setChecked(True)
             self.ui.radioBtn_F9.setChecked(True)
-
-            # Phase 3b: mirror the all-checked default on the quick-select row
             self._sync_overtone_buttons_from_radios()
-
-            # VER 0.1.6_TEST NOT enable frequency selector in multi
             self.ui.cBox_Speed.setEnabled(False)
-            # hidden outside Single Measurement
             self.ui.cBox_Speed.setVisible(False)
-            
-            # VER 0.1.6 do not update scan selector here 
-# =============================================================================
-#             self._update_scan_selector()
-# =============================================================================
 
-        '''
-        # Clears boxes before adding new
-        self.ControlsWin.ui1.cBox_Port.clear()
-        self.ControlsWin.ui1.cBox_Speed.clear()
-        '''
-        '''
-        TODO 2m
-        '''
-        # Clears boxes before adding new
         self.ui.cBox_Port.clear()
         self.ui.cBox_Speed.clear()
 
-
-        # Gets the current source type
         source = self._get_source()
         ports = self.worker.get_source_ports(source)
         speeds = self.worker.get_source_speeds(source)
-        
-        '''
-        if ports is not None:
-            self.ControlsWin.ui1.cBox_Port.addItems(ports)
-        if speeds is not None:
-            self.ControlsWin.ui1.cBox_Speed.addItems(speeds)
-        if self._get_source() == SourceType.serial:
-            self.ControlsWin.ui1.cBox_Speed.setCurrentIndex(len(speeds) - 1)
-        '''
-        '''
-        TODO 2m
-        '''
-        # set COM port
+
         if ports is not None:
             self.ui.cBox_Port.addItems(ports)
-            
-        # VER 0.1.6_TEST do not populate the freq drop-down in peak detection and multi
-# =============================================================================
-#         if speeds is not None:
-#             self.ui.cBox_Speed.addItems(speeds)
-# =============================================================================
 
-        # populates the drop-down menu with detected freqeuencies
+        # the overtone combo (calibrated frequencies) exists in Single only;
+        # the last item, the fundamental, is selected
         if self._get_source() == SourceType.serial:
             self.ui.cBox_Speed.addItems(speeds)
             self.ui.cBox_Speed.setCurrentIndex(len(speeds) - 1)
 
-
-    ###########################################################################
-    # Gets the current source type
-    ###########################################################################
     def _get_source(self):
-
-        '''
-        #:rtype: SourceType.
-        return SourceType(self.ControlsWin.ui1.cBox_Source.currentIndex())
-        '''
-        '''
-        TODO 2m
-        '''
+        """The selected mode: SourceType.calibration (Peak Detection),
+        .serial (Single) or .multiscan; the combo index is the enum value."""
         return SourceType(self.ui.cBox_Source.currentIndex())
 
-    # LOAD FREQUENCENCIES FILE (one implementation, common/runtimeFiles.py)
+    # PeakFrequencies.txt reader (one implementation, common/runtimeFiles.py)
     load_frequencies_file = staticmethod(runtimeFiles.load_frequencies_file)
 
-###########################################################################
-    # Cleans history plot
-    ###########################################################################
     def clear(self):
-        # new line objects, or a wiped panel: the next tick redraws (B1)
+        """Clear: empty the worker buffers and recreate every curve and
+        legend of the current mode. No-op until the first valid sample."""
+        # new line objects, or a wiped panel: the next tick redraws
         self._plot_dirty = True
         support = self.worker.get_d1_buffer()
         if support.any:
@@ -5622,110 +4179,36 @@ class MainWindow(QtGui.QMainWindow):
                 self._plt2.clear()
                 self._pltD.clear()
                 self._plt4.clear()
-                # VER 0.1.6
                 self._plt0.clear()
-                
+
+                # PlotItem.clear() deleted the curves: create them again
                 if self._get_source() == SourceType.serial:
-                    # VER 0.1.6 after clear the plt create the reference to the lines again 
                     overtone_selected = self._overtones_number_all - self.ui.cBox_Speed.currentIndex() - 1
-                    # reference to the line object frequency   
-                    self._plt2_line = self._plt2.plot(pen = pg.mkPen(color = Constants.plot_color_multi[overtone_selected], 
+                    self._plt2_line = self._plt2.plot(pen = pg.mkPen(color = Constants.plot_color_multi[overtone_selected],
                                                                      width = Constants.plot_line_width))
-                    # reference to the line object dissipation 
-                    self._pltD_line = self._pltD.plot(pen = pg.mkPen(color = Constants.plot_color_multi_diss[overtone_selected], 
+                    self._pltD_line = self._pltD.plot(pen = pg.mkPen(color = Constants.plot_color_multi_diss[overtone_selected],
                                                                      width = Constants.plot_line_width))
-                
-                    # VER 0.1.6 after clear the plt create the reference to the ampli lines again 
                     self._plt0_line = self._plt0.plot(pen=self._curve_color(), width = Constants.plot_line_width)
-                
-                # VER 0.1.6 after clear the plt create the reference to the lines again 
+
                 elif self._get_source() == SourceType.multiscan:
-                    # VER 0.1.6 create the multilines
-                    # legend
                     for idx in range(self._overtones_number_all):
-                        
-                        # frequency multilines 
-                        self._plt2_multiline[idx] = self._plt2.plot(pen = pg.mkPen(color = Constants.plot_color_multi[idx], 
+                        self._plt2_multiline[idx] = self._plt2.plot(pen = pg.mkPen(color = Constants.plot_color_multi[idx],
                                                                                    width = Constants.plot_line_width))
-                        # dissipation multilines 
-                        self._pltD_multiline[idx] = self._pltD.plot(pen = pg.mkPen(color = Constants.plot_color_multi_diss[idx], 
+                        self._pltD_multiline[idx] = self._pltD.plot(pen = pg.mkPen(color = Constants.plot_color_multi_diss[idx],
                                                                                    width = Constants.plot_line_width))
-                        
-                        # amplitude plot replot multiline
                         self._plt0_multiline[idx] = self._plt0.plot(pen = Constants.plot_color_multi[idx])
-                        
-# =============================================================================
-#                 # reference to the line object temperature 
-#                 self._plt4_line = self._plt4.plot(pen=Constants.plot_colors[4])
-# =============================================================================
-                # VER 0.1.6 reference to the line object temperature                 
-                # 
+
                 self._plt4_line = self._plt4.plot(pen=self._curve_color())
-                
-                # VER 0.1.6 do not autoscale here 
-                # enable autoragne here 
-# =============================================================================
-#                 self._plt4.enableAutoRange(axis= 'y', enable = True)
-# =============================================================================
-                # VER 0.1.6 autoscale all plot here 
                 self._autoscale_plot_all(boolean = True)
-                
+
                 if (self._get_source() == SourceType.multiscan):
-                    # VER 0.1.6 update legend
                     self._update_legend()
-                
                 elif (self._get_source() == SourceType.serial):
-                    # VER 0.1.5.a add legend in single mode 
                     self._update_legend_single()
 
-                # VER 0.1.2
-                # clear amplitude and phase sweep plot
-                # VER 0.1.6 do not clear here 
-# =============================================================================
-#                 self._plt0.clear()
-# =============================================================================
-
-
-    ###########################################################################
-    # Reference set/reset
-    ###########################################################################
-# =============================================================================
-#     def reference(self):
-#         import numpy as np
-#         #import sys
-#         support=self.worker.get_d1_buffer()
-#         if support.any:
-#             if str(support[0])!='nan':
-#                 ref_vector1 = [c for c in self.worker.get_d1_buffer() if ~np.isnan(c)]
-#                 ref_vector2 = [c for c in self.worker.get_d2_buffer() if ~np.isnan(c)]
-#                 self._reference_value_frequency = ref_vector1[0]
-#                 self._reference_value_dissipation = ref_vector2[0]
-#                 #sys.stdout.write("\033[K") #clear line
-#                 if self._reference_flag:
-#                     self._reference_flag = False
-#                     print(TAG, "Reference reset!   ", end='\r')
-#                     self._labelref1 = "not set"
-#                     self._labelref2 = "not set"
-#                 else:
-#                     self._reference_flag = True
-#                     d1=float("{0:.2f}".format(self._reference_value_frequency))
-#                     d2=float("{0:.4f}".format(self._reference_value_dissipation*1e6))
-#                     self._labelref1 = str(d1)+ "Hz"
-#                     self._labelref2 = str(d2)+ "e-06"
-#                     print(TAG, "Reference set!     ", end='\r')
-#                     # TODO minor changes: it calculates (in a unelegant way) the frequency y - range axis
-#                     self._vector_reference_frequency[:] = [s - self._reference_value_frequency for s in self._readFREQ]
-#                     # TODO minor changes: it calculates (in a unelegant way) the dissipation y - range axis
-#                     xs = np.array(np.linspace(0, ((self._readFREQ[-1]-self._readFREQ[0])/self._readFREQ[0]), len(self._readFREQ)))
-#                     self._vector_reference_dissipation = xs-self._reference_value_dissipation
-# =============================================================================
-
-    ###########################################################################
-    # Set reference
-    ###########################################################################
     def _toggle_reference(self):
-        # Single Set/Clear Reference toggle. reference() may decline to set (no
-        # valid data yet), so reflect the actual _reference_flag on the label.
+        """SET REF / UNSET REF button. reference() may decline to set (no
+        valid data yet), so the label follows the actual _reference_flag."""
         if self._reference_flag:
             self.reference_not()
         else:
@@ -5733,13 +4216,16 @@ class MainWindow(QtGui.QMainWindow):
         self._update_reference_button()
 
     def _update_reference_button(self):
+        """Reference button label from _reference_flag."""
         self.ui.pButton_Reference.setText(
             "UNSET REF" if self._reference_flag else "SET REF")
 
     def reference(self):
+        """SET REF: store the newest F and D (per overtone in multiscan) as
+        the reference subtracted from the curves. Nothing is cleared."""
         import numpy as np
 
-        # SINGLE
+        # SINGLE: the newest valid sample
         # ---------------------------------------------------------------------
         if self._get_source() == SourceType.serial:
             support = self.worker.get_d1_buffer()
@@ -5747,69 +4233,24 @@ class MainWindow(QtGui.QMainWindow):
                 if str(support[0])!='nan':
                     ref_vector1 = [c for c in self.worker.get_d1_buffer() if ~np.isnan(c)]
                     ref_vector2 = [c for c in self.worker.get_d2_buffer() if ~np.isnan(c)]
-
-                    # get frequency reference value
                     self._reference_value_frequency = ref_vector1[0]
-                    # get dissipation reference value
                     self._reference_value_dissipation = ref_vector2[0]
-
-# =============================================================================
-#                     if self._reference_flag:
-#                         self._reference_flag = False
-#                         print(TAG, "Reference reset!   ", end='\r')
-#                         self._labelref1 = "not set"
-#                         self._labelref2 = "not set"
-#
-#                         # clear all
-#                         self.clear()
-# =============================================================================
-
-
-                    # VER 0.1.2
-                    # changed the function set reference in single mode
-
-                    # set flag reference true
                     self._reference_flag = True
-
                     print(TAG, "Reference set!     ", end='\r')
 
-                    # clear all
-                    # self.clear()
-        # MULTI
+        # MULTISCAN: buffer[0] (the newest sample) of every overtone
         # ---------------------------------------------------------------------
         elif self._get_source() == SourceType.multiscan:
-
-# =============================================================================
-#             if self._reference_flag:
-#                 print(TAG, "Reference reset!   ", end='\r')
-#                 self._reference_flag = False
-#                 # clear all
-#                 self.clear()
-# =============================================================================
-
-            # VER 0.1.2
-            # changed the function set reference in multiscan mode
-
             print(TAG, "Reference set!     ", end='\r')
-
-            # set flag reference true
             self._reference_flag = True
 
-            # get current frequencies overtone array
             for idx in range(self._overtones_number_all):
                 frequency_reference = self.worker.get_F_values_buffer(idx)
                 self._reference_value_frequency_array[idx] = frequency_reference[0]
-
-            # get current dissipation overtone array
             for idx in range(self._overtones_number_all):
                 dissipation_reference = self.worker.get_D_values_buffer(idx)
                 self._reference_value_dissipation_array[idx] = dissipation_reference[0]
 
-    ###########################################################################
-    # Reset reference
-    ###########################################################################
-    # VER 0.1.2
-    # add reset reference button / function
     def reference_not (self):
         """Unset the reference: the curves go back to absolute values.
 
@@ -5821,9 +4262,8 @@ class MainWindow(QtGui.QMainWindow):
         same buffers. What looked like a reset was the wipe.
 
         ⚠️ And clearing is not what the operator asked for: the run is still
-        going and the history on screen is the measurement. `reference()` has
-        had its own `clear()` commented out for that reason; this makes the
-        pair symmetric.
+        going and the history on screen is the measurement. `reference()` does
+        not clear either; the pair is symmetric.
         """
         print(TAG, "Reference reset!   ", end='\r')
         self._reference_flag = False
@@ -5836,151 +4276,62 @@ class MainWindow(QtGui.QMainWindow):
         self._reference_value_frequency_array = [0, 0, 0, 0, 0]
         self._reference_value_dissipation_array = [0, 0, 0, 0, 0]
 
-        # VER 0.1.6 do not set autorange here 
-# =============================================================================
-#         self._plt2.enableAutoRange(axis= 'y', enable = True)
-#         self._pltD.enableAutoRange(axis= 'y', enable = True)
-# =============================================================================
-
-    ###########################################################################
-    # Checking internet connection
-    ###########################################################################
     def internet_on(self):
+       """True when https://openqcm.com/ answers within 2 s."""
        from urllib.request import urlopen
        try:
-           # VER 0.1.4
            url = "https://openqcm.com/"
-           # VER 0.1.4 change timeout on internet connection 
            urlopen(url, timeout = 2)
            return True
        except:
            return False
 
-    ########################################################################################################
-    # Gets information from openQCM webpage and enables download button if new version software is available
-    ########################################################################################################
     def get_web_info(self, autoMode):
-        
-        # VER 0.1.4 UPDATE SOFTWARE
-        # ---------------------------------------------------------------------
-        
-        # webpage with release information in form of HTML table
+        """Compare Constants.app_version with the version published on the
+        openQCM website (an HTML table read with pandas) and say when a newer
+        one exists. autoMode True = start-up check, pop-up only for an update;
+        False = Help > Software, always answers. Silent when offline."""
         html_address_next_version = 'https://openqcm.com/shared/next/openqcm_next_software_version.html'
-        
+
         import pandas as pd
-        # check if an Internet connection is active
         self._internet_connected = self.internet_on()
-        
-        # internet connection 
+
         if self._internet_connected:
-            
+
             labelweb2 = 'ONLINE'
             print (TAG,'Checking your internet connection {} '.format(labelweb2))
-            
-            # read the html table webpage 
+
+            # row 1 of the table: software version, firmware version
             data_frame_table = pd.read_html(html_address_next_version)
-            
-# =============================================================================
-#             
-#             print (len(data_frame_table))
-#             print (data_frame_table[0])
-# =============================================================================
-            
             software_version = data_frame_table[0].iloc[1][0]
             firmware_version = data_frame_table[0].iloc[1][1]
-            
-# =============================================================================
-#             print (software_version)
-#             print (firmware_version)
-# =============================================================================
-            
-            # CHECK VERSION AND UPDATE 
-            if (software_version != Constants.app_version): 
-                
+
+            if (software_version != Constants.app_version):
+
                 print ("SOFTWARE UPDATE")
                 PopUp.info_not_blocking_rtf(self, "UPDATE SOFTWARE",
-                                            "Update Software new version " + str(software_version) + "<br>" + "<br>" + 
-                                            "Please visit the openQCM Webpage and download the latest version of the opeQCM python software" + "<br>" + "<br>" + 
+                                            "Update Software new version " + str(software_version) + "<br>" + "<br>" +
+                                            "Please visit the openQCM Webpage and download the latest version of the opeQCM python software" + "<br>" + "<br>" +
                                             "<a href='https://openqcm.com/openqcm-next-software/'>openQCM NEXT Software webpage</a>")
-                                                                                
-            elif (software_version == Constants.app_version): 
+
+            elif (software_version == Constants.app_version):
                 if (autoMode == True):
                     print ("openQCM Next python software version " + str(Constants.app_version))
-                else: 
+                else:
                     print ("openQCM Next python software version " + str(Constants.app_version))
-                    PopUp.info_not_blocking_rtf(self, "Software Information", 
+                    PopUp.info_not_blocking_rtf(self, "Software Information",
                                                 "Software Version " +  str(Constants.app_version) + "<br>"
                                                 "openQCM Next most recent software. " + "<br>"  + "<br>"
-                                                "For more info please visit " + "<br>" 
+                                                "For more info please visit " + "<br>"
                                                 "<a href='https://openqcm.com/openqcm-next-software/'>openQCM NEXT Software webpage</a>"
                                                 )
-        
-                
-        # no internet connection alert    
+
         else:
             labelweb2 = 'OFFLINE'
             print (TAG,'Checking your internet connection {} '.format(labelweb2))
-            # TODO set a pop up alert if noyt connected to internet 
-            
-        
-# =============================================================================
-#         # Get latest info from openQCM webpage
-#         c_types = {
-#                    '1': '1',
-#                    '2': '2',
-#                    '3': '3',}
-#         r_types = {
-#                    '1': 'A',
-#                    '2': 'B',
-#                    '3': 'C',}
-#         if self._internet_connected:
-#            color = '#00c600'
-#            labelweb2 = 'ONLINE'
-#            print (TAG,'Checking your internet connection {} '.format(labelweb2))
-#            tables = pd.read_html('https://openqcm.com/shared/news.html', index_col=0, header=0, match='1')
-#            
-#            # VER 0.1.4 TODO check version   
-#            df = tables[0]
-#            print (df)
-#            # create empty list of string
-#            self._webinfo = ["" for x in range(len(df.columns)*len(df.index))] #len(df.columns)*len(df.index)=9
-#            # row acess mode to Pandas dataframe
-#            k=0
-#            for j in [1,2,3]:
-#               for i in [1,2,3]:
-#                   self._webinfo[k]= str(df.loc[r_types[str(j)], c_types[str(i)]])
-#                   k+=1
-#             # check for update
-#            if self._webinfo[0] == Constants.app_version:
-#               labelweb3 = 'last version installed!'
-#            else:
-#               labelweb3 = 'version {} available!'.format(self._webinfo[0])
-#               '''
-#               self.InfoWin.ui3.pButton_Download.setEnabled(True)
-#               '''
-#               '''
-#               TODO 2m set enabled infowin buton download
-#               '''
-#         else:
-#            color = '#ff0000'
-#            labelweb2 = 'OFFLINE'
-#            labelweb3 = 'Offline, unable to check'
-#            print (TAG,'Checking your internet connection {} '.format(labelweb2))
-# =============================================================================
 
-        '''
-        self.InfoWin.ui3.lweb2.setText("<font color=#0000ff > Checking your internet connection &nbsp;&nbsp;&nbsp;&nbsp;</font><font size=4 color={}>{}</font>".format(color,labelweb2))
-        self.InfoWin.ui3.lweb3.setText("<font color=#0000ff > Software update status </font>" + labelweb3)
-        '''
-        '''
-        TODO 2m set infowin internet connection adn software update
-        '''
-
-    # VER 0.1.6 open a second window for TEC current monitoring   
-    # ------------------------------------------------------------------
-    # Tools > Tec Current: the TEC drive current, live (ui/tecCurrentView.py)
-    # ------------------------------------------------------------------
     def _open_tec_current_view(self):
+        """Tools > Tec Current: the TEC drive current, live (ui/tecCurrentView.py)."""
         from openQCM.ui.tecCurrentView import TecCurrentDialog
 
         if self._tec_current_view is not None:
