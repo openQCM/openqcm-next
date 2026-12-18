@@ -352,28 +352,9 @@ class Worker:
         """Drain every queue (the last data still reach the buffers and the
         datalog), then stop the acquisition process: graceful join for Peak
         Detection, terminate() for Single / Multiscan."""
-        self.consume_queue1()
-        self.consume_queue2()
-        self.consume_queue3()
-        self.consume_queue4()
-        # ⚠️ F and D BEFORE the temperature queue: the temperature message of an
-        # overtone is posted after its F and D and is what triggers the datalog
-        # row (store_data), so the row must find this overtone's values already
-        # in the stores. Queue order is the only ordering there is between
-        # separate multiprocessing queues.
-        self.consume_queue_F_multi()
-        self.consume_queue_D_multi()
-        self.consume_queue5()
-        self.consume_queue6()
-        # the TEC-current queue too: every queue is drained before the process
-        # goes, or its last samples are lost and a non-empty queue is left behind
-        self.consume_queueCurrentTec()
-        self.consume_queue_A_multi()
-        self.consume_queue_GB_multi()
-        self.consume_queue_P_multi()
-        # the last lines the process wrote before it was told to stop
-        self.consume_queue_message()
-        self.consume_queue_pid()
+        # every queue, so the last data still reach the buffers and the datalog
+        # (the TEC-current one included: its last samples used to be lost)
+        self.consume_all()
 
         if self._acquisition_process is not None and self._acquisition_process.is_alive():
             # Signal the process to stop (sets its _exit event).
@@ -408,8 +389,38 @@ class Worker:
         Log.i(TAG, "Processes finished")
 
 
+    def consume_all(self):
+        """Drain every queue, in the one order that is correct.
+
+        Called by MainWindow._update_plot on every plot tick and by stop().
+        ⚠️ One method for both, because the order matters and two copies of it
+        had drifted apart: _update_plot drained the temperature queue (which
+        writes the datalog row) BEFORE F and D, the opposite of what stop() and
+        the comment below require.
+        """
+        self.consume_queue1()
+        self.consume_queue2()
+        self.consume_queue3()
+        self.consume_queue4()
+        # ⚠️ F and D BEFORE the temperature queue: the temperature message of an
+        # overtone is posted after its F and D and is what triggers the datalog
+        # row (store_data), so the row must find this overtone's values already
+        # in the stores. Queue order is the only ordering there is between
+        # separate multiprocessing queues.
+        self.consume_queue_F_multi()
+        self.consume_queue_D_multi()
+        self.consume_queue5()
+        self.consume_queue6()
+        self.consume_queueCurrentTec()
+        self.consume_queue_A_multi()
+        self.consume_queue_GB_multi()
+        self.consume_queue_P_multi()
+        # lines for the System Log, and a Read PID answer
+        self.consume_queue_message()
+        self.consume_queue_pid()
+
     # ---- queue draining: Single / Peak Detection channels ----
-    # Called by MainWindow._update_plot on every plot tick and by stop().
+    # Called through consume_all(), never one by one.
     # Each empties one queue into its _queue_dataX handler (below).
 
     def consume_queue1(self):

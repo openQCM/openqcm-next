@@ -83,11 +83,8 @@ class _Harness(object):
         time.sleep(0.02)                   # the feeder threads have to land the messages
 
     def drain(self):
-        # the worker's own order (core/worker.py, the consume block)
-        self.w.consume_queue_F_multi()
-        self.w.consume_queue_D_multi()
-        self.w.consume_queue5()
-        self.w.consume_queue6()
+        # the worker's own drain, the one _update_plot and stop() both call
+        self.w.consume_all()
 
     def run(self, pattern):
         for c in range(CYCLES):

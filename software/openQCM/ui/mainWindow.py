@@ -3163,34 +3163,15 @@ class MainWindow(QtGui.QMainWindow):
            changed (only re-assert the Y ranges); otherwise redraw the curves,
            with or without the reference subtracted.
         """
-        self.worker.consume_queue1()
-        self.worker.consume_queue2()
-        self.worker.consume_queue3()
-        self.worker.consume_queue4()
-        # the datalog row is written while this queue is consumed
-        self.worker.consume_queue5()
-        self.worker.consume_queueCurrentTec()
-        # general error queue
-        self.worker.consume_queue6()
-        # lines from the acquisition process for the System Log
-        self.worker.consume_queue_message()
+        # every queue, in the worker's order (F and D before the temperature
+        # message that writes the datalog row)
+        self.worker.consume_all()
         # a Read PID the acquisition process was asked to make
-        self.worker.consume_queue_pid()
         reported = self.worker.pop_pid_reported()
         if reported is not None:
             self._show_pid_reported(reported, "read by the acquisition between sweeps")
-
-        self.worker.consume_queue_F_multi()
-        self.worker.consume_queue_D_multi()
-
-        self.worker.consume_queue_A_multi()
-        # The phase sweep has to be drained whether anything draws it or not:
-        # MultiscanProcess fills its queue on every sweep.
-        self.worker.consume_queue_P_multi()
-
-        # exact G/B spectra for the live impedance panel
-        self.worker.consume_queue_GB_multi()
-        # single mode ships them too since 2026-12-17, for its one overtone; the
+        # single mode ships the exact G/B spectra too since 2026-12-17, for its
+        # one overtone; the
         # multiscan branches below refresh the panel themselves
         if (self._get_source() == SourceType.serial
                 and getattr(self, "_single_overtone", None) is not None):
