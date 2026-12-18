@@ -5,6 +5,17 @@ Conventional Commits. Versions are marked by Git tags.
 
 ## [Unreleased] — `impedance-analysis`
 
+### Research — manuscript v0.3 and SI aligned (2026-12-18)
+
+`f67d6dc`: `research/paper/manuscript/manuscript.md` rewritten for Sensors (MDPI, Communication) around
+four results — admittance reconstruction from the AD8302 outputs, the phase-shifted Lorentzian for f and Γ,
+Kanazawa–Gordon in water and isopropanol, glucose as a KG-3 test against the CRC density and viscosity
+(`analysis/run_glucose_kg3.py`, `results/v2/asis/glucose_kg3_crc.csv`). Only the openQCM NEXT cited; Table 2
+moved to the SI. Nine figures (`figures_v2/fig01`…`fig09`, file numbers = figure numbers); the SI renumbered
+to the main text, S-prefixed in `si.tex`, with Table S12 (glucose reference) and the fundamental (S5). Open:
+S12 bill of materials (placeholder), Bredée 1940 / NBS 1916 entries to verify against the originals. v0.2 text
+in `manuscript/archive/manuscript_v0.2_2026-10-16.md`. PDFs: `main.pdf` 18 pp., `si.pdf` 35 pp.
+
 ### Changed — the `_amplitude` comparison datalog writes `main`'s D in ppm (2026-12-18)
 
 `9e667f8`: it holds `main`'s pair of the same sweep, and `main` publishes D = band / F in ppm since

@@ -616,18 +616,16 @@ MAG/PHASE signals (software post-processing; same firmware/protocol as the class
   or earlier, whose sweep average carried 1/500 of the previous point (+0.2 % on the counts; §3,
   "Firmware 0.1.5d"). The numbers in those pages, `handoff-tables.md` included, contain it; within a
   sweep it can be undone offline on the dumps.
-- **Manuscript v0.2** (2026-10-08): `research/paper/` — main text, SI, change log, compiled arXiv PDFs, the v2
-  analysis pipeline (`analysis/run_v2.py`, `make_figures_v2.py`, `make_si.py`, `md2tex.py`), the literature package
-  and the notes (theory check, number check, running list, remaining experiments). Start from
-  `research/paper/README.md`. The repository's "8 %" claim is now stated per overtone and dataset there.
-  Revised 2026-10-09 (`e5c85e2`): Figs. 3, 4, 6–8 from the figure handoff (`analysis/make_figures_v2b.py`); Fig. 7c,d
-  shows the glucose shifts relative to water against concentration, and the glucose √(ρη) is stated everywhere as a
-  Kanazawa–Gordon-based estimate, not a measurement. Pending: Marco's approval of Figs. 6 and 8
-  (`manuscript/CHANGELOG_v0.2.md`, open items).
-  Manual review in progress: Marco annotates `arxiv/main_review.pdf` (line-numbered) in Preview; extract the
-  annotations with PyMuPDF (Preview's empty text boxes have no /Contents: skip them) and apply them to
-  `manuscript/manuscript.md`, then regenerate. Round 1 (2026-10-16) applied; the paper no longer names board 1920
-  ("first instrument") nor the 2026-09-10 run; Fig. 1 source is `figures_v2/fig01_measurement_circuit.svg` (Inkscape).
+- **Manuscript v0.3** (2026-12-18, `f67d6dc`): `research/paper/` — main text for Sensors (MDPI, Communication), SI,
+  compiled PDFs in `arxiv/` (`main.pdf`, line-numbered `main_review.pdf`, `si.pdf`), the v2 analysis pipeline
+  (`analysis/run_v2.py`, `run_glucose_kg3.py`, `make_figures_v2.py` → Figs. 2–4 and SI, `make_figures_v2b.py` →
+  Figs. 5–9, `make_si.py` fills `supporting_information.template.md`, `md2tex.py`). Start from
+  `research/paper/README.md`. Regenerate: `make_figures_v2.py`, `make_si.py`, `md2tex.py`, then pdflatex/bibtex in
+  `arxiv/`. Style and decisions of Marco's review (concept first, numbers in support; no "from X to Y", no arrows
+  in headings; only openQCM NEXT cited; no acquisition dates in the text) are in the v0.3 text itself. Open: SI S12
+  bill of materials (placeholder), Bredée 1940 / NBS 1916 bibliographic details. Review workflow: Marco reads
+  `arxiv/main_review.pdf` and sends corrections in chat; Fig. 1 source is `figures_v2/fig01_measurement_circuit.svg`
+  (Inkscape). v0.2 text archived in `manuscript/archive/`.
 - **First liquid run with both datalogs** (air → isopropanol → water, board 1920, 2026-09-10):
   `research/air-ipa-water-1920-2026-09-10/` — README with the Kanazawa–Gordon comparison, the two
   raw CSVs, the scripts. ΔΓ from this branch's D is within ±8 percent of the theory on overtones 3–9;
