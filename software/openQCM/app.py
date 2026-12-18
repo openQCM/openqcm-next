@@ -1,12 +1,19 @@
+"""Application entry point of openQCM NEXT (GUI process).
+
+``OPENQCM`` moves the cwd to the software folder (runtime files are read by
+relative path), sets up logging and the file-descriptor limit, creates the
+QApplication and the MainWindow (ui/mainWindow.py) and runs the Qt event loop.
+Started by software/run.py. freeze_support() makes the multiprocessing
+children of a frozen (PyInstaller) build work.
+"""
 from multiprocessing import freeze_support
 import sys
-import os #add
+import os
 
-# VER 0.1.2
-# importing from PyQt5 or PySide2 
+# PyQt5 is the supported binding; PySide2 is a best-effort fallback.
 try:
     from PyQt5 import QtGui
-except:  
+except:
     from PySide2 import QtGui
 
 from openQCM.common.architecture import Architecture,OSType
@@ -16,22 +23,20 @@ from openQCM.common.logger import Logger as Log
 from openQCM.core.constants import MinimalPython
 from openQCM.ui import mainWindow
 
-TAG = ""#"[Application]"
+# Prefix of console/log lines; empty on purpose (the System Log stamps time).
+TAG = ""
 
 # the folder that holds the openQCM package, run.py and the runtime files
 SOFTWARE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 
-###############################################################################
-# Main Application
-###############################################################################
 class OPENQCM:
-    
-    ###########################################################################
-    # Initializing values for application
-    ###########################################################################
+    """The application: process setup, QApplication, main window."""
+
     def __init__(self, argv=sys.argv):
-          
+        """Prepare the process (cwd, logger, fd limit) and the QApplication;
+        on Windows also the console title and the taskbar app id."""
+
         freeze_support()
         # ⚠️ Every runtime file is read and written by a path RELATIVE to the
         # software folder (openQCM/config.txt, the peak and calibration files,
@@ -53,40 +58,25 @@ class OPENQCM:
                 before, after, fdLimit.describe()))
             Log.i(TAG, "file descriptor limit: {} -> {}".format(before, after))
         self._app = QtGui.QApplication(argv)
-        ##
         if Architecture.get_os() is OSType.windows:
-          '''
-          # Python console position and dimensions
-          import win32gui
-          xpos = 10
-          ypos = 10
-          width = 980
-          length = 510
-          def enumHandler(hwnd, lParam):
-             if win32gui.IsWindowVisible(hwnd):
-                win32gui.MoveWindow(hwnd, xpos, ypos, width, length, True)   
-          win32gui.EnumWindows(enumHandler, None)
-          '''
-          # Set python console title 
+          # Set python console title
           import ctypes
           ctypes.windll.kernel32.SetConsoleTitleW("Real-Time openQCM GUI - command line")
-          
-          # icon do the magin in windos OS solution here https://stackoverflow.com/a/12522799/4030282
+
+          # own taskbar icon on Windows: https://stackoverflow.com/a/12522799/4030282
           myappid = "openqcm.arbitrary.string"
           ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID(myappid)
-          
-    
-    ###########################################################################
-    # Runs the application
-    ###########################################################################
+
     def run(self):
+        """Check the Python version, build and show the main window, run the
+        event loop until the window closes, then close() (sys.exit)."""
         if Architecture.is_python_version(MinimalPython.major, minor=MinimalPython.minor):
-            print(TAG,"Path:",os.path.dirname(__file__)) #add
+            print(TAG,"Path:",os.path.dirname(__file__))
             print('')
             print(TAG,"Application started")
             Log.i(TAG, "Application started")
             win = mainWindow.MainWindow(samples=self._args.get_user_samples())
-            
+
             # set application icon (dock / taskbar + default for all windows).
             # Absolute, module-relative path (the old '\\icon\\favicon.ico' was
             # a broken Windows path that never resolved on macOS/Linux).
@@ -94,26 +84,20 @@ class OPENQCM:
                                      "res", "icon", "favicon.png")
             if os.path.exists(_app_icon):
                 self._app.setWindowIcon(QtGui.QIcon(_app_icon))
-            
-            # VER 0.1.2
-            # set style 
-            # remove set style 
-            
-            # VER 0.1.6: Set style in Fusion mode for compatibility with operating system
+
+            # Fusion: the same widget style on every operating system
             self._app.setStyle('Fusion')
-            
-            # the show must go on
+
             win.show()
-            
-            # VER 0.1.2
-            # execute the application in PyQt or PySide style 
+
+            # exec() in PyQt5, exec_() in PySide2
             if 'PyQt5' in sys.modules:
-                # VER 0.1.6b firmware check moved to the serial connection
+                # firmware check moved to the serial connection
                 # (see MainWindow._toggle_serial_connection)
                 self._app.exec()
             else:
                 self._app.exec_()
-                
+
             print(TAG, "Finishing Application...")
             print(TAG, "Application closed")
             Log.i(TAG, "Finishing Application...\n")
@@ -123,29 +107,23 @@ class OPENQCM:
             self._fail()
         self.close()
 
-    ###########################################################################
-    # Closes application
-    ###########################################################################
     def close(self):
+        """Leave the event loop, close the log and exit the interpreter."""
         self._app.exit()
         Log.close()
         sys.exit()
-               
-    ###########################################################################
-    # Initializing logger
-    ###########################################################################
+
     @staticmethod
     def _init_logger():
+        """Parse the command-line arguments and set the log level; returns them."""
         args = Arguments()
         args.create()
         args.set_user_log_level()
         return args
-    
-    ###########################################################################
-    # Specifies the minimal Python version required
-    ###########################################################################
+
     @staticmethod
     def _fail():
+        """Report that the Python version is below MinimalPython."""
         txt = str("Application requires Python {}.{} to run".format(MinimalPython.major, MinimalPython.minor))
         print(TAG, txt)
         Log.e(TAG, txt)

@@ -1,3 +1,25 @@
+"""Peak Detection (calibration) acquisition process.
+
+Runs in its OWN process (multiprocessing.Process), spawned by core/worker.py
+when the user starts Peak Detection; while it runs it owns the serial port.
+
+What it does, once per run:
+  1. sweeps 1-51 MHz in ``Constants.calib_sections`` sections of
+     ``calib_fRange`` Hz at ``calib_fStep`` Hz (command ``start;stop;step``,
+     reply ``mag_bits;phase_bits`` lines ending with an ``s``), and
+     concatenates them into one amplitude (dB) and one phase (deg) array;
+  2. removes a polynomial baseline from both (``baseline_correction``);
+  3. finds the fundamental between 1 and 12 MHz and the 3rd..9th overtones
+     around n * fundamental (``peak_detection_qcm_*``);
+  4. classifies the crystal as 5 or 10 MHz from the fundamental and writes
+     PeakFrequencies.txt, PeakFrequenciesRT.txt and the full calibration sweep
+     (Calibration_5MHz/10MHz file) used as baseline by the measurement modes.
+
+Queues (ParserProcess): add1/add2 the growing amplitude/phase sweep, then the
+baseline-corrected one; add6 per-section progress and error flags; add5 the
+final result [flag, flag2] (0, 0 = success), or [-1, 0] when the user stopped
+the run (the GUI keys the cancellation off that sentinel).
+"""
 import multiprocessing
 import time
 from openQCM.core.constants import Constants
@@ -9,227 +31,179 @@ from serial.tools import list_ports
 import numpy as np
 import scipy.signal
 
-# VER 0.1.6
+
+# Prefix of console/log lines; empty on purpose (the System Log stamps time).
+TAG = ""
 
 
-TAG = ""#"[Calibration]"
-
-
-# Global definition and params of the peak detection algorithm 
-# define the sweep minimum frequency  1 MHz for fundamental frequency detection  
+# ---- peak detection parameters (sweep step 500 Hz) ----
+# window searched for the fundamental: 1-12 MHz
 freq_sweep_min = 1000000
-# define the sweep maximum frequency 12 MHz for fundamental frequency detection  
 freq_sweep_max = 12000000
 
-# 6000 points corresponds to 6000 points x 500 Hz = 3 MHz
-# points specifies how many points on each side of a point to use for 
-# the comparison to consider the point as a relative extrema
-points = 6000  
+# argrelextrema order for the fundamental: a maximum must dominate 6000 points
+# on each side, 6000 x 500 Hz = 3 MHz
+points = 6000
 
-# define the half interval around the overtone 250 KHz 
+# half-width of the window searched around each n * fundamental: 250 kHz
 freq_range_half = 250000
 
-# 200 points corresponds to 200 points x 500 Hz = 100 KHz TODO intervallo troppo grande
-# points_overtone specifies how many points on each side of a point to use for 
-# the comparison to consider the point as a relative extrema
+# argrelextrema order for the overtones: 100 x 500 Hz = 50 kHz on each side.
+# TODO: find the best range for the overtone peak detection.
+points_overtone = 100
 
-# VER 0.1.6 TODO trova il range di frequenza migliore per peak detection degli overtoni
-points_overtone = 100 #200  
-
+# overtones above this frequency (Hz, end of the sweep) are not searched
 maximum_freq_limit = 51000000
 
-###############################################################################
-# Process for the serial package and the communication with the serial port
-# Processes incoming data and calculates outgoing data by the algorithms
-###############################################################################
+
 class CalibrationProcess(multiprocessing.Process):
-    
-    
-    ###########################################################################
-    # BASELINE ESTIMATION
-    # Estimates Baseline with Least Squares Polynomial Fit (LSP)
-    ###########################################################################
+    """Peak Detection child process: wide sweep, baseline, peak search,
+    calibration files. See the module docstring."""
+
+    # ---- baseline ----
     def baseline_estimation(self,x,y,poly_order):
-        # Least Squares Polynomial Fit (LSP)
-        coeffs = np.polyfit(x,y,poly_order) 
-        # Evaluate a polynomial at specific values
-        poly_fitted = np.polyval(coeffs,x) 
-        return poly_fitted,coeffs       
-      
-        
-    ###########################################################################
-    # BASELINE CORRECTION
-    # estimates signal-baseline for amplitude and phase
-    ###########################################################################
+        """Least-squares polynomial fit of y(x): returns (fitted values, coefficients)."""
+        coeffs = np.polyfit(x,y,poly_order)
+        poly_fitted = np.polyval(coeffs,x)
+        return poly_fitted,coeffs
+
     def baseline_correction(self,readFREQ,data_mag,data_ph):
-        
-        # input signal Amplitude
+        """Subtract a ``Constants.BASELINE_POLY_ORDER`` polynomial baseline from
+        amplitude and phase; returns (amplitude, phase) baseline-corrected."""
         (self._polyfitted_all,self._coeffs_all) = self.baseline_estimation(readFREQ,data_mag,Constants.BASELINE_POLY_ORDER)
         self._mag_beseline_corrected_all = data_mag-self._polyfitted_all
-        
-        # input signal Phase
+
         (self._polyfitted_all_phase,self._coeffs_all_phase) = self.baseline_estimation(readFREQ,data_ph,Constants.BASELINE_POLY_ORDER)
-        self._phase_beseline_corrected_all = data_ph - self._polyfitted_all_phase 
+        self._phase_beseline_corrected_all = data_ph - self._polyfitted_all_phase
         return self._mag_beseline_corrected_all, self._phase_beseline_corrected_all
-    
-    
-    # VER 0.1.6 Peak Detection QCM fundamental 
-    def peak_detection_qcm_fundamental (self, freq, mag, phase): 
-        # peak detection of fundamental resonance frequency of QCM 
-        
-        # init the numpy array frequency 
+
+
+    # ---- peak detection ----
+    def peak_detection_qcm_fundamental (self, freq, mag, phase):
+        """Fundamental frequency (Hz): the highest relative maximum of the
+        amplitude between freq_sweep_min and freq_sweep_max. None when there is
+        no amplitude maximum or no phase maximum in that window."""
         freq_arr = np.array(freq)
-        # init the numpy array magnitude 
         mag_arr = np.array(mag)
-        # init the numpy array phase 
         phase_arr = np.array(phase)
-           
-        # get min frequency index 
+
         idx_min = np.where(freq_arr == freq_sweep_min)[0][0]
-        # get max frequency index
         idx_max = np.where(freq_arr == freq_sweep_max)[0][0]
-                
-        # array subset 
+
         freq_arr_sub = freq_arr[idx_min : idx_max : 1]
         mag_arr_sub = mag_arr[idx_min : idx_max : 1]
         phase_arr_sub = phase_arr[idx_min : idx_max : 1]
-        
-        # Calculate the relative extrema of data using scipy.signal.argrelextrema
-        # scipy.signal.argrelextrema(data, comparator, axis=0, order=1, mode='clip')
-        # Returns: indices of the maxima in arrays of integers
-        
-        # find the local maximum points
+
+        # relative maxima (scipy.signal.argrelextrema)
         # ⚠️ [0]: argrelextrema returns a TUPLE of index arrays, so len() of the
         # bare result is 1 even when no maximum exists, and argmax of the empty
         # selection raised -- outside the try of run(), which killed the process
         # and left the window on "please wait..." for ever (2026-12-17).
         idx_mag_max_arr = scipy.signal.argrelextrema( data = mag_arr_sub, comparator = np.greater, order = points)[0]
         idx_phase_max_arr = scipy.signal.argrelextrema( data = phase_arr_sub, comparator = np.greater, order = points)[0]
-        
+
         # No amplitude maximum, or no phase maximum, is no fundamental: None,
         # and run() reports a failed calibration. The phase maximum is not used
         # otherwise, but requiring it keeps what the code always did -- a sweep
         # with no phase maximum stopped Peak Detection.
         if idx_mag_max_arr.size == 0 or idx_phase_max_arr.size == 0:
             return None
-        
-        # get the index of maximum amplitude
+
         idx_mag_max = np.argmax(mag_arr_sub[idx_mag_max_arr])
-        
-        # frequency of maximum amplitude  
         f_mag_max = freq_arr_sub[idx_mag_max_arr][idx_mag_max]
-                       
-        # return the QCM fundamental frequency 
         return f_mag_max
-        
-    # VER 0.1.6 Peak Detection QCM overtones 
-    # VER 0.1.6 TODO prova a migliorare il peak detection degli overtoni, per verificare se quello che trovo è proprio una risonanza 
+
     def peak_detection_qcm_overtones (self, freq, mag, phase, freq_fundamental):
-        
-        # the n odd overtones array 
+        """Overtone frequencies (Hz) for n = 3, 5, 7, 9 (those below
+        maximum_freq_limit): the highest amplitude maximum within
+        +-freq_range_half of n * fundamental. A slot is NaN (kept in place, see
+        below) when there is no amplitude maximum, when the amplitude and phase
+        maxima are further apart than calib_fStep * points_overtone / 4, or when
+        the phase maximum does not exceed 10 deg.
+
+        TODO: improve the overtone check, to verify that what is found really
+        is a resonance.
+        """
         overtones_n = [3, 5, 7, 9]
-        # as numpy array 
         np.asarray(overtones_n)
-        # the overtones frequency array 
         overtones_f = np.array(overtones_n) * freq_fundamental
-        
-        # delete the overtones exceeding the maximum frequency limit 
+
+        # drop the overtones above the end of the sweep
         overtones_f = np.delete(overtones_f, np.argwhere(overtones_f > maximum_freq_limit))
-         
-        # init the numpy array frequency 
+
         freq_arr = np.array(freq)
-        # init the numpy array magnitude 
         mag_arr = np.array(mag)
-        # init the numpy array phase 
         phase_arr = np.array(phase)
-        
-        # init the frequency overtones numpy array
+
         frequency_overtones = np.zeros(len(overtones_f))
-        # Array to hold frequency differences
-        freq_diff_arr = np.zeros(len(overtones_f))  
-        # array to hold phase maximum values 
+        # |f(amplitude max) - f(phase max)| per overtone
+        freq_diff_arr = np.zeros(len(overtones_f))
+        # phase maximum (deg) per overtone
         phase_max_arr = np. zeros(len(overtones_f))
-   
-        # cycle on overtones to get the frequency  
+
         for i in range (len(overtones_f)):
 
- 
-            # get min and max frequency index
+            # window of +-freq_range_half around n * fundamental
             idx_min = np.abs(freq_arr - (overtones_f[i] - freq_range_half)).argmin()
             idx_max = np.abs(freq_arr - (overtones_f[i] + freq_range_half)).argmin()
-            
 
-            # array subset 
             freq_arr_sub = freq_arr[ idx_min : idx_max : 1]
             mag_arr_sub = mag_arr[ idx_min : idx_max : 1]
             phase_arr_sub = phase_arr[ idx_min : idx_max : 1]
-            
-            
-            # OPTION 1 
-            # -----------------------------------------------------------------
-            
-            # OPTION 2
-            # -----------------------------------------------------------------
-            
-            # find the local maximum points for magnitude and phase
+
+            # local maxima of amplitude and phase
             # [0]: the index array, not the tuple (see peak_detection_qcm_fundamental)
             idx_mag_max_arr = scipy.signal.argrelextrema( data = mag_arr_sub, comparator = np.greater, order = points_overtone)[0]
             idx_phase_max_arr = scipy.signal.argrelextrema(data=phase_arr_sub, comparator=np.greater, order=points_overtone)[0]
-            
-            # get the index of maximum amplitude and phase
+
+            # highest amplitude maximum and highest phase maximum
             if len(idx_mag_max_arr) > 0:
                 idx_mag_max = np.argmax(mag_arr_sub[idx_mag_max_arr])
                 f_mag_max = freq_arr_sub[idx_mag_max_arr][idx_mag_max]
             else:
                 f_mag_max = None
-            
+
             if len(idx_phase_max_arr) > 0:
                 idx_phase_max = np.argmax(phase_arr_sub[idx_phase_max_arr])
                 f_phase_max = freq_arr_sub[idx_phase_max_arr][idx_phase_max]
-                # index of maximum phase in global array idx_phase_max_arr
                 idx_phase_max_global = idx_phase_max_arr[idx_phase_max]
-                # store the value of phase maximim value for i-index
                 phase_max_arr[i] = phase_arr_sub[idx_phase_max_global]
 
             else:
                 f_phase_max = None
-            
+
             # Store the frequency of maximum amplitude; no amplitude maximum
             # is no overtone, and is discarded below like a failed check
             if f_mag_max is not None:
                 frequency_overtones[i] = f_mag_max
             else:
                 frequency_overtones[i] = np.nan
-           
-            # Calculate and store the frequency difference if both maxima are found
+
+            # amplitude-vs-phase maximum distance, when both exist
             if f_mag_max is not None and f_phase_max is not None:
                 freq_diff_arr[i] = np.abs(f_mag_max - f_phase_max)
             else:
-                freq_diff_arr[i] = None  # or np.nan to indicate unavailable comparison
-        
-        # Frequency difference threshold
-        diff_threshold = (Constants.calib_fStep * points_overtone)/4    
-        
-        # Define the phase threshold in degrees TODO make it global 
+                freq_diff_arr[i] = None  # stored as NaN (float array)
+
+        # maximum amplitude-vs-phase maximum distance (Hz): 12.5 kHz
+        diff_threshold = (Constants.calib_fStep * points_overtone)/4
+
+        # minimum phase maximum (deg). TODO: move to Constants.
         phase_threshold = 10
-        
-        # Array to track indices of frequencies to discard
+
         indices_to_discard = []
-        
-        # Loop through frequency differences to check against the diff_threshold
+
         for i, diff in enumerate(freq_diff_arr):
             if diff is not None and diff > diff_threshold:
                 print(f"Frequency difference at overtone {i} exceeds threshold ({diff_threshold}): {diff}. It will be discarded.")
                 indices_to_discard.append(i)
-                
-        # Adding check for phase values that do not exceed the threshold
+
         for i, phase_max in enumerate(phase_max_arr):
             if phase_max <= phase_threshold:
                 print(f"Phase maximum at overtone {i} does not exceed threshold ({phase_threshold} degrees): {phase_max}. It will be discarded.")
                 if i not in indices_to_discard:  # Avoid duplicates
                     indices_to_discard.append(i)
-            
-        
+
         # Discard the corresponding frequencies by marking them NaN, IN PLACE.
         # ⚠️ Not np.delete: that compacted the array, and every consumer reads
         # slot i as harmonic 2i+1 -- with the 5th discarded, the 7th was swept
@@ -242,44 +216,38 @@ class CalibrationProcess(multiprocessing.Process):
                 print(f"No amplitude maximum at overtone {i}. It will be discarded.")
                 indices_to_discard.append(i)
         frequency_overtones_filtered[indices_to_discard] = np.nan
-         
-        # return the QCM overtones 
-        # return (frequency_overtones)
-        # return the QCM overtones filtered
         return (frequency_overtones_filtered)
 
-     
-    ###########################################################################
-    # Initializing values for process
-    ###########################################################################
+    # ---- construction and port setup (GUI process, before start()) ----
     def __init__(self, parser_process):
         """
-        :param parser_process: Reference to a ParserProcess instance.
+        :param parser_process: the Worker's ParserProcess (queues to the GUI).
         :type parser_process: ParserProcess.
         """
         multiprocessing.Process.__init__(self)
+        # set by stop() (Stop button, end of run, error) to end the sweep loop
         self._exit = multiprocessing.Event()
-        
-        # Instantiate a ParserProcess class for each communication channels
+
+        # One ParserProcess serves every channel; the aliases name the channel
         self._parser1 = parser_process
         self._parser2 = parser_process
         self._parser5 = parser_process
         self._parser6 = parser_process
         self._serial = serial.Serial()
-        
-    ###########################################################################
-    # Opens a specified serial port
-    ###########################################################################    
-    def open(self, port, 
-                   speed = Constants.serial_default_QCS, 
-                   timeout = Constants.serial_timeout_ms, 
+
+    def open(self, port,
+                   speed = Constants.serial_default_QCS,
+                   timeout = Constants.serial_timeout_ms,
                    writeTimeout = Constants.serial_writetimeout_ms):
         """
         :param port: Serial port name :type port: str.
-        :param speed: Baud rate, in bps, to connect to port :type speed: int.
+        :param speed: crystal type label ('@5MHz_QCM' / '@10MHz_QCM', see
+            get_speeds()); only printed, the type is re-detected from the peaks.
         :param timeout: Sets current read timeout :type timeout: float (seconds).
         :param writetTimeout: Sets current write timeout :type writeTimeout: float (seconds).
         :return: True if the port is available :rtype: bool.
+
+        Configures the port; run() opens it in the child process.
         """
         self._serial.port = port
         self._serial.baudrate = Constants.serial_default_speed #115200
@@ -288,22 +256,19 @@ class CalibrationProcess(multiprocessing.Process):
         self._serial.timeout = timeout
         self._serial.writetimeout = writeTimeout
         self._QCStype = speed
-        
-        
-        
+
         print(TAG, "Selected Quartz Crystal Sensor:",self._QCStype)
         return self._is_port_available(self._serial.port)
-    
-    ###########################################################################
-    # Reads the serial port,processes and adds all the data to internal queues
-    ###########################################################################
+
+    # ---- the run (child process) ----
     def run(self):
+        """Acquire the calib_sections sweep sections, then run baseline
+        correction and peak detection and write the calibration files.
+
+        _flag = 1: a section could not be read/parsed (the run stops);
+        _flag2 = 1: no usable fundamental / peak detection failed.
+        Both travel on parser5 as the final result.
         """
-        The expected format is a buffer (sweep) and a new buffer as a new sweep. 
-        The method parses data, converts each value to float and adds to a queue. 
-        If incoming data can't be converted to float,the data will be discarded.
-        """  
-        # initializations
         self._polyfitted_all = None
         self._coeffs_all = None
         self._polyfitted_all_phase = None
@@ -312,23 +277,20 @@ class CalibrationProcess(multiprocessing.Process):
         self._phase_beseline_corrected_all = None
         self._flag = 0
         self._flag2 = 0
-        
-        # Checks if the serial port is currently connected
+
         if self._is_port_available(self._serial.port):
-            
-            # Sets start, stop, step and range frequencies 
+
+            # frequency axis of the whole concatenated sweep (Hz)
             readFREQ  = Constants.calibration_readFREQ
-            # Gets the state of the serial port
             if not self._serial.isOpen():
-                # Opens the serial port
                 self._serial.open()
-                # VER 0.1.6 responsive cancellation (ported from openQCM Q-1 v3.0):
+                # responsive cancellation (ported from openQCM Q-1 v3.0):
                 # use a short read timeout so the sweep-read loop can poll
                 # self._exit instead of blocking for serial_timeout_ms (4 s).
                 self._serial.timeout = 0.1
                 self._serial.flushInput()
                 self._serial.flushOutput()
-                # VER 0.1.6 drain any bytes left over from a previously
+                # drain any bytes left over from a previously
                 # interrupted peak detection so a fresh run starts clean: a
                 # mid-sweep Stop can leave the Teensy mid-transmission.
                 drain_deadline = time.time() + 5.0
@@ -341,53 +303,42 @@ class CalibrationProcess(multiprocessing.Process):
                             break
                 self._serial.flushInput()
                 self._serial.flushOutput()
-                # Initializes the sweep counter
+                # section counter
                 k=0
                 print(TAG,'Peak Detection Started')
                 print(TAG,'The operation might take just a while to complete. Please wait.')
-                
-                #### SWEEPS LOOP
-                #----------------------------------------------------------
+
+                # ---- sweep loop: one iteration per section ----
+                # temp1/temp2: amplitude (dB) / phase (deg) of the whole span so far
                 temp1=[]
                 temp2=[]
-                #----------------------------------------------------------
                 while not self._exit.is_set():
-                    # Boolean variable to process exceptions
                     self._flag = 0
                     self._flag2 = 0
-                    fStep = Constants.calib_fStep #1000
-                    
-                    # Sets start, stop, step and range frequencies 
-                    startFreq = Constants.calibration_frequency_start + k * Constants.calib_fRange   #5000000/10000000
-                    stopFreq  = startFreq + Constants.calib_fRange #5000000
-                    
-                    samples   = Constants.calib_samples #5001/10001
-                    # data reset for new sweep
-                    data_mag = np.linspace(0,0,samples)   
+                    fStep = Constants.calib_fStep
+
+                    # section k: [start + k*fRange, start + (k+1)*fRange]
+                    startFreq = Constants.calibration_frequency_start + k * Constants.calib_fRange
+                    stopFreq  = startFreq + Constants.calib_fRange
+
+                    samples   = Constants.calib_samples
+                    data_mag = np.linspace(0,0,samples)
                     data_ph  = np.linspace(0,0,samples)
-                    
-                    
+
                     try:
-                        # amplitude/phase convert bit to dB/Deg parameters
+                        # ADC counts -> dB / deg (same conversion as processors/Serial.py)
                         vmax = 3.3
-                        bitmax = 4096 
+                        bitmax = 4096
                         ADCtoVolt = vmax / bitmax
                         VCP = 0.9
-                        
-                        # WRITES encoded command to the serial port
+
                         cmd = str(startFreq) + ';' + str(stopFreq) + ';' + str(int(fStep)) + '\n'
                         self._serial.write(cmd.encode())
-                        
-                        # Initializes buffer and strs
+
                         buffer = ''
                         strs = ["" for x in range(samples + 2)]
-                        
-                        #################################################################################
-                        # CHANGED v2.0
-                        # INCREASED maxval=1000000 TO AVOID bar.update(len.buffer) BREAKS THE CALIBRATION  
-                        #################################################################################
-                        # READS and decodes sweep from the serial port
-                        # VER 0.1.6 poll self._exit so a Stop pressed mid-sweep
+
+                        # read until the end-of-sweep 's'; poll self._exit so a Stop pressed mid-sweep
                         # breaks out promptly (responsive cancellation, Q-1 v3.0).
                         while not self._exit.is_set():
                             waiting = self._serial.inWaiting()
@@ -397,7 +348,7 @@ class CalibrationProcess(multiprocessing.Process):
                             if waiting == 0:
                                 time.sleep(0.001)
                                 continue
-                            chunk = self._serial.read(waiting).decode() #Constants.app_encoding
+                            chunk = self._serial.read(waiting).decode()
                             buffer += chunk
                             # only the end-of-sweep line carries an 's': test the
                             # chunk just read, not the whole growing buffer
@@ -408,47 +359,33 @@ class CalibrationProcess(multiprocessing.Process):
                         if self._exit.is_set() and 's' not in buffer:
                             print(TAG, "Peak Detection interrupted by user")
                             break
-                        #################################################################################
-                        # CHANGED v2.0
-                        # PRINT LEN BUFFER WHEN THE EOM is RECEIVED
-                        #################################################################################    
-                        
-                        # from a full buffer to a list of string
+
+                        # lines of "mag_bits;phase_bits"
                         data_raw = buffer.split('\n')
                         length = len(data_raw)
-                        
-                        # PERFORMS split with the semicolon delimiter
                         for i in range (length):
                             strs[i] = data_raw[i].split(';')
 
-                        # CONVERTS the sweep samples before adding to queue
                         for i in range (length - 1):
                             data_mag[i] = float(strs[i][0]) * ADCtoVolt / 2
                             data_mag[i] = (data_mag[i]-VCP) / 0.03
                             data_ph[i] = float(strs[i][1]) * ADCtoVolt  / 1.5
                             data_ph[i] = (data_ph[i]-VCP) / 0.01
-                        
-                        
-                        #------------------------------
+
+                        # append the section; from the second one on, drop its first
+                        # sample, which repeats the last of the previous section
                         if k>0:
                             data_mag=data_mag[1:]
                             data_ph=data_ph[1:]
                         temp1=np.append(temp1,data_mag)
                         temp2=np.append(temp2,data_ph)
-                        #------------------------------
-                        print(TAG,"signal section #{}/{} acquired successfully\n".format(k+1,Constants.calib_sections), end='\r') #10
-                            
-                    # specify handlers for different exceptions        
+                        print(TAG,"signal section #{}/{} acquired successfully\n".format(k+1,Constants.calib_sections), end='\r')
+
+                    # a section that cannot be read ends the run: flush, close, stop
                     except ValueError:
                         print(TAG, "WARNING: ValueError during signal acquisition")
-                        print(TAG, "Please, repeat the calibration") 
+                        print(TAG, "Please, repeat the calibration")
                         self._flag = 1
-                        #Log.w(TAG, "Warning: ValueError during calibration!"))
-
-                        #################################################################################
-                        # CHANGED v2.0
-                        # SERIAL FLUSH INPUT OUTPUT if an EXCEPTION OCCURR  
-                        #################################################################################    
                         self._serial.flushInput()
                         self._serial.flushOutput()
                         self._serial.close()
@@ -456,38 +393,26 @@ class CalibrationProcess(multiprocessing.Process):
 
                     except:
                         print(TAG, "WARNING: generic error during signal acquisition")
-                        print(TAG, "Please, repeat the calibration") 
+                        print(TAG, "Please, repeat the calibration")
                         self._flag = 1
-                        
-                        #################################################################################
-                        # CHANGED v2.0
-                        # SERIAL FLUSH INPUT OUTPUT if an EXCEPTION OCCURR  
-                        #################################################################################    
                         self._serial.flushInput()
                         self._serial.flushOutput()
                         self._serial.close()
                         self.stop()
-                    
-                    #--------------------------------
-                    ## ADDS new serial data to internal queue
+
+                    # the span acquired so far, for the live sweep plot
                     self._parser1.add1(temp1)
                     self._parser2.add2(temp2)
-                    #--------------------------------
-                    
-                    
-                    # VER 0.1.4
-                    # add None to the queue for the overtone number and TEC status variable 
+
+                    # progress and error flags; None in the overtone and TEC status slots
                     self._parser6.add6([self._flag, self._flag2, self._flag2, k, None, None])
-                    
-                    
-                    k+=1                    
-                    # STOPS acquiring data
-                    if k==Constants.calib_sections: #10/5
+
+                    k+=1
+                    if k==Constants.calib_sections:
                         self.stop()
                         break
-                #### END SWEEPS LOOP
 
-                # VER 0.1.6 user cancellation (ported from openQCM Q-1 v3.0):
+                # user cancellation (ported from openQCM Q-1 v3.0):
                 # the sweep loop exited early because Stop set self._exit while
                 # still mid-run (k < calib_sections) and no acquisition error
                 # occurred (_flag == 0). Normal completion calls self.stop() too,
@@ -502,18 +427,7 @@ class CalibrationProcess(multiprocessing.Process):
                         self._serial.close()
                     return
 
-                '''
-                # CALLS baseline_correction method
-                (data_mag_baseline, data_ph_baseline) = self.baseline_correction(readFREQ,temp1,temp2)
-                ## ADDS serial data (baseline corrected) to internal queue
-                self._parser1.add1(data_mag_baseline)
-                self._parser2.add2(data_ph_baseline)
-                '''
-                #### STORING DATA TO FILE
-                # CHECKS QCM Sensor type for saving calibration
-                    
-                
-                # CHECKS the exceptions
+                # ---- baseline, peak detection, calibration files ----
                 if self._flag == 0:
                    # Dev-only: the raw 1-51 MHz sweep, before any
                    # peak logic has judged it.
@@ -530,132 +444,105 @@ class CalibrationProcess(multiprocessing.Process):
                        print(TAG, "Calibration sweep dumped as {}.txt "
                              "({} points)".format(_cal, len(readFREQ)))
 
-                   # CALLS baseline_correction method
                    print(TAG,"Baseline Correction Process Started")
-                   
-                   
-                   # baseline correction  
                    (data_mag_baseline, data_ph_baseline) = self.baseline_correction(readFREQ,temp1,temp2)
-                   ## ADDS serial data (baseline corrected) to internal queue
-                   
+                   # the baseline-corrected sweep replaces the raw one in the plot
                    self._parser1.add1(data_mag_baseline)
                    self._parser2.add2(data_ph_baseline)
                    print(TAG,"Baseline Correction Process Completed")
                    print(TAG,"Peak Detection Process Started")
                    print(TAG, "Finding peaks in acquired signals...")
-                   
-                   
-                   # VER 0.1.6 Peak detection get the QCM Fundamental frequency and overtones 
-                   
-                   
-                   
+
                    try:
-                       
                        # Inside the try (2026-12-17): an exception here used to
                        # escape run(), so add5 below was never sent and the window
                        # waited for ever. Now it is a failed calibration, reported.
-                       # get the QCM Fundamental frequency 
                        fundamental_baseline_corr = self.peak_detection_qcm_fundamental(readFREQ, data_mag_baseline, data_ph_baseline)
                        if fundamental_baseline_corr is None:
                            raise ValueError("no fundamental peak in the sweep")
-                       
-                       # get the QCM overtones frequency (NaN in a discarded slot)
+
+                       # overtone frequencies (NaN in a discarded slot)
                        overtones_baseline_corr = self.peak_detection_qcm_overtones(readFREQ, data_mag_baseline, data_ph_baseline, fundamental_baseline_corr)
-                       
-                       # VER 0.1.6 peak detection  
-                       
-                          
-                       max_freq_mag =  np.zeros(len(overtones_baseline_corr) + 1) 
-                       
+
+                       # [fundamental, 3rd, 5th, 7th, 9th]
+                       max_freq_mag =  np.zeros(len(overtones_baseline_corr) + 1)
+
                        for i in range( len(overtones_baseline_corr) + 1) :
                            if (i == 0):
                                max_freq_mag[i] = fundamental_baseline_corr
                            else:
                                max_freq_mag[i] = overtones_baseline_corr[i - 1]
-                       
+
                        print(TAG, "{} peaks were found at frequencies: {} Hz\n".format(len(max_freq_mag),max_freq_mag))
-                       
-                       
-                         
-                       # VER 0.1.6 PEAK DETECTION 
-                     
-                       
-                       
-                       # VER 0.1.6 Peak detection automatic finding the resonance frequency 
-                       # 
+
+                       # Crystal type from the fundamental; then write PeakFrequencies.txt,
+                       # PeakFrequenciesRT.txt (both columns = the peaks) and the full sweep
+                       # as the calibration (baseline) file of the measurement modes.
                        if ((max_freq_mag[0]>4e+06 and max_freq_mag[0]<6e+06)):
-                           
-                          # set the global variable 
+
                           self._QCStype = '@5MHz_QCM'
                           path = Constants.cvs_peakfrequencies_path
                           path_calib = Constants.csv_calibration_path
                           filename_calib = Constants.csv_calibration_filename
-                           
+
                           # SAVES independently of the state of the export box
                           print(TAG,"Saving data in file...")
                           np.savetxt(path, np.column_stack([max_freq_mag, max_freq_mag]))
                           path_RT = Constants.cvs_peakfrequencies_RT_path
                           np.savetxt(path_RT, np.column_stack([max_freq_mag, max_freq_mag]))
-                                                                        
+
                           print(TAG, "Peak frequencies for {} saved in: {}".format(self._QCStype,path))
                           FileStorage.TXT_sweeps_save(filename_calib, Constants.csv_calibration_export_path, readFREQ, temp1, temp2)
                           print(TAG, "Peak frequencies for {} saved in: {}".format(self._QCStype,path_calib))
-                          
-                          
-                       elif (max_freq_mag[0]>9e+06 and max_freq_mag[0]<11e+06): 
-                          # set the global variable 
+
+
+                       elif (max_freq_mag[0]>9e+06 and max_freq_mag[0]<11e+06):
                           self._QCStype = '@10MHz_QCM'
                           path = Constants.cvs_peakfrequencies_path
                           path_calib = Constants.csv_calibration_path10
                           filename_calib = Constants.csv_calibration_filename10
-                             
+
                           # SAVES independently of the state of the export box
                           print(TAG,"Saving data in file...")
                           np.savetxt(path, np.column_stack([max_freq_mag, max_freq_mag]))
                           path_RT = Constants.cvs_peakfrequencies_RT_path
                           np.savetxt(path_RT, np.column_stack([max_freq_mag, max_freq_mag]))
-                                                                          
+
                           print(TAG, "Peak frequencies for {} saved in: {}".format(self._QCStype,path))
                           FileStorage.TXT_sweeps_save(filename_calib, Constants.csv_calibration_export_path, readFREQ, temp1, temp2)
                           print(TAG, "Calibration for {} saved in: {}".format(self._QCStype,path_calib))
-                          
-                          
+
+
                        else:
                            print(TAG, "WARNING: unable to identify fundamental peak")
                            print(TAG, "Please, repeat the calibration!")
                            self._flag2 = 1
-                             
+
                    except Exception as e:
                      print(TAG, "WARNING: unable to apply peak detection algorithm ({}: {})".format(type(e).__name__, e))
-                     print(TAG, "Please, repeat the calibration!") 
+                     print(TAG, "Please, repeat the calibration!")
                      self._flag2 = 1
-                     
+
                 if self._flag == 0 and self._flag2 == 0:
                      print(TAG, 'Peak detection completed')
-                # ADDS error flags to internal queue
-                self._parser5.add5([self._flag,self._flag2])    
-                
-                #### CLOSES serial port
+                # final result for the GUI: [0, 0] = success
+                self._parser5.add5([self._flag,self._flag2])
+
                 self._serial.close()
-                
-          
-    ###########################################################################
-    # Stops acquiring data
-    ###########################################################################
+
+    # ---- stop, ports, crystal types ----
     def stop(self):
-        # Signals the process to stop acquiring data.
+        """Set ``_exit``: the sweep loop ends at its next check."""
         self._exit.set()
-        
-        
-    ###########################################################################    
-    # Automatically selects the serial ports for Teensy (macox/windows)
-    ###########################################################################
+
     @staticmethod
-    def get_ports(): 
+    def get_ports():
+        """Candidate board ports: /dev/tty.usbmodem* on macOS, /dev/ttyACM*
+        on Linux, on Windows the COM ports with the Teensy USB VID:PID 16C0:0483."""
         from openQCM.common.architecture import Architecture,OSType
         if Architecture.get_os() is OSType.macosx:
             import glob
-            return glob.glob("/dev/tty.usbmodem*") 
+            return glob.glob("/dev/tty.usbmodem*")
         elif Architecture.get_os() is OSType.linux:
             import glob
             return glob.glob("/dev/ttyACM*")
@@ -664,33 +551,21 @@ class CalibrationProcess(multiprocessing.Process):
             port_connected = []
             found = False
             ports_avaiable = list(list_ports.comports())
-            
-            # VER 0.1.5 change the iedntification of the COM port connected to Teensy 4.0 
-            # using USB VID:PID=16C0:0483  VID 0 VENDOR_ID and PID = PRODUCT_ID of USB devices to identify hardware
-            # port[2] = hwid Technical description of serial port 
+
+            # port[2] is the hwid; Teensy 4.0 is USB VID:PID=16C0:0483
             for port in ports_avaiable:
                 if port[2].startswith("USB VID:PID=16C0:0483"):
                     found = True
                     port_connected.append(port[0])
             if found:
-               found_ports = port_connected 
+               found_ports = port_connected
             return found_ports
 
-
-    ###########################################################################
-    # Gets a list of the common serial baud rates, in bps (only 115200 used)
-    ###############################################()############################
     @staticmethod
     def get_speeds():
-        #:return: List of the common baud rates, in bps :rtype: str list.
-        
-        # return [str(v) for v in ['@10MHz_QCM', '@5MHz_QCM']]#[1200, 2400, 4800, 9600, 19200, 38400, 57600, 115200]]
-        # VER 0.1.2
+        """Crystal type labels for the GUI combo in Peak Detection mode."""
         return [str(v) for v in ['@5MHz_QCM', '@10MHz_QCM']]
 
-    ###########################################################################
-    # Checks if the serial port is currently connected
-    ###########################################################################
     def _is_port_available(self, port):
         """
         :param port: Port name to be verified.
@@ -700,7 +575,3 @@ class CalibrationProcess(multiprocessing.Process):
             if p == port:
                 return True
         return False
-    
-    
-
-
