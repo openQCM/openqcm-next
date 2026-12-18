@@ -33,9 +33,6 @@ from openQCM.core import resonance
 savitzky_golay = resonance.savitzky_golay
 
 
-def foo():
-    """Unused placeholder."""
-    print("HELLO WORLD")
 
 
 # calibrated peaks (one implementation, common/runtimeFiles.py)

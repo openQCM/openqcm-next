@@ -80,9 +80,6 @@ class ElidedLabel(QtWidgets.QLabel):
         self.setToolTip(self._full_text)
         self._elide()
 
-    def fullText(self):
-        return self._full_text
-
     def clear(self):
         self._full_text = ""
         self.setToolTip("")
