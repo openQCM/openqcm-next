@@ -827,7 +827,12 @@ class Worker:
         self._ser_err_usb = data[3]
         self._overtone_number = data[4]
 
-        self._TEC_status = data[5]
+        # None = this process does not read the TEC (Peak Detection): keep the
+        # last known state. Taking None used to read as "TEC active" in the
+        # GUI (None != STATUS_CONTROL_NOT_ACTIVE) and flipped the ON/OFF
+        # toggle during every Peak Detection.
+        if data[5] is not None:
+            self._TEC_status = data[5]
         # the error register rides along since 2026-09-10 (Multiscan, Serial;
         # Calibration sends no such field)
         if len(data) > 6 and data[6] is not None:

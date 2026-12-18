@@ -404,8 +404,11 @@ class CalibrationProcess(multiprocessing.Process):
                     self._parser1.add1(temp1)
                     self._parser2.add2(temp2)
 
-                    # progress and error flags; None in the overtone and TEC status slots
-                    self._parser6.add6([self._flag, self._flag2, self._flag2, k, None, None])
+                    # the status layout every process uses (Worker._queue_data6):
+                    # [error1, error2, sweep counter, usb error, overtone, TEC status].
+                    # Peak Detection has no overtone and does not read the TEC: None,
+                    # which the worker takes as "unchanged".
+                    self._parser6.add6([self._flag, self._flag2, k, 0, None, None])
 
                     k+=1
                     if k==Constants.calib_sections:
