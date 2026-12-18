@@ -2926,8 +2926,8 @@ class MainWindow(QtGui.QMainWindow):
 
             self.ui.statusIndicator.setStyleSheet(self._status_dot("warn"))
 
-            # error1 = 1: empty calibration buffer
-            error1, error2, error3, self._ser_control, self._overtone_number = self.worker.get_ser_error()
+            # error1 = 1: a section could not be read; _ser_control = sections done
+            error1, error2, self._ser_control, _, self._overtone_number = self.worker.get_ser_error()
 
             self._TEC_status = self.worker.get_TEC_status()
             self._update_TEC_status(self._TEC_status)
