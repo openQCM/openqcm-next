@@ -11,7 +11,8 @@ Marco asked for a general cleanup of the old commented-out code and for comments
 read to understand the design. Done file by file, one commit per file (or group): `mainWindow.py`
 `b08a32c`, `constants.py` `013fff1`, `Multiscan.py` `75e29ac`, `worker.py` `5809440`, shared modules
 `e152931` (byte-identical on `main`, cherry-picked there), `Serial.py` `68f7ac6`, `impedanceChain.py`
-`90e4924`, Parser / lorentzian / fit window / UI builder / theme `bf34853`.
+`90e4924`, Parser / lorentzian / fit window / UI builder / theme `bf34853`, last UI-builder tags `42badc0`.
+`main` got the same cleanup (`9f001a7`..`b3ff98e`).
 
 - **Removed**: Spyder `# ====` blocks of old code, code parked in `''' '''` strings, single commented
   statements, commented-out alternative values of constants, `VER 0.1.x` / `Phase n` / `R1` / `B1`
