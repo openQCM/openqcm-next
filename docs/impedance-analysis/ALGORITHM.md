@@ -326,7 +326,8 @@ by **28–84 %** of its own range in water and **43–89 %** in isopropanol at t
 and breaks the locus into two disconnected arcs (2026-09-11, [`fold-hypothesis.md`](../../research/air-ipa-water-1920-2026-09-11/fold-hypothesis.md), rule H1).
 
 ⚠️ **Do not estimate `δ` by making the locus round.** It was tried
-(`_phase_offset_deg()`, still in the file, unused, documented as superseded). The objective is
+(`_phase_offset_deg()`, removed from `impedanceChain.py` on 2026-12-18 as never called; the git history
+has it, and `sweep_data/fit_admittance.py` keeps a copy behind `--offset circle`). The objective is
 computed on the point *cloud* and the sign flip happens *inside* it, so the search buys roundness by
 pushing `δ` until the flip lands on the antipode of the circle. On the 45 sweeps of 2026-09-11
 ([`handoff-tables.md`](../../research/air-ipa-water-1920-2026-09-11/handoff-tables.md), Table 1) `δ` comes out 3.7–20.5° above `−min(r)` wherever the search is accepted, `B` jumps
@@ -697,17 +698,17 @@ reports the HALF width.** `D = FWHM/f_s = 2·HWHM/f_s` is the same number in bot
 
 ## 13. What is in the file but not in this path
 
-Dead or superseded code. What is still in the file is kept deliberately and none of it runs; the rest
-was removed on 2026-10-23 (`be89ac3`, OPTIMIZATION_PLAN E2) and is listed here so its history stays findable:
+Dead or superseded code. Nothing dead is kept in the file any more: it was removed on 2026-10-23
+(`be89ac3`, OPTIMIZATION_PLAN E2) and 2026-12-18, and is listed here so its history stays findable:
 
 | symbol | status |
 |---|---|
 | `parameters_finder_impedance()` | the *approximate* impedance formula (`abs(Z) ≈ R17(10^x − 1)`, phase read as the phase of `Z_q`). Superseded by the exact inversion. **Removed** (`be89ac3`). |
 | `_Zabs_Vmag()`, `_G_calc()`, `_B_calc()` | helpers of the approximate formula. **Removed** with it. |
-| `_phase_offset_deg()` | the roundness-fitted `δ`. Reverted, kept because *how* it fails is instructive (§4.4). |
+| `_phase_offset_deg()` | the roundness-fitted `δ`. Reverted; *how* it fails is in §4.4. **Removed** 2026-12-18 with its bounds `PHASE_OFFSET_MIN/MAX_DEG`, `PHASE_OFFSET_MAX_RMS` (copy in `sweep_data/fit_admittance.py`). |
 | `_Freq_G()` | still live — it is what `parameters_finder_impedance_exact()` calls. |
 | `_half_bandwidth_G()` | the one-sided predecessor of §8. **Removed** (`be89ac3`). |
-| `_taubin_circle()` | used only by `_phase_offset_deg()`. Transitively dead. |
+| `_taubin_circle()` | still live — `_fold_diagnostics()` uses it for the circle residual of the diagnostics line. |
 | `elaborate_conductance_multi()` | never called, and it called `matplotlib.pyplot.show()` inside the acquisition process. **Removed** (`be89ac3`). |
 | `from scipy.interpolate import PchipInterpolator` | leftover of the reverted local phase repair. **Removed** (`be89ac3`). |
 | `print("DEBUG: sweep parameters …")` | left in `run()`; fires only while `k < Constants.environment`, i.e. about ten times at start-up. |

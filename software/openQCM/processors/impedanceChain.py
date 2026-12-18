@@ -164,9 +164,9 @@ class ImpedanceChain(object):
     # instrument, which is the signature of the offset - but delta of either sign
     # is legitimate: it is whatever brings the vertex of the V to zero.
     #
-    # Why this replaced the circular-locus estimator (_phase_offset_deg below,
-    # kept for reference and no longer called; sweep_data/fit_admittance.py has
-    # its own copy behind --offset circle):
+    # Why this replaced the circular-locus estimator (ImpedanceChain's former
+    # _phase_offset_deg, removed 2026-12-18 as never called;
+    # sweep_data/fit_admittance.py keeps its own copy behind --offset circle):
     # that estimator minimises the out-of-roundness of the point CLOUD, and it
     # applies the sign flip inside its own objective - so it can buy roundness
     # by pushing delta until the flip lands on the antipode of the circle. It
@@ -340,71 +340,6 @@ class ImpedanceChain(object):
         self._fold_pending[overtone_number] = decided
         return held
 
-    def _phase_offset_deg(self, freq, V_mag, phase_folded):
-        """Global phase offset that makes the admittance locus circular.
-        Superseded by _phase_offset_fold and not called by the chain.
-
-        Coarse grid then a fine pass, on a decimated slice of the resonance band:
-        a few dozen closed-form circle fits on ~150 samples, i.e. well under a
-        millisecond per overtone against a sweep measured in seconds.
-        Returns 0.0 if the estimate cannot be trusted, which leaves the caller
-        with the uncorrected phase.
-        """
-        try:
-            # seed the band from the uncorrected conductance
-            R0, X0 = self._RX_exact(V_mag, phase_folded)
-            G0 = self._G_exact(R0, X0)
-            i0 = int(np.nanargmax(G0 - np.average(G0[:min(100, len(G0))])))
-            hw = self._half_bandwidth_G_exact(G0, freq).bandwidth
-            half = max(3.0 * abs(hw), 60.0)
-            band = np.abs(freq - freq[i0]) <= half
-            if band.sum() < 40:
-                return 0.0
-            idx = np.where(band)[0]
-            step = max(1, len(idx) // 150)
-            idx = idx[::step]
-            f_b, Vm_b, ph_b = freq[idx], V_mag[idx], phase_folded[idx]
-
-            def residual(delta):
-                p = ph_b + delta
-                j = int(np.nanargmin(np.abs(p)))
-                ps = p.copy()
-                ps[j:] = -ps[j:]
-                R, X = self._RX_exact(Vm_b, ps)
-                G = self._G_exact(R, X) * 1000.0
-                B = self._B_exact(R, X) * 1000.0
-                fit = self._taubin_circle(G, B)
-                if fit is None:
-                    return np.inf
-                xc, yc, r = fit
-                if r <= 0:
-                    return np.inf
-                d = np.hypot(G - xc, B - yc) - r
-                return float(np.sqrt(np.mean(d * d)) / r)
-
-            grid = np.arange(Constants.PHASE_OFFSET_MIN_DEG,
-                             Constants.PHASE_OFFSET_MAX_DEG + 0.01, 1.0)
-            costs = [residual(d) for d in grid]
-            k = int(np.nanargmin(costs))
-            if not np.isfinite(costs[k]):
-                return 0.0
-            fine = np.arange(grid[k] - 1.0, grid[k] + 1.001, 0.1)
-            cf = [residual(d) for d in fine]
-            kf = int(np.nanargmin(cf))
-            best = float(fine[kf])
-            # reject a saturated search: an optimum pinned to a bound is not an
-            # optimum, it is the estimator asking for a wider range - which on a
-            # heavily damped load means the locus is not circular enough for this
-            # parameter to be identifiable at all.
-            at_bound = (best <= Constants.PHASE_OFFSET_MIN_DEG + 0.5 or
-                        best >= Constants.PHASE_OFFSET_MAX_DEG - 0.5)
-            if (not np.isfinite(cf[kf]) or at_bound
-                    or cf[kf] > Constants.PHASE_OFFSET_MAX_RMS):
-                return 0.0
-            return best
-        except Exception as e:
-            print("Warning: phase-offset estimation failed:", e)
-            return 0.0
 
     # ---- resonance from G and the published estimator ----
     def parameters_finder_impedance_exact(self, freq, G_conductance):

@@ -355,22 +355,6 @@ class Constants:
 
     # ---- impedance analysis: phase offset ----
 
-    # Global phase offset of the AD8302 phase channel. The detector
-    # reads r(f) = |phi_true(f)| - delta with delta a per-overtone constant of
-    # ~7-25 deg on this instrument (board + cable phase + detector offset). It is
-    # estimated at runtime by requiring the admittance locus to be a circle,
-    # which the Butterworth-Van Dyke model guarantees it is - see
-    # ImpedanceChain._phase_offset_deg. These bounds (deg) bracket the search;
-    # the rms guard rejects an estimate whose best circle is still too poor to
-    # trust, in which case no correction is applied.
-    PHASE_OFFSET_MIN_DEG = -5.0
-    PHASE_OFFSET_MAX_DEG = 30.0
-    # accept the estimate only when the corrected locus really is a circle:
-    # 5 % of the radius passes every air dataset (0.75-2.1 % measured) and
-    # rejects the damped-liquid overtones where the search saturates and the
-    # residual stays at 7-8 %. On rejection no correction is applied, which
-    # leaves the previously validated liquid behaviour untouched.
-    PHASE_OFFSET_MAX_RMS = 0.05
     # Re-log the offset only past this drift (deg). It must be LOOSER than the
     # estimator's own precision, which depends on how sharply the circle
     # residual bottoms out: measured valley width (within +10 % of the minimum)
