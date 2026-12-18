@@ -100,7 +100,7 @@ class Ui_MainWindow(object):
         outer.addWidget(self.statusBarFrame)    # thin fixed-height bar
 
     # ------------------------------------------------------------------ #
-    # bottom status bar (R2)                                             #
+    # bottom status bar                                             #
     # ------------------------------------------------------------------ #
     def _build_statusbar(self):
         """Full-width bottom status bar: state pill + message on the left,
@@ -235,7 +235,7 @@ class Ui_MainWindow(object):
         for menu in (self.menuFile, self.menuView, self.menuTools, self.menuHelp):
             self.menuBar.addAction(menu.menuAction())
 
-        # R2: light/dark quick toggle in the menu-bar corner (mockup top-right)
+        # light/dark quick toggle in the menu-bar corner
         self.themeToggleButton = QtWidgets.QToolButton(self.menuBar)
         self.themeToggleButton.setObjectName("themeToggleButton")
         self.themeToggleButton.setText("◐ theme")
@@ -287,7 +287,7 @@ class Ui_MainWindow(object):
         self.gridLayout_8.addWidget(self.lblSerialNumber, 1, 0, 1, 2)
         sb.addWidget(self.groupBox_2)
 
-        # --- Serial Connection card (R2) -------------------------------- #
+        # --- Serial Connection card -------------------------------- #
         self.groupConnection = QtWidgets.QGroupBox("Serial Connection",
                                                    self.sidebarContainer)
         self.groupConnection.setObjectName("groupConnection")
@@ -324,7 +324,7 @@ class Ui_MainWindow(object):
         self.gridLayout.addLayout(conn_row, 2, 0, 1, 2)
         sb.addWidget(self.groupConnection)
 
-        # --- Measurement Setup card (R2) -------------------------------- #
+        # --- Measurement Setup card -------------------------------- #
         self.groupSetup = QtWidgets.QGroupBox("Measurement Setup",
                                               self.sidebarContainer)
         self.groupSetup.setObjectName("groupSetup")
@@ -391,7 +391,7 @@ class Ui_MainWindow(object):
             self.overtone_buttons.append(btn)
         self.gridLayout_D.addWidget(self.line_2, 3, 0, 1, 2)
         self.gridLayout_D.addLayout(self.horizontalLayout_2, 4, 0, 1, 2)
-        # R2: the overtone quick-select row belongs to the Measurement Setup card
+        # the overtone quick-select row belongs to the Measurement Setup card
         self.line_2.hide()
         self.gridSetup.addLayout(self.gridLayout_D, 4, 0, 1, 2)
 
@@ -422,14 +422,14 @@ class Ui_MainWindow(object):
         # it; acquisition uses the default sampling time). "Time elapsed" stays.
         self.sampling_time_lbl.hide()
         self.cBox_sampling_time.hide()
-        # R2: datalog sampling settings live in the Measurement Setup card
+        # datalog sampling settings live in the Measurement Setup card
         self.gridSetup.addLayout(self.gridLayout_5, 5, 0, 1, 2)
 
         # kept for structural compatibility, cards replace the separators
         self.line_3 = self._hline(self.sidebarContainer, "line_3")
         self.line_3.hide()
 
-        # --- Temperature & PID card wrapping the tabs (R2) --------------- #
+        # --- Temperature & PID card wrapping the tabs --------------- #
         self._build_temperature_tabs()
         self.groupTempPID = QtWidgets.QGroupBox("Temperature",
                                                 self.sidebarContainer)
@@ -502,7 +502,7 @@ class Ui_MainWindow(object):
             _cf.setBold(True)
             _card.setFont(_cf)
         # infostatus / infobar / progressBar live in the bottom status bar
-        # (R2) — created in _build_statusbar().
+        # created in _build_statusbar().
 
         # --- scroll wrapper --------------------------------------------- #
         self.sidebarScroll = QtWidgets.QScrollArea()
@@ -512,7 +512,7 @@ class Ui_MainWindow(object):
         self.sidebarScroll.setHorizontalScrollBarPolicy(QtCore.Qt.ScrollBarAlwaysOff)
         self.sidebarScroll.setFrameShape(QtWidgets.QFrame.NoFrame)
 
-        # --- datalog filename + Start/Stop toggle (3a/3d/3e, R2) --------- #
+        # --- datalog filename + Start/Stop toggle --------- #
         # OUTSIDE the scroll area, pinned under it: Start/Stop must stay reachable
         # however short the window gets. Inside the scrolling content it was the
         # last widget, so shrinking the window vertically pushed it out of sight
