@@ -33,8 +33,6 @@ from openQCM.core import resonance
 savitzky_golay = resonance.savitzky_golay
 
 
-
-
 # calibrated peaks (one implementation, common/runtimeFiles.py)
 from openQCM.common.runtimeFiles import load_frequencies_file
 
