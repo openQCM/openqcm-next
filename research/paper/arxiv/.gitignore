@@ -11,3 +11,8 @@ si.out
 build/
 build*.log
 bib.log
+main_review.aux
+main_review.bbl
+main_review.blg
+main_review.log
+main_review.out

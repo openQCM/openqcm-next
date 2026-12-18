@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """
 make_figures_v2.py — figures of manuscript v2 (main text: ../figures_v2/figN_*.png|pdf; SI: ../figures_v2/si/figSN_*).
-Figs. 3, 4, 6, 7, 8 are drawn by make_figures_v2b.py (revision of 2026-10-09), called from __main__ below.
+Main text v0.3: Figs. 2-4 here, Figs. 5-9 by make_figures_v2b.py (called from __main__ below); Fig. 1 is drawn in Inkscape.
 Inputs: results/v2/asis/*.csv (run_v2.py), results/sweeps_asis.csv, results/glucose_sweeps_asis.csv, the raw dumps,
 the datalogs, results/forward_model.csv. Provenance: results/v2/figure_provenance_v2.md.
 Templates: T4 = time traces, two stacked panels, Δf_n/n (top) and ΔΓ_n/n (bottom), one curve per overtone;
@@ -45,53 +45,93 @@ def sel(ds, liq, est):
     return SH[(SH.dataset == ds) & (SH.liquid == liq) & (SH.estimator == est)].sort_values("n")
 
 
-# ------------------------------------------------------------------ Fig 2: G(f), the two estimators, residuals
-def fig2_estimators():
+# ------------------------------------------------------------------ Fig 2 (v0.3): raw readings and reconstructed G and B (Fig. 1 is the circuit, drawn in Inkscape)
+def fig2_raw_admittance():
+    from matplotlib.gridspec import GridSpec
     dumps, _ = data.dumps_0911()
-    cases = (("air_1", 5), ("wat_1", 5))
-    fig, ax = plt.subplots(2, 2, figsize=(7.2, 4.3), sharex="col", gridspec_kw=dict(height_ratios=[2.2, 1]))
-    for j, (s, n) in enumerate(cases):
+    fig = plt.figure(figsize=(7.2, 5.0))
+    gs = GridSpec(2, 2, figure=fig, hspace=0.6, wspace=0.75)
+    for j, (s, n, ph) in enumerate((("air_1", 5, "air"), ("wat_1", 5, "water"))):
         f, vm, vp = dumps[(s, n)]
-        c = q.chain(f, vm, vp); e = q.argmax_halfheight(c["f"], c["G"]); p = q.fit_psl(c["f"], c["G"], e["f_max"], e["gamma_hh"]); sl = q.fit_symmetric(c["f"], c["G"], e["f_max"], e["gamma_hh"], linear=True)
-        idx = p["idx"]; F = c["f"][idx]; G = 1e3 * c["G"][idx]; x = (F - p["fres"]) / 1e3
-        ph = "air" if s.startswith("air") else "water"
-        ax[0, j].plot(x, G, ".", ms=2, color=TXT2, label="reconstructed G")
-        ax[0, j].plot(x, 1e3 * q.rotated_lorentzian(F, p["fres"], p["gamma"], p["phi_deg"], p["gmax"], p["g_off"]), color=C[2], label="P: phase-shifted Lorentzian")
-        d = sl["fres"] - F; gs = sl["gamma"]
-        ax[0, j].plot(x, 1e3 * (sl["gmax"] * gs * gs / (d * d + gs * gs) + sl["g_off"]), color=C[1], ls="--", lw=1, label="symmetric Lorentzian (+ linear bg)")
-        ax[0, j].axvline(0, color=C[2], lw=0.8); ax[0, j].axvline((e["f_max"] - p["fres"]) / 1e3, color=TXT, lw=0.9, ls=":", label="A: maximum of G")
-        # half-height crossings of the A estimator
-        for fx in (e["f_left"], e["f_right"]):
-            ax[0, j].axvline((fx - p["fres"]) / 1e3, color=TXT, lw=0.6, ls=":", alpha=0.6)
-        ax[0, j].set_title("%s, n = %d: Γ = %.0f Hz, φ = %.1f°\nf_Gmax − f_res = %+.0f Hz" % (MEDL[ph], n, p["gamma"], p["phi_deg"], e["f_max"] - p["fres"]), fontsize=8)
-        ax[1, j].plot(x, 100 * sl["residual"], color=C[1], lw=0.9, label="symmetric"); ax[1, j].plot(x, 100 * p["residual"], color=C[2], lw=0.9, label="phase-shifted")
-        ax[1, j].axhline(0, color=TXT2, lw=0.6); ax[1, j].set_xlabel("f − f_res [kHz]"); ax[1, j].set_ylim(-8, 8)
-    ax[0, 0].set_ylabel("G [mS]"); ax[1, 0].set_ylabel("residual [% of range]"); ax[0, 0].legend(fontsize=6.3, loc="upper left"); ax[1, 1].legend(fontsize=6.3, loc="upper right")
-    fig.tight_layout()
-    save(fig, "fig02_estimators_on_G", "sweep_dumps_2026-09-11.npz (air_1/g5, wat_1/g5)", "chain SG 51/3 + spline; fits on ±3 Γ_hh around max G; dotted = max of G and its half-height crossings; solid = f_res of P")
+        c = q.chain(f, vm, vp); e = q.argmax_halfheight(c["f"], c["G"]); p = q.fit_psl(c["f"], c["G"], e["f_max"], e["gamma_hh"])
+        x = (f - p["fres"]) / 1e3
+        ab = fig.add_subplot(gs[0, j])
+        ab.plot(x, vm, color=C[0], lw=0.8); ab.set_ylabel("$V_\\mathrm{MAG}$ [V]", color=C[0]); ab.tick_params(axis="y", colors=C[0])
+        a2 = ab.twinx(); a2.plot(x, vp, color=C[1], lw=0.8); a2.grid(False); a2.spines["right"].set_visible(True)
+        a2.axhline(q.V_PHS_ZERO, color=C[1], lw=0.7, ls="--"); a2.set_ylim(top=q.V_PHS_ZERO + 0.12)
+        a2.text(0.03, (q.V_PHS_ZERO - a2.get_ylim()[0]) / (a2.get_ylim()[1] - a2.get_ylim()[0]) + 0.02, "$V_\\mathrm{PHS}$ = 1.8 V: 0°",
+                transform=a2.transAxes, fontsize=6.5, color=C[1], va="bottom")
+        a2.set_ylabel("$V_\\mathrm{PHS}$ [V]", color=C[1]); a2.tick_params(axis="y", colors=C[1])
+        ab.set_xlabel("$f - f_\\mathrm{res}$ [kHz]")
+        ab.set_title("(%s)  %s, n = %d, detector outputs" % ("ab"[j], ph, n), loc="left", fontsize=8.5)
+        w = np.abs(c["f"] - e["f_max"]) <= 4 * e["gamma_hh"]; xg = (c["f"][w] - p["fres"]) / 1e3
+        ag = fig.add_subplot(gs[1, j])
+        ag.plot(xg, 1e3 * c["G"][w], color=C[2], label="$G$"); ag.plot(xg, 1e3 * c["B"][w], color=C[6], label="$B$")
+        ag.axhline(0, color=TXT2, lw=0.5)
+        ag.set_xlabel("$f - f_\\mathrm{res}$ [kHz]"); ag.set_ylabel("$G$, $B$ [mS]")
+        ag.set_title("(%s)  %s, n = %d, admittance" % ("cd"[j], ph, n), loc="left", fontsize=8.5)
+        if j == 0: ag.legend(loc="upper left", fontsize=7.5)
+    save(fig, "fig02_raw_admittance", "sweep_dumps_2026-09-11.npz (air_1/g5, wat_1/g5)",
+         "raw V_MAG (attenuator removed by the instrument, g<n> files) and V_PHS on the full sweep, dashed V_PHS = 1.8 V (0°); G, B from the chain (SG 51/3 + spline, fold rule, exact inversion) on ±4 Γ_hh; x relative to f_res of P")
 
 
-# Figs. 3, 4, 6, 7, 8: make_figures_v2b.py (revision of 2026-10-09; the v0.2 versions of 2026-10-08 are in git history)
+# ------------------------------------------------------------------ Figs. 3-4 (v0.3): phase-shifted Lorentzian on G; displacement of the maximum
+def fig3_psl_fit(out="fig03_psl_fit"):
+    from matplotlib.gridspec import GridSpec
+    dumps, _ = data.dumps_0911()
+    fig = plt.figure(figsize=(6.4, 3.7))
+    gs = GridSpec(2, 2, figure=fig, height_ratios=[2.2, 1], hspace=0.12, wspace=0.32)
+    for j, (s, n, ph) in enumerate((("air_1", 5, "air"), ("wat_1", 5, "water"))):
+        f, vm, vp = dumps[(s, n)]
+        c = q.chain(f, vm, vp); e = q.argmax_halfheight(c["f"], c["G"]); p = q.fit_psl(c["f"], c["G"], e["f_max"], e["gamma_hh"])
+        idx = p["idx"]; F = c["f"][idx]; x = (F - p["fres"]) / 1e3; k = lambda v: (v - p["fres"]) / 1e3
+        at = fig.add_subplot(gs[0, j]); ar = fig.add_subplot(gs[1, j], sharex=at)
+        at.plot(x, 1e3 * c["G"][idx], ".", ms=1.5, color=TXT2, label="reconstructed $G$")
+        at.plot(x, 1e3 * q.rotated_lorentzian(F, p["fres"], p["gamma"], p["phi_deg"], p["gmax"], p["g_off"]), color=C[2], lw=1.2, label="fit, Eq. (7)")
+        at.axvline(0, color=C[2], lw=0.8); at.axvline(k(e["f_max"]), color=TXT, lw=0.9, ls=":", label="maximum of $G$")
+        fe = np.array([p["fres"] - p["gamma"], p["fres"] + p["gamma"]])       # f_res ± Γ, marked on the fitted curve
+        ge = 1e3 * q.rotated_lorentzian(fe, p["fres"], p["gamma"], p["phi_deg"], p["gmax"], p["g_off"])
+        y0 = at.get_ylim()[0]; ya = y0 + 0.08 * (at.get_ylim()[1] - y0)
+        at.vlines(k(fe), ya, ge, color=C[2], lw=0.7, ls=(0, (1, 1.5)))
+        at.plot(k(fe), ge, "o", ms=3.5, mfc="white", mec=C[2], mew=1.0, label="$f_\\mathrm{res} \\pm \\Gamma$ on the fit")
+        at.annotate("", xy=(k(fe[0]), ya), xytext=(k(fe[1]), ya), arrowprops=dict(arrowstyle="<->", color=C[2], lw=1.1, shrinkA=0, shrinkB=0))
+        at.annotate("2Γ", xy=(0, ya), xytext=(0, 2), textcoords="offset points", ha="center", va="bottom", fontsize=7, color=C[2],
+                    bbox=dict(boxstyle="square,pad=0.1", fc="white", ec="none"))
+        yh = 1e3 * (e["baseline"] + e["g_peak"] / 2)                   # half height read on the measured curve
+        at.plot([k(e["f_left"]), k(e["f_right"])], [yh, yh], color=TXT, lw=1.0, ls=(0, (2, 1.5)), label="half-height width of $G$, $2\\Gamma_\\mathrm{hh}$")
+        at.set_title("(%s)  %s, n = %d" % ("ab"[j], ph, n), loc="left", fontsize=8.5)
+        at.text(0.03, 0.96, "Γ = %.0f Hz\nφ = %.1f°\nΓ$_\\mathrm{hh}$ = %.0f Hz" % (p["gamma"], p["phi_deg"], e["gamma_hh"]),
+                transform=at.transAxes, ha="left", va="top", fontsize=7, color=TXT2)
+        plt.setp(at.get_xticklabels(), visible=False)
+        if j == 1: fig.legend(*at.get_legend_handles_labels(), loc="upper center", bbox_to_anchor=(0.5, 0.0), ncol=3, fontsize=7)
+        ar.plot(x, 100 * p["residual"], color=C[2], lw=0.9); ar.axhline(0, color=TXT2, lw=0.6); ar.set_ylim(-4, 4)
+        ar.set_xlabel("$f - f_\\mathrm{res}$ [kHz]")
+        if j == 0:
+            at.set_ylabel("$G$ [mS]"); ar.set_ylabel("residual [%]")
+    save(fig, out, "sweep_dumps_2026-09-11.npz (air_1/g5, wat_1/g5)",
+         "fit of Eq. (7) on ±3 Γ_hh around max G; residual in % of the range of G; circles = f_res ± Γ on the fitted curve, arrow = 2Γ; dashed = half-height crossings of G (baseline = first samples)")
 
 
-# ------------------------------------------------------------------ Fig 5: the bias of the conductance maximum, 120 sweeps
-def fig5_bias():
-    p = pd.concat([SW2.assign(dataset="DS-2"), SW3.assign(dataset="DS-3")]); p = p[p.estimator == "psl"]
-    fig, ax = plt.subplots(1, 2, figsize=(7.2, 3.1))
+def fig4_psl_bias():
+    fig, ab = plt.subplots(figsize=(3.6, 3.3))
+    pp = pd.concat([SW2.assign(dataset="DS-2"), SW3.assign(dataset="DS-3")]); pp = pp[pp.estimator == "psl"]
     for ds, mk in (("DS-2", "o"), ("DS-3", "s")):
         for ph in ("air", "water", "ipa", "gluc05", "gluc075", "gluc10"):
-            s = p[(p.dataset == ds) & (p.phase == ph)]
-            if s.empty: continue
-            kw = dict(ms=4, color=MED[ph], mec="white", mew=0.5) if ds == "DS-2" else dict(ms=3.8, color=MED[ph], mfc="none", mew=0.8)
-            ax[0].plot(s.bias_pred, s.bias_meas, mk, **kw); ax[1].plot(s.gamma, (s.bias_meas - s.bias_pred) / s.gamma, mk, **kw)
-    lim = [-760, 60]; ax[0].plot(lim, lim, color=TXT2, lw=0.8); ax[0].set_xlim(lim); ax[0].set_ylim(lim)
-    ax[0].set_xlabel("Γ tan(φ/2) from the P fit [Hz]"); ax[0].set_ylabel("f_Gmax − f_res [Hz]"); ax[0].set_title("bias of the conductance maximum, 45 + 75 sweeps", fontsize=8.5)
-    ax[1].axhline(0, color=TXT2, lw=0.8); ax[1].set_xscale("log"); ax[1].set_xlabel("Γ (P) [Hz]"); ax[1].set_ylabel("(measured − predicted) / Γ"); ax[1].set_title("residual of Eq. (bias)", fontsize=8.5)
-    for ph in ("air", "water", "ipa", "gluc05", "gluc075", "gluc10"): ax[0].plot([], [], "s", color=MED[ph], label=MEDL[ph])
-    ax[0].plot([], [], "o", color=TXT, label="DS-2 (filled)"); ax[0].plot([], [], "s", mfc="none", color=TXT, label="DS-3 (open)")
-    ax[0].legend(fontsize=5.8, loc="upper left", ncol=2)
+            t = pp[(pp.dataset == ds) & (pp.phase == ph)]
+            if t.empty: continue
+            kw = dict(ms=4.5, color=MED[ph], mec="white", mew=0.5) if ds == "DS-2" else dict(ms=4.3, color=MED[ph], mfc="none", mew=0.8)
+            ab.plot(t.bias_pred, t.bias_meas, mk, **kw)
+    lim = [-760, 60]; ab.plot(lim, lim, color=TXT2, lw=0.8); ab.set_xlim(lim); ab.set_ylim(lim)
+    ab.set_xlabel("predicted, $\\Gamma\\tan(\\varphi/2)$ [Hz]"); ab.set_ylabel("measured, $f_{G\\max} - f_\\mathrm{res}$ [Hz]")
+    for ph in ("air", "water", "ipa", "gluc05", "gluc075", "gluc10"): ab.plot([], [], "s", color=MED[ph], label=MEDL[ph])
+    ab.plot([], [], "o", color=TXT, label="first instrument"); ab.plot([], [], "s", mfc="none", color=TXT, label="second instrument")
+    ab.legend(fontsize=6.5, loc="lower right")
     fig.tight_layout()
-    save(fig, "fig05_argmax_bias", "results/sweeps_asis.csv, results/glucose_sweeps_asis.csv (psl rows)", "bias_meas = f_Gmax − f_res(P); bias_pred = Γ_P tan(φ_P/2)")
+    save(fig, "fig04_psl_bias", "results/sweeps_asis.csv, results/glucose_sweeps_asis.csv (psl rows)",
+         "bias_meas = f_Gmax − f_res(P), bias_pred = Γ_P tan(φ_P/2); one point per sweep")
+
+
+# Figs. 5-9: make_figures_v2b.py
 
 
 # ------------------------------------------------------------------ SI figures
@@ -208,7 +248,7 @@ def si_phi_vs_frequency():
 
 
 if __name__ == "__main__":
-    fig2_estimators(); fig5_bias()
+    fig2_raw_admittance(); fig3_psl_fit(); fig4_psl_bias()
     import make_figures_v2b
     PROV.extend(make_figures_v2b.main(FIG)); PROV.sort(key=lambda p: p["figure"])
     # SI: v1 functions redirected to the SI folder

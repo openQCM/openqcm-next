@@ -123,6 +123,8 @@ def table_tex(lines, caption=None):
         L.append(" & ".join(inline(c) for c in r) + " \\\\")
     L.append("\\bottomrule")
     L.append("\\end{%s}" % env + (("}" + ("\\end{landscape}" if wide else "")) if env == "longtable" else "\\end{table}"))
+    if env == "longtable" and not caption:
+        L.append("\\addtocounter{table}{-1}")          # longtable steps the counter even without a caption
     return "\n".join(L)
 
 
@@ -160,15 +162,15 @@ def convert(md_path, figprefix="figures/", si=False):
             else:
                 out.append("\\[\n%s\n\\]" % body)
         elif b.startswith("!["):
-            m = re.match(r"!\[(.*)\]\((.*)\)", b, re.S)
-            cap, path = m.group(1), m.group(2)
+            m = re.match(r"!\[(.*)\]\(([^()]*)\)(?:\{width=([0-9.]+)\})?$", b, re.S)   # optional {width=f}, fraction of \linewidth
+            cap, path, wfrac = m.group(1), m.group(2), m.group(3)
             cap = re.sub(r"^Fig\.\s*S?\d+\.\s*", "", cap)
             fn = os.path.basename(path)
             if fn.endswith(".svg"): fn = fn[:-4] + ".png"
             if fn.endswith(".png") and os.path.exists(os.path.join(os.path.dirname(os.path.join(MS, path)), fn[:-4] + ".pdf")):
                 fn = fn[:-4] + ".pdf"
             sub = "si/" if "/si/" in path else ""
-            out.append("\\begin{figure}[htbp]\\centering\n\\includegraphics[width=\\linewidth]{%s%s%s}\n\\caption{%s}\n\\end{figure}" % (figprefix, sub, fn, inline(cap)))
+            out.append("\\begin{figure}[htbp]\\centering\n\\includegraphics[width=%s\\linewidth]{%s%s%s}\n\\caption{%s}\n\\end{figure}" % (wfrac or "", figprefix, sub, fn, inline(cap)))
         elif b.startswith("|"):
             out.append(table_tex(b.splitlines(), pending_caption)); pending_caption = None
         elif re.match(r"^\*\*Table S?\d+\.\*\*", b):
@@ -218,6 +220,8 @@ def write(md, tex, figprefix="figures/", si=False, review=False):
     head = PREAMBLE % (os.path.basename(md), title, esc_text(date))
     if review:
         head = head.replace("\\usepackage{hyperref}\n", REVIEW + "\\usepackage{hyperref}\n").replace("\\begin{document}\n", "\\begin{document}\n\\linenumbers\n")
+    if si:                                          # SI numbering: Section S1, Fig. S1, Table S1, as cited in the text
+        head += "\\renewcommand{\\thesection}{S\\arabic{section}}\\renewcommand{\\thefigure}{S\\arabic{figure}}\\renewcommand{\\thetable}{S\\arabic{table}}\n"
     if meta.get("abstract"):
         head += "\\begin{abstract}\n" + inline(meta["abstract"]) + "\n\\end{abstract}\n"
     tail = "\n\n\\bibliographystyle{unsrtnat}\n\\bibliography{references}\n\\end{document}\n"

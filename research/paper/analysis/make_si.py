@@ -108,8 +108,19 @@ def t_glucose():
                      "%.3f (%.0f)" % (r.step_water_gluc05_dx_f, r.step_water_gluc05_sigma_f), "%.3f (%.0f)" % (r.step_water_gluc05_dx_G, r.step_water_gluc05_sigma_G),
                      "%.3f (%.0f)" % (r.step_gluc05_gluc075_dx_f, r.step_gluc05_gluc075_sigma_f), "%.3f (%.0f)" % (r.step_gluc05_gluc075_dx_G, r.step_gluc05_gluc075_sigma_G),
                      "%.3f (%.0f)" % (r.step_gluc075_gluc10_dx_f, r.step_gluc075_gluc10_sigma_f), "%.3f (%.0f)" % (r.step_gluc075_gluc10_dx_G, r.step_gluc075_gluc10_sigma_G)])
-    t3 = table(["est.", "n", "sd f [Hz]", "sd Γ [Hz]", "slope f [Hz per x]", "slope Γ", "σ_x from f", "σ_x from Γ", "water→5 %: Δx_f (σ)", "Δx_Γ (σ)", "5→7.5 %: Δx_f (σ)", "Δx_Γ (σ)", "7.5→10 %: Δx_f (σ)", "Δx_Γ (σ)"], rows)
+    t3 = table(["est.", "n", "sd f [Hz]", "sd Γ [Hz]", "slope f [Hz per x]", "slope Γ", "σ_x from f", "σ_x from Γ", "water to 5 %: Δx_f (σ)", "Δx_Γ (σ)", "5 to 7.5 %: Δx_f (σ)", "Δx_Γ (σ)", "7.5 to 10 %: Δx_f (σ)", "Δx_Γ (σ)"], rows)
     return "(a) ratios to water at the same overtone (x from Δf = R_f,n, x from ΔΓ = R_Γ,n) and, within KG, x = √(ρη)/√(ρη)_water\n\n" + t1 + "\n\n(b) KG-based x against concentration (least squares with intercept on 0, 5, 7.5, 10 % w/v)\n\n" + t2 + "\n\n(c) steps and resolution; σ_x = replica sd / slope, slope = the water shift of the same overtone (KG sensitivity); the step/σ counts in parentheses do not depend on the model\n\n" + t3
+
+
+def t_glucose_crc():
+    g = pd.read_csv(os.path.join(R, "glucose_kg3_crc.csv")); rows = []
+    for liq, d in g.groupby("liquid", sort=False):
+        r = d.iloc[0]; m = d[d.n >= 3]
+        rows.append([f(r.conc_wv, 1), "%.2f" % r.mass_pct, "%.4f" % r.rho_rel, "%.4f" % r.eta_rel, "%.4f" % r.x_crc, "%.4f" % r.x_bredee25,
+                     " / ".join("%.3f" % v for v in d.R_f), "%.3f" % m.R_f.mean(), " / ".join("%.3f" % v for v in d.R_Gamma), "%.3f" % m.R_Gamma.mean(),
+                     "%+.1f" % (100 * m.dev_f.mean()), "%+.1f" % (100 * m.dev_G.mean()), "%.2f" % m.incr_f.mean(), "%.2f" % m.incr_G.mean()])
+    return table(["% w/v", "mass %", "$\\rho/\\rho_w$", "$\\eta/\\eta_w$", "$x$ CRC", "$x$ Bredée", "$R_{f,n}$, $n$ = 1…9", "mean", "$R_{\\Gamma,n}$, $n$ = 1…9", "mean",
+                  "dev. f [%]", "dev. Γ [%]", "incr. f", "incr. Γ"], rows)
 
 
 def t_datalog():
@@ -120,7 +131,7 @@ def t_datalog():
     return table(["run", "liquid", "n", "Δf [Hz]", "ε_f [%]", "ΔΓ [Hz]", "ε_Γ [%]", "r_n"], rows)
 
 
-TABLES = {"phases": t_phases, "shifts_main": lambda: t_shifts(("argmax_hh", "psl")), "shifts_other": lambda: t_shifts(("mag_argmax", "midpoint", "sym", "sym_lin", "circle")),
+TABLES = {"glucose_crc": t_glucose_crc, "phases": t_phases, "shifts_main": lambda: t_shifts(("argmax_hh", "psl")), "shifts_other": lambda: t_shifts(("mag_argmax", "midpoint", "sym", "sym_lin", "circle")),
           "summary": t_summary, "kg2": t_kg2, "rep": t_rep, "claim": t_claim, "bias": t_bias, "phi": t_phi, "glucose": t_glucose, "datalog": t_datalog}
 
 if __name__ == "__main__":
