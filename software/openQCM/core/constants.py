@@ -1,126 +1,115 @@
+"""Application-wide constants of openQCM NEXT (main branch).
+
+Role
+----
+The single home of every tunable number, file name and protocol string. The
+module holds no runtime state: it is imported both by the GUI process
+(ui/mainWindow.py and the secondary windows) and by the acquisition child
+process (processors/Serial.py, Multiscan.py, Calibration.py), and each
+process reads the class attributes at import time. A value changed here
+therefore changes the behaviour of both processes.
+
+Contents
+--------
+* ``SourceType``      -- the three acquisition modes, valued as the index of
+                         ``Constants.app_sources`` in the Source combo box.
+* ``MinimalPython``   -- minimum interpreter version checked by app.py.
+* ``Constants``       -- the parameters, grouped by topic: application and
+                         firmware, plots, averaging, TEC (MTD415T), sweep and
+                         filtering, per-overtone sweep table, serial link,
+                         logging, file paths, Peak Detection (calibration)
+                         sweep, robust average.
+* ``format_elapsed_seconds``, ``ElapsedTimeAxis``, ``NonScientificAxis`` --
+                         pyqtgraph tick formatting shared by the plots.
+
+Production switches (check before a release build): ``accept_test_firmware``
+(False), ``environment`` (8), ``plot_force_yrange``.
+"""
 from enum import Enum
 import numpy as np
 from pyqtgraph import AxisItem
 
 from openQCM.common.architecture import Architecture,OSType
 
-###############################################################################    
-# Enum for the types of sources. Indices MUST match app_sources constant
-###############################################################################
+
 class SourceType(Enum):
-    # TODO the magic redefine the source type order 
+    """Acquisition mode. Each value is the index of the mode's label in
+    ``Constants.app_sources`` (the Source combo box): the two MUST stay in
+    the same order."""
     serial = 1
     calibration = 0
     multiscan = 2
-    
 
-###############################################################################
-# Specifies the minimal Python version required
-###############################################################################
+
 class MinimalPython:
+    """Minimum Python version required to run the application (app.py)."""
     major = 3
     minor = 2
-    release = 0    
- 
-  
-###############################################################################    
-# Common constants and parameters for the application.
-###############################################################################
+    release = 0
+
+
 class Constants:
-    
-    ##########################
-    # Application Parameters #
-    ##########################
+    """Namespace of class attributes only; never instantiated."""
+
+    # ---- application and firmware ----
     app_title = "openQCM Next Python SW"
-    # VER 0.1.5
-    # app version is the string checked for software update 
+    # the string compared by the software-update check
     app_version = '0.1.5'
-    app_sources = ["Peak Detection", "Single Measurement", "Multiscan Measurement"]#, "Socket Client"]
+    # labels of the Source combo box, in SourceType order
+    app_sources = ["Peak Detection", "Single Measurement", "Multiscan Measurement"]
     app_encoding = "utf-8"
-    
-    # VER 0.1.5 Firmware version compatible with the current application
-    # check for more information the arduino source code attached
-    # VER 0.1.5d (2026-10-02) the sweep-average sums are reset at every point;
+
+    # Firmware version this application expects (exact string match with the
+    # board's answer to 'F'; see the Arduino sketch in firmware/).
+    # 0.1.5d (2026-10-02): the sweep-average sums are reset at every point;
     # 0.1.5c and earlier carried 1/500 of the previous point (+0.2 %).
     FW_VERSION = '0.1.5d'
 
-    # VER 0.1.5c the board sweeps once per command and reads serial only at the
-    # top of its loop, so a sweep runs to completion whatever the host does.
-    # Measured on this instrument: about 1.8 s per overtone, acquisition and
-    # processing together. Before asking the board anything the GUI waits for
-    # the line to fall silent for serial_quiet_ms, giving up after
-    # serial_quiet_timeout_s -- generous against 1.8 s, and short enough that a
-    # genuinely stuck board is reported as busy rather than waited on.
+    # From firmware 0.1.5c the board sweeps once per command and reads serial
+    # only at the top of its loop, so a sweep runs to completion whatever the
+    # host does. Measured on this instrument: about 1.8 s per overtone,
+    # acquisition and processing together. Before asking the board anything the
+    # GUI waits for the line to fall silent for serial_quiet_ms (ms), giving up
+    # after serial_quiet_timeout_s (s) -- generous against 1.8 s, and short
+    # enough that a genuinely stuck board is reported as busy rather than
+    # waited on.
     serial_quiet_ms = 250
     serial_quiet_timeout_s = 6.0
     # 'Q' ends a sweep in progress (firmware 0.1.5c and later)
     serial_stop_sweep = b'Q\n'
 
-    ##########################################################################
-    # ⚠️ DEV ONLY -- SET accept_test_firmware = False BEFORE A PRODUCTION     #
-    # BUILD. The no-TEC prototype board runs the TEST firmware, which reports #
-    # '<FW_VERSION>-TEST'. The version check is exact string equality, so     #
-    # without this the prototype raises the firmware-update warning on every  #
-    # connect. The variant answers every command the production firmware      #
-    # does -- the suffix says which board is on the bench, not that the       #
-    # protocol is older. A shipped instrument must not accept it silently.    #
-    ##########################################################################
+    # ------------------------------------------------------------------------
+    # ⚠️ DEV ONLY -- SET accept_test_firmware = False BEFORE A PRODUCTION
+    # BUILD. The no-TEC prototype board runs the TEST firmware, which reports
+    # '<FW_VERSION>-TEST'. The version check is exact string equality, so
+    # without this the prototype raises the firmware-update warning on every
+    # connect. The variant answers every command the production firmware
+    # does -- the suffix says which board is on the bench, not that the
+    # protocol is older. A shipped instrument must not accept it silently.
+    # ------------------------------------------------------------------------
     FW_VERSION_TEST_SUFFIX = '-TEST'
     accept_test_firmware = True
-    
-    ###################
-    # PLOT parameters #
-    ###################
-    
-    # TODO DEV SWEEP1HZ change the plot update to 200 mss at least
-    
-# =============================================================================
-#     plot_update_ms = 100
-# =============================================================================
-    
-    # VER 0.1.4
-    # change plot update time to 250 ms general improvement of overall software timing
-# =============================================================================
-#     plot_update_ms = 250
-# =============================================================================
-    
-    # VER 0.1.6 # define the frequency step size fo the sweep plot 
-    FREQ_STEP_PLOT = 10
-    
-    # VER 0.1.6_TEST TODO check the update clock to 50 msec
-    # decrease update plot to 50 msec 
-    plot_update_ms = 50 # 50
 
-    # VER 0.1.6 development: keep the observable plots (frequency, dissipation,
-    # temperature) in autorange. When False, the per-update forced (padded)
-    # Y-range is skipped so PyQtGraph autoscales tight to the data; set True and
-    # tune the paddings (y_f_range / y_d_range / y_t_range in ui/mainWindow.py)
-    # for distribution builds, where a wider fixed range avoids over-emphasising
-    # small signal variations.
+    # ---- plots ----
+
+    # decimation of the amplitude-sweep plot: every FREQ_STEP_PLOT-th sample
+    # is drawn (the 1 Hz sweep has ~18 000 points)
+    FREQ_STEP_PLOT = 10
+
+    # GUI redraw period in ms (QTimer in MainWindow._update_plot)
+    plot_update_ms = 50
+
+    # Keep the observable plots (frequency, dissipation, temperature) in
+    # autorange. When False, the per-update forced (padded) Y-range is skipped
+    # so PyQtGraph autoscales tight to the data; set True and tune the paddings
+    # (y_f_range / y_d_range / y_t_range in ui/mainWindow.py) for distribution
+    # builds, where a wider fixed range avoids over-emphasising small signal
+    # variations.
     plot_force_yrange = False
-    
-# =============================================================================
-#     plot_line_width = 1.2
-# =============================================================================
-    # VER 0.1.6_TEST change the line width, you can set width > 1 px withot slowing down the GUI
-    # 
+
+    # curve width in px; widths above 1 px do not slow the GUI down
     plot_line_width = 2
-    
-    # plot_color_multi = ['r', 'g', 'b']
-    # TODO 5M 
-    #plot_color_multi = ['r', 'g', 'b', 'y', 'k'] 
-    # ['#dc9c00','#d16f2c','#c94923', '#c32b18', '#830913']
-    # ['#DF0101','#FFBF00','#01DF01', '#01A9DB', '#7401DF'] 
-    
-    # VER 0.1.6 change the multiplot colour a "kind of blue" in RGB 
-    
-    # plot_color_multi = ['#DF0101','#3C3C3C','#01DF01', '#01A9DB', '#7401DF']
-    
-    
-    # plot_color_multi = [(0, 0, 255), (70, 130, 255), (135, 206, 250), (173, 216, 230), (240, 248, 255)]
-    
-    # plot_color_multi = [(0, 0, 255), (70, 99, 255), (122, 160, 255), (173, 182, 255), (255, 228, 255)]
-    
+
     # Frequency curves. The first three are the identity blues and are untouched;
     # the last two were pulled down in luminance (205 -> 184, 241 -> 211) because
     # the light plot panel is the interface grey at 244 and #BFFFFF sat 3 points
@@ -128,13 +117,13 @@ class Constants:
     # there. 211 is the same ceiling the dissipation ramp uses, so both series now
     # clear the panel by 33.
     plot_color_multi = [
-    (0, 0, 255),      # Blu puro                      Y= 18
-    (0, 127, 255),    # Blu medio-azzurro             Y=109
-    (0, 191, 255),    # Azzurro brillante             Y=155
-    (96, 204, 239),   # #60CCEF, azzurro chiaro       Y=184
-    (146, 228, 235)   # #92E4EB, ciano chiaro         Y=211
+    (0, 0, 255),      # pure blue                     Y= 18
+    (0, 127, 255),    # mid blue                      Y=109
+    (0, 191, 255),    # bright sky blue               Y=155
+    (96, 204, 239),   # #60CCEF, light sky blue       Y=184
+    (146, 228, 235)   # #92E4EB, light cyan           Y=211
     ]
-                         
+
     # Dissipation curves: the brown family of the interface, on a ramp built to
     # be *read*, not to mirror the blue one.
     #
@@ -162,29 +151,16 @@ class Constants:
     # it read "0th" until 2026-07-29. Read from here everywhere, including
     # the removeItem calls that take the legend entry by name, so the value
     # can change but must stay a single source.
-    name_legend = ["1st", "3rd", "5th", "7th", "9th"]                        
-    
+    name_legend = ["1st", "3rd", "5th", "7th", "9th"]
+
+    # overtone indices 0..4 (fundamental, 3rd, 5th, 7th, 9th); only its length
+    # is used, to loop over the overtones
     overtone_dummy = [0, 1, 2, 3, 4]
-    
-    # VER 0.1.6 change the background plot color
-    # white 
-    # plot_background_color = "w"
-    # black
-    # plot_background_color = "k"
-    
-    # VER 0.1.6_TEST chage the background color to dark 
+
+    # plot background, RGB (dark grey)
     plot_background_color = (25, 25, 25)
-    
-    # samples of data ring buffer 
-    # VER 0.1.4 reduce ring buffer size to 10 samples
-# =============================================================================
-#     environment = 50
-# =============================================================================
-    
-    # VER 0.1.6 temporary 4 samples for saving time in dev mode
-# =============================================================================
-#     environment = 10 # 4 samples in developemtn mode just for saving time chenage
-# =============================================================================
+
+    # ---- averaging and history buffers ----
 
     # ##################################################################### #
     # PRODUCTION VALUE: environment = 8 (Marco, 2026-10-01).                #
@@ -204,52 +180,48 @@ class Constants:
     # robustness. Measured on the replay with one 40 Hz bad sweep: at N=3 the old
     # average was 12 Hz off, the new one lands on the median.
     environment = 8
-    
-    # VER 0.1.6 reduce the real-time chart history length to 8192 samples 
-    ring_buffer_samples = 8192 # 16384
-    
+
+    # length (samples) of the real-time history buffers in core/worker.py
+    # (frequency, dissipation, temperature, TEC current) shown in the charts
+    ring_buffer_samples = 8192
+
+    # ---- temperature control (MTD415T TEC driver) ----
+
+    # names of the two PID presets in the PID dialog; the lists below hold the
+    # matching values, index 0 = factory, index 1 = openQCM default
     PID_default_settings = ["Default #0 (Factory)", "Default #1"]
-    
-    # default factory #0 and default openQCM #1 list element
     cycling_time_setting  = [50, 50]
     P_share_setting  = [1000, 500]
     I_share_setting  = [200, 50]
     D_share_setting  = [100, 300]
-    
-    # set temperature default parameter
+
+    # default temperature set point (deg C)
     Temperature_Set_Value = 25.00
-    # set PID default parameter 
+    # PID values used at start-up: the openQCM preset (index 1)
     cycling_time_default = cycling_time_setting[1]
     P_share_default = P_share_setting[1]
     I_share_default = I_share_setting[1]
     D_share_default = D_share_setting[1]
-    # boolean variable temperature setting 
-    PID_boolean_default = 0 
-    # boolean control temperature setting 
+    # initial state of the PID and temperature-control switches (0 = off)
+    PID_boolean_default = 0
     CTRL_boolean_default = 0
-    
-    # VER 0.1.4 init the sampling time list
+
+    # datalog sampling time choices in s; "Default" (index 0) logs every point
     SAMPLING_TIME_LIST = ["Default", "10", "30", "60"]
     SAMPLING_TIME_LIST_DEFAULT_INDEX = 0
-    
-    # VER 0.1.4
-    # define and init TEC status control variable
-    # -------------------------------------------
-    # temperature control active, temperature is out of range, electric current is null
+
+    # TEC status codes shown in the GUI:
+    # control active, temperature out of range, TEC current null
     STATUS_CONTROL_ACTIVE_LOW_CURRENT_NULL = -1
-    
-    # temperature control NOT active 
+    # control NOT active
     STATUS_CONTROL_NOT_ACTIVE = 0
-    
-    # temperature control active, temperature is out of range, electric current is NOT null
+    # control active, temperature out of range, TEC current NOT null
     STATUS_CONTROL_ACTIVE_LOW_CURRENT_NOT_NULL = 1
-    
-    # temperature control active and temperature in range
+    # control active and temperature in range
     STATUS_CONTROL_ACTIVE_HIGH = 2
-    
-    # VER 0.1.5
-    # init MTD415T error register list, 
-    # as in paragraph 6.3 Error Register and Safety Bitmask, MTD415T Data Sheet Rev. 1.2
+
+    # MTD415T error register, as in paragraph 6.3 Error Register and Safety
+    # Bitmask, MTD415T Data Sheet Rev. 1.2.
     # ⚠️ One name per bit, 16 entries, bit 13 = "Value out of range" and
     # bit 14 = "Invalid command" as in the data sheet. A missing comma used to
     # glue two entries together, leaving 15 names with bits 13 and 14 wrongly
@@ -266,70 +238,30 @@ class Constants:
                        "Value out of range",              # bit 13
                        "Invalid command",                 # bit 14
                        "Not used"]                        # bit 15
-    
-    
-     
-    ####################
-    #  SAMPLES NUMBER  #
-    ####################
-    
-    # VER 0.1.4
-    # change the sweep parameters to 12 KHz left range and 6 KHz right range 
-    # for a total range fo frequency sweep = 18 KHz
-    LEFT = 12000
-# =============================================================================
-#     RIGHT = 6000
-# =============================================================================
-    # VER 0.1.4 increase sweep right range, because the sweep box is now center on the peak of the resonance curve     
-    RIGHT = 6000
-    
-    # VER 0.1.3 
-    # change the spline factor for a better smoothing of the raw amplitude signal 
-    # SPLINE_FACTOR = 0.1     # VER 0.1.3 TODO spline factor depends on the number of sample SAMPLES = int((LEFT + RIGHT)/FREQUENCY_STEP)
 
-    # VER 0.1.4 increase spline factor for smoothing with 1 Hz sampling frequency   
+    # ---- measurement sweep (Single and Multiscan) ----
+
+    # sweep span around the stored resonance, in Hz: LEFT below it, RIGHT
+    # above it (18 kHz in total)
+    LEFT = 12000
+    RIGHT = 6000
+
+    # smoothing factor s of the UnivariateSpline fitted to the raw amplitude
+    # (sized for the 1 Hz sweep step)
     SPLINE_FACTOR = 1
-    # VER 0.1.4 find the best spline factor 
-        
-# =============================================================================
-#     argument_default_samples = 501#1001
-#     SAMPLES = 500 
-# =============================================================================
-        
-    # VER 0.2 BETA TODO
-    # change the number of data points so that you have a frequency sweep step of 1 HZ 
-# =============================================================================
-#     argument_default_samples = int((LEFT + RIGHT)/1 + 1)
-#     SAMPLES = int((LEFT + RIGHT)/1)
-# =============================================================================
-    
-    # VER 0.1.3 change the number of data points so that you have a frequency sweep step of 50 Hz
-    # FREQUENCY_STEP = 50 
-    
-    # VER 0.1.4 decrease the frequency sampling rate to 1 Hz  
-    # change frequency step to change the frequency sampling rate and the sweep data points accordingly
+
+    # sweep step in Hz; the number of sweep points follows from it
     FREQUENCY_STEP = 1
     argument_default_samples = int((LEFT + RIGHT)/FREQUENCY_STEP + 1)
     SAMPLES = int((LEFT + RIGHT)/FREQUENCY_STEP)
-    
-    # VER 0.1.4 define the threshold in dB for the bandwidth calculation 
+
+    # bandwidth: width of the fitted amplitude peak at THRESHOLD_DB (dB) below
+    # its maximum (core/resonance.find_peak_and_band, called by Serial.py and
+    # Multiscan.py); the dissipation is derived from it
     THRESHOLD_DB = 0.3
-    
-    ###########################
-    # Ring Buffers Parameters #
-    ###########################
-   
-    
-    ####################################
-    # FILTERING and FITTING parameters #
-    ####################################
-    # Notes:
-    # left and right frequencies in the area of the resonance frequency
-    # Savitzky-Golay size of the data window 
-    # Savitzky-Golay order of the polynomial fit
-    # Number of spline points: same as the frequency band +1 (es.5001)
-    # Spline smoothing factor
-    
+
+    # ---- filtering and fitting ----
+
     # Savitzky-Golay order of the polynomial fit (common for all)
     SG_order = 3
 
@@ -340,241 +272,76 @@ class Constants:
     # viewer ends up correcting a baseline the instrument did not. Anything that
     # reproduces the measurement has to read it from here.
     BASELINE_POLY_ORDER = 8
-    
-    # VER 0.1.4 TODO
-    # Savitzky-Golay window size definition 
+
+    # Savitzky-Golay window size (samples, odd) for the amplitude
     SG_WINDOW_SIZE = 51
-    
-# =============================================================================
-#     #--------------
-#     # 5MHz 
-#     #--------------
-#     # left and right frequencies
-#     L5_fundamental = 18000
-#     R5_fundamental = 7000
-#     # Savitzky-Golay size of the data window 
-#     SG_window_size5_fundamental = 9
-#     # Spline smoothing factor
-#     Spline_factor5_fundamental = 0.05
-#     
-#     # left and right frequencies
-#     L5_3th_overtone = 18000
-#     R5_3th_overtone = 7000
-#     # Savitzky-Golay size of the data window 
-#     SG_window_size5_3th_overtone = 11
-#     # Spline smoothing factor
-#     Spline_factor5_3th_overtone = 0.01
-#     
-#     # left and right frequencies
-#     L5_5th_overtone = 18000
-#     R5_5th_overtone = 7000
-#     # Savitzky-Golay size of the data window 
-#     SG_window_size5_5th_overtone = 11
-#     # Spline smoothing factor
-#     Spline_factor5_5th_overtone = 0.01
-#     
-#     # VER 0.1.2
-#     # change the sweep range same sweep range for all overtones
-#     
-#     # left and right frequencies
-# # =============================================================================
-# #     L5_7th_overtone = 50000
-# #     R5_7th_overtone = 7000
-# #     # Savitzky-Golay size of the data window 
-# #     SG_window_size5_7th_overtone = 33
-# #     # Spline smoothing factor
-# #     Spline_factor5_7th_overtone = 0.01
-# # =============================================================================
-#     L5_7th_overtone = 18000
-#     R5_7th_overtone = 7000
-#     # Savitzky-Golay size of the data window 
-#     SG_window_size5_7th_overtone = 11
-#     # Spline smoothing factor
-#     Spline_factor5_7th_overtone = 0.01
-#     
-#     
-#     
-#     # TODO
-# # =============================================================================
-# #     # left and right frequencies 
-# #     L5_9th_overtone = 50000
-# #     R5_9th_overtone = 7000
-# #     # Savitzky Golay size of the data window 
-# #     SG_window_size5_9th_overtone = 5
-# #     # Spline smoothing factor
-# #     Spline_factor5_9th_overtone = 0.5
-# # =============================================================================
-#     # left and right frequencies 
-#     L5_9th_overtone = 18000
-#     R5_9th_overtone = 7000
-#     # Savitzky Golay size of the data window 
-#     SG_window_size5_9th_overtone = 11
-#     # Spline smoothing factor
-#     Spline_factor5_9th_overtone = 0.5
-# =============================================================================
-    
-    # VER 0.1.4
-    # change 5 MHz sweep parameters, start, stop, Savitzky Golay and spline filter parameters 
-    #--------------
-    # 5MHz 
-    #--------------
-    # left and right frequencies
+
+    # ---- per-overtone sweep and filter table ----
+    # Sweep span (L*/R*, Hz), Savitzky-Golay window and spline factor for each
+    # overtone of a 5 MHz and a 10 MHz crystal, looked up by common/switcher.py,
+    # processors/Multiscan.py, ui/rawDataView.py and
+    # sweep_data/plot_sweep_spline.py. Every entry currently resolves to the
+    # common LEFT / RIGHT / SG_WINDOW_SIZE / SPLINE_FACTOR above; the table is
+    # kept so one overtone can be tuned on its own.
+
+    # 5 MHz crystal
     L5_fundamental = LEFT
     R5_fundamental = RIGHT
-    # Savitzky-Golay size of the data window 
     SG_window_size5_fundamental = SG_WINDOW_SIZE
-    # Spline smoothing factor
     Spline_factor5_fundamental = SPLINE_FACTOR
-    
-    # left and right frequencies
+
     L5_3th_overtone = LEFT
     R5_3th_overtone = RIGHT
-    # Savitzky-Golay size of the data window 
     SG_window_size5_3th_overtone = SG_WINDOW_SIZE
-    # Spline smoothing factor
     Spline_factor5_3th_overtone = SPLINE_FACTOR
-    
-    # left and right frequencies
+
     L5_5th_overtone = LEFT
     R5_5th_overtone = RIGHT
-    # Savitzky-Golay size of the data window 
     SG_window_size5_5th_overtone = SG_WINDOW_SIZE
-    # Spline smoothing factor
     Spline_factor5_5th_overtone = SPLINE_FACTOR
-    
-    # VER 0.1.2
-    # change the sweep range same sweep range for all overtones
-    
-    # left and right frequencies
-# =============================================================================
-#     L5_7th_overtone = 50000
-#     R5_7th_overtone = 7000
-#     # Savitzky-Golay size of the data window 
-#     SG_window_size5_7th_overtone = 33
-#     # Spline smoothing factor
-#     Spline_factor5_7th_overtone = 0.01
-# =============================================================================
+
     L5_7th_overtone = LEFT
     R5_7th_overtone = RIGHT
-    # Savitzky-Golay size of the data window 
     SG_window_size5_7th_overtone = SG_WINDOW_SIZE
-    # Spline smoothing factor
     Spline_factor5_7th_overtone = SPLINE_FACTOR
-    
-    # left and right frequencies 
+
     L5_9th_overtone = LEFT
     R5_9th_overtone = RIGHT
-    # Savitzky Golay size of the data window 
     SG_window_size5_9th_overtone = SG_WINDOW_SIZE
-    # Spline smoothing factor
     Spline_factor5_9th_overtone = SPLINE_FACTOR
 
-    #--------------
-    # 10MHz 
-    #--------------
-    # VER 0.1.4
-    # change 10 MHz sweep parameters
-    
-# =============================================================================
-#     # left and right frequencies
-#     L10_fundamental = 18000
-#     R10_fundamental = 7000
-#     # Savitzky-Golay size of the data window 
-#     SG_window_size10_fundamental = 11
-#     # Spline smoothing factor
-#     Spline_factor10_fundamental = 0.01
-#     
-#     # left and right frequencies
-#     L10_3th_overtone = 18000
-#     R10_3th_overtone = 7000
-#     # Savitzky-Golay size of the data window 
-#     SG_window_size10_3th_overtone = 11    
-#     # Spline smoothing factor
-#     Spline_factor10_3th_overtone = 0.01
-# =============================================================================
-    # VER 0.1.4    
-    # left and right frequencies fundamental 
+    # 10 MHz crystal (fundamental, 3rd and 5th overtone)
     L10_fundamental = LEFT
     R10_fundamental = RIGHT
-    # Savitzky-Golay size of the data window 
     SG_window_size10_fundamental = SG_WINDOW_SIZE
-    # Spline smoothing factor
     Spline_factor10_fundamental = SPLINE_FACTOR
-     
-    # left and right frequencies 3rd overtone
+
     L10_3th_overtone = LEFT
     R10_3th_overtone = RIGHT
-    # Savitzky-Golay size of the data window 
-    SG_window_size10_3th_overtone = SG_WINDOW_SIZE    
-    # Spline smoothing factor
+    SG_window_size10_3th_overtone = SG_WINDOW_SIZE
     Spline_factor10_3th_overtone = SPLINE_FACTOR
-    
-    # left and right frequencies 5th overtone
+
     L10_5th_overtone = LEFT
     R10_5th_overtone = RIGHT
-    # Savitzky-Golay size of the data window 
     SG_window_size10_5th_overtone = SG_WINDOW_SIZE
-    # Spline smoothing factor
     Spline_factor10_5th_overtone = SPLINE_FACTOR
-     
-# =============================================================================
-#     # left and right frequencies
-#     # TODO check 5th overtone
-#     L10_5th_overtone = 25000
-#     R10_5th_overtone = 5000
-#     # Savitzky-Golay size of the data window 
-#     SG_window_size10_5th_overtone = 19
-#     # Spline smoothing factor
-#     Spline_factor10_5th_overtone = 0.01
-# =============================================================================
-    
-# =============================================================================
-#     # VER 0.1.2
-#     # change the sweep range same sweep range for all overtones
-#     # left and right frequencies
-#     # TODO check 5th overtone
-#     L10_5th_overtone = 18000
-#     R10_5th_overtone = 7000
-#     # Savitzky-Golay size of the data window 
-#     SG_window_size10_5th_overtone = 11
-#     # Spline smoothing factor
-#     Spline_factor10_5th_overtone = 0.01
-# =============================================================================
-  
-    ##########################
-    # SERIAL PORT Parameters #
-    ##########################
+
+    # ---- serial port ----
     serial_default_speed = 115200
     serial_default_overtone = None
     serial_default_QCS = "@10MHz"
-    
-# =============================================================================
-#     serial_writetimeout_ms = 1
-#     serial_timeout_ms = None#0.01
-# =============================================================================
-    
-    # DEBUG_0.1.1a
-# =============================================================================
-#     serial_writetimeout_ms = 0.5
-#     serial_timeout_ms = 0.5
-# =============================================================================
-    
-    # VER 0.1.4
-    # change / increased serial timeout parameters to improve the serial communication 
+
+    # pyserial read/write timeouts. ⚠️ Despite the _ms suffix they are passed
+    # unchanged to pyserial, which takes seconds: 4 s each.
     serial_writetimeout_ms = 4.0
     serial_timeout_ms = 4.0
-    
-    # insert timeout in while acquisition loop 
-    # to prevent infinite blocking loop default value 0.5 sec
-# =============================================================================
-#     TIME_ELAPSED_TIMEOUT = 0.5 
-# =============================================================================
-    
-    # VER 0.1.4
-    # change / increased serial time elasped timeout to improve the serial communication 
+
+    # s; the acquisition loop gives up waiting for the end of a sweep after
+    # this long, so a silent board cannot block it forever
     TIME_ELAPSED_TIMEOUT = 4.0
-    
-    WRITE_SERIAL_WAIT = 0.1 
+
+    # s; pause after writing a command to the board
+    WRITE_SERIAL_WAIT = 0.1
 
     # 2026-12-11 serial link on macOS 27 (common/serialLink.py): a sweep that has
     # gone this long without a byte gets one empty line, which releases data the
@@ -587,61 +354,36 @@ class Constants:
     SERIAL_DRAIN_CAP_S = 6.0
     # deadline for a one-line reply such as the TEC current to 'A'
     SERIAL_REPLY_TIMEOUT_S = 0.5
-    
-    
-    # VER 0.1.4
-    # TIME WAITING CONSTANTS 
+
+    # s; short pause after the end-of-sweep marker ('s') is read, before the
+    # acquisition loop moves on (Multiscan and Single respectively)
     SLEEP_EOM_MULTISCAN = 0.05
     SLEEP_EOM_SINGLE    = 0.2
-    
-    ######################
-    # Process parameters #
-    ######################
-    
-    
-    ##################
-    # Log parameters #
-    ##################
+
+    # ---- log ----
     log_export_path = "logged_data"
     log_filename = "{}.log".format(app_title)
+    # size (bytes) at which the rotating log file rolls over (common/logger.py)
     log_max_bytes = 5120
     log_default_console_log = False
-    
 
-    ######################################
-    # File parameters for exporting data #
-    ######################################
-    # sets the slash depending on the OS types
-# =============================================================================
-#     if Architecture.get_os() is (OSType.macosx or OSType.linux):
-#        slash="/"
-#     else:
-#        slash="\\"
-# =============================================================================
-    
-    # VER 0.1.2 
-    # set directory slash, solving bug for macOS Big Sur
-    # sets the slash depending on the OS types
-    # if Architecture.get_os() is (OSType.linux or OSType.macosx):
-    
-    # VER 0.1.6 linux bug fixing for path separator
-    if Architecture.get_os() in {OSType.macosx, OSType.linux}:    
-        # print ("MAC_OS_X")
+    # ---- files: datalog, sweep dumps, calibration, peak frequencies ----
+
+    # path separator for the paths composed below
+    if Architecture.get_os() in {OSType.macosx, OSType.linux}:
         slash = "/"
 
     elif Architecture.get_os() is OSType.windows:
-        # print("WINDOWS")
         slash = "\\"
     else:
-        # print ("OTHER_OS")
         slash = "/"
-       
+
     csv_default_prefix = "%Y-%m-%d_%H-%M-%S" # datalog timestamp: YYYY-MM-DD_hh-mm-ss
     csv_extension = "csv"
     txt_extension = "txt"
     csv_export_path = "logged_data"
-    
-    # DEV RAWDATA
+
+    # folder of the raw sweep dumps (development data, see dev_sweep_dump)
     sweep_export_path = "sweep_data"
 
     # Raw sweep dump to sweep_export_path: a development tool, off in release.
@@ -650,114 +392,59 @@ class Constants:
     # from memory and is unaffected. Override for one session without editing
     # anything: OPENQCM_SWEEP_DUMP=1 python3 run.py
     dev_sweep_dump = False
-    
+
     # No datalog name is composed here: a name built in the class body carries
     # the time the module was imported, not the time START was pressed. The
     # acquisition composes it in Worker.start() from csv_default_prefix.
     csv_sweeps_filename = "sweep"
-    
-    # Calibration: scan (WRITE for @5MHz and @10MHz QCS) path: 'common\'
+
+    # Peak Detection full-span scan, WRITTEN per crystal (@5MHz / @10MHz)
+    # into the openQCM/ folder
     csv_calibration_filename    = "Calibration_5MHz"
     csv_calibration_filename10  = "Calibration_10MHz"
-    csv_calibration_export_path = "openQCM" #"common"
-    
-    ################## 
-    # Calibration: baseline correction (READ for @5MHz and @10MHz QCS) path: 'common\'
+    csv_calibration_export_path = "openQCM"
+
+    # the same scan files READ back for the baseline correction
     csv_calibration_path   = "{}{}{}.{}".format(csv_calibration_export_path,slash,csv_calibration_filename,txt_extension)
     csv_calibration_path10 = "{}{}{}.{}".format(csv_calibration_export_path,slash,csv_calibration_filename10,txt_extension)
-    
-    # Frequencies: Fundamental and overtones (READ and WRITE for @5MHz and @10MHz QCS)
+
+    # resonance frequencies of the fundamental and overtones found by Peak
+    # Detection (READ and WRITE, one file for both crystals)
     csv_peakfrequencies_filename   = "PeakFrequencies"
-    #csv_peakfrequencies_filename   = "PeakFrequencies_5MHz"
-    #csv_peakfrequencies_filename10 = "PeakFrequencies_10MHz"
     cvs_peakfrequencies_path    = "{}{}{}.{}".format(csv_calibration_export_path,slash,csv_peakfrequencies_filename,txt_extension)
-    #cvs_peakfrequencies_path10 = "{}{}{}.{}".format(csv_calibration_export_path,slash,csv_peakfrequencies_filename10,txt_extension)    
-    
-    
-    # VER 0.1.4
-    # add a new peak freqencies file storing the current value of resonance frequencies 
+
+    # current resonance frequencies, updated while measuring
     csv_peakfrequencies_RT_filename   = "PeakFrequenciesRT"
     cvs_peakfrequencies_RT_path    = "{}{}{}.{}".format(csv_calibration_export_path, slash, csv_peakfrequencies_RT_filename, txt_extension)
-    
-    
-    #########################    
-    '''
-    # Calibration: baseline correction (READ for @5MHz and @10MHz QCS) path: 'common\'
-    csv_calibration_path   = "{}\{}.{}".format(csv_calibration_export_path,csv_calibration_filename,txt_extension)
-    csv_calibration_path10 = "{}\{}.{}".format(csv_calibration_export_path,csv_calibration_filename10,txt_extension)
-    
-    # Frequencies: Fundamental and overtones (READ and WRITE for @5MHz and @10MHz QCS)
-    csv_peakfrequencies_filename   = "PeakFrequencies"
-    #csv_peakfrequencies_filename   = "PeakFrequencies_5MHz"
-    #csv_peakfrequencies_filename10 = "PeakFrequencies_10MHz"
-    cvs_peakfrequencies_path    = "{}\{}.{}".format(csv_calibration_export_path,csv_peakfrequencies_filename,txt_extension)
-    #cvs_peakfrequencies_path10 = "{}\{}.{}".format(csv_calibration_export_path,csv_peakfrequencies_filename10,txt_extension)
-    '''
-    
-    # TODO freuqwency start and stop file path
+
+    # openQCM/config.txt: manual sweep start/stop frequencies
     manual_frequencies_filename = "config"
     manual_frequencies_path = "{}{}{}.{}".format(csv_calibration_export_path,slash,manual_frequencies_filename,txt_extension)
-    
-# =============================================================================
-#     #  DEBUG_0.1.1a
-#     debug_file = "debug"
-#     debug_file_path = "{}{}{}.{}".format(csv_calibration_export_path, slash, debug_file , txt_extension)
-# =============================================================================
-    
-    ##########################
-    # CALIBRATION PARAMETERS #
-    ##########################
-    
-    # Peak Detection - distance in samples between neighbouring peaks
-# =============================================================================
-#     dist5  =  8000 # for @5MHz
-#     dist10 =  10000 # for @10MHz
-# =============================================================================
-# =============================================================================
-#     calibration_default_samples = 50001
-# =============================================================================
-    calibration_frequency_start =  1000000
-    calibration_frequency_stop  = 51000000 
-# =============================================================================
-#     calibration_fStep = (calibration_frequency_stop - calibration_frequency_start) / (calibration_default_samples-1)
-# =============================================================================
-# =============================================================================
-#     calibration_readFREQ  = np.arange(calibration_default_samples) * (calibration_fStep) + calibration_frequency_start
-# =============================================================================
-    #-------------------
-    
-    
-# =============================================================================
-#     calib_fStep = 1000
-#     calib_fRange = 5000000 #
-#     calib_samples = 5001
-#     calib_sections = 10
-# =============================================================================
 
-    # VER 0.1.4a Change the calibration frequency step to increase the resolution 
-    # calibration frequewncy range for each section 
-    calib_fRange = 5000000 
-    # calibration frequency section 
+    # ---- Peak Detection (calibration) sweep ----
+
+    # full span in Hz: 1-51 MHz
+    calibration_frequency_start =  1000000
+    calibration_frequency_stop  = 51000000
+
+    # the span is acquired in calib_sections sections of calib_fRange Hz each
+    calib_fRange = 5000000
     calib_sections = 10
-    
-    # VER 0.1.4a CHANGE CALIBRATION  FREQUENCY STEP to 500 Hz 
+
+    # step in Hz
     calib_fStep = 500
     calibration_fStep = calib_fStep
-    
-    # number of samples in a calibration section 
+
+    # samples per section (10 001)
     calib_samples = int((calib_fRange / calib_fStep) + 1)
-    
-    # VER 0.1.4a calibration total frequency array 
+
+    # whole scan: 100 001 samples and their frequency axis (Hz)
     calibration_default_samples = int( (calib_samples - 1) * calib_sections) + 1
     calibration_readFREQ  = np.arange(calibration_default_samples) * (calib_fStep) + calibration_frequency_start
-    
-    
-    ##############################
-    # Parameters for the average #
-    ##############################  
-   
 
-    # VER 0.1.6 anti-outlier robust averaging of the raw circular buffer, which
+    # ---- robust average ----
+
+    # Anti-outlier robust averaging of the raw circular buffer, which
     # replaced the old Savitzky-Golay + np.average, a linear filter with no
     # outlier rejection.
     # Consumed by core/averaging.py, not by scipy.stats.trim_mean: the proportion
@@ -767,13 +454,9 @@ class Constants:
     # `environment == 10` rather than a property of the average. The name is kept
     # because it is read in six places and the value is unchanged.
     trim_mean_proportiontocut = 0.10
-    
 
 
-
-###############################################################################
-#  Provides an elapsed-time axis
-###############################################################################
+# ---- plot axes ----
 
 def format_elapsed_seconds(t):
     """Elapsed seconds as SS / M:SS / H:MM:SS. Negative values clamp to zero.
@@ -791,7 +474,7 @@ def format_elapsed_seconds(t):
     return "{}".format(int(t))
 
 
-# VER 0.1.6 ported from openQCM Q-1 v3.0, which replaced the seconds axis with
+# Ported from openQCM Q-1 v3.0, which replaced the seconds axis with
 # this one. The plotted x values stay epoch microseconds; only the tick labels
 # are relative, so nothing about the buffers or the datalog moves.
 class ElapsedTimeAxis(AxisItem):
@@ -805,13 +488,17 @@ class ElapsedTimeAxis(AxisItem):
     is what the previous seconds axis did for the whole warm-up.
     """
 
+    # plotted x values are in microseconds
     TS_MULT_us = 1e6
 
     def __init__(self, *args, **kwargs):
+        """Same arguments as pyqtgraph.AxisItem; starts with no reference."""
         super(ElapsedTimeAxis, self).__init__(*args, **kwargs)
         self._start_time = None
 
     def tickStrings(self, values, scale, spacing):
+        """pyqtgraph hook: one label per tick value (epoch us -> elapsed
+        time). Empty labels while no reference is set or on any error."""
         try:
             if not len(values):
                 return []
@@ -839,12 +526,14 @@ class ElapsedTimeAxis(AxisItem):
         self._start_time = None
 
 
-###############################################################################
-#  Provides a non scientific axis notation
-###############################################################################  
 class NonScientificAxis(AxisItem):
+    """Axis that labels ticks as plain integers instead of pyqtgraph's
+    scientific (SI-prefixed) notation."""
+
     def __init__(self, *args, **kwargs):
+        """Same arguments as pyqtgraph.AxisItem."""
         super(NonScientificAxis, self).__init__(*args, **kwargs)
 
     def tickStrings(self, values, scale, spacing):
-        return [int(value*1) for value in values] 
+        """pyqtgraph hook: each tick value truncated to int."""
+        return [int(value*1) for value in values]
