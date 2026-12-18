@@ -88,7 +88,7 @@ class Worker:
         self._queue1 = Queue()       # last sweep amplitude
         self._queue2 = Queue()       # last sweep phase
         self._queue3 = Queue()       # [time, frequency(, main's frequency)]
-        self._queue4 = Queue()       # [time, dissipation(, main's band/1e6)]
+        self._queue4 = Queue()       # [time, dissipation(, main's D = band/F ppm)]
         self._queue5 = Queue()       # temperature: the datalog clock
 
         self._queueCurrentTec = Queue()  # [time, TEC current]
@@ -499,7 +499,7 @@ class Worker:
 
     def consume_queue_D_multi(self):
         """D_multi queue (Multiscan): [times, dissipations per overtone(,
-        main's band/1e6)] -> _D_multi_buffer, _D_store (and _D_store_a)."""
+        main's D = band/F ppm)] -> _D_multi_buffer, _D_store (and _D_store_a)."""
         self._drain(self._queue_D_multi, self._queue_data_D_multi)
 
     def _queue_data_F_multi(self, data):
@@ -750,10 +750,10 @@ class Worker:
         self._d1_buffer.append(data[1])
 
     def _queue_data4(self,data):
-        """Dissipation message [time us, D(, main's band/1e6)]: latest value for
+        """Dissipation message [time us, D(, main's D = band/F ppm)]: latest value for
         the datalog, appended to the D / time ring buffers."""
         self._d2_store = data[1] # data
-        # single mode, field 2: main's band/1e6 of the same sweeps (_amplitude datalog)
+        # single mode, field 2: main's D (band/F, ppm) of the same sweeps (_amplitude datalog)
         self._d2_store_a = data[2] if len(data) > 2 else float("nan")
         self._t2_buffer.append(data[0])
         self._d2_buffer.append(data[1])
@@ -928,7 +928,7 @@ class Worker:
           self._last_datalog_write = _now
 
           FileStorage.CSVsave(filenameCSV, Constants.csv_export_path, time() - self._timestart, self._d3_store, self._d1_store, self._d2_store)
-          # the comparison row: main's pair (amplitude peak, band/1e6), same sweeps
+          # the comparison row: main's pair (amplitude peak, band/F ppm), same sweeps
           if self._amplitude_datalog_on():
               FileStorage.CSVsave(filenameCSV + "_amplitude", Constants.csv_export_path,
                                   time() - self._timestart, self._d3_store,
@@ -1056,8 +1056,8 @@ class Worker:
 
     def _amplitude_datalog_on(self):
         """The `_amplitude` comparison file is written beside the datalog unless the run
-        is legacy: there its frequency IS the datalog's, and its D is main's band/1e6
-        of the same sweep, so the pair adds nothing a second file should hold."""
+        is legacy: there its frequency and its D (band/F, ppm) ARE the datalog's,
+        same sweep, so the pair adds nothing a second file should hold."""
         return Constants.DATALOG_AMPLITUDE_TOO and self.get_estimator() != "legacy"
 
     def _amplitude_datalog_name(self):

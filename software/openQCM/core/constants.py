@@ -430,7 +430,7 @@ class Constants:
     #   width, as published before the fit existed; the fit does not run.
     #   Datalog <ts>_multi.csv.
     # "legacy" -- main's measurement: the maximum of the fitted amplitude and
-    #   its -0.3 dB band; D = band / f_res in ppm (NOT main's band/1e6).
+    #   its -0.3 dB band; D = band / f_res in ppm (main's D since 2026-12-18).
     #   Datalog <ts>_multi_legacy.csv, no _amplitude file beside it.
     # The three datalogs are NOT comparable with each other. This value is the
     # default only, for a Worker built without a method: the acquisition
@@ -639,9 +639,9 @@ class Constants:
     # estimator (see IMPEDANCE_ESTIMATOR) and, beside it,
     # `<ts>_multi[_lorentzian]_amplitude.csv` with exactly main's quantities
     # (Frequency = max of the fitted amplitude, Dissipation = width at -0.3 dB
-    # below it, / 1e6), same sweep, same instant, main's header. Not written
-    # for a "legacy" run, whose datalog already holds main's pair
-    # (Worker._amplitude_datalog_on). The two Dissipation columns are
+    # below it / Frequency, ppm -- band/1e6 before 2026-12-18), same sweep,
+    # same instant, main's header. Not written for a "legacy" run, whose
+    # datalog already holds main's pair (Worker._amplitude_datalog_on). The two Dissipation columns are
     # different physical quantities: see docs/impedance-analysis/
     # datalog-quantities-2026-09-10.md before comparing them. Set False to
     # write the impedance file alone.

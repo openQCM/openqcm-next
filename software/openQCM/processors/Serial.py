@@ -144,8 +144,8 @@ class SerialProcess(ImpedanceChain, multiprocessing.Process):
         # overtone's slot and returns the pair of the run's method --
         # "lorentzian", "argmax" or "legacy" (the amplitude `band` above) -- with
         # D = 2*Gamma/f_res in ppm, as multiscan logs it. Until 2026-12-17 single
-        # mode logged the amplitude peak and band/1e6 (main's unit): that pair is
-        # still computed and goes to the _amplitude comparison datalog.
+        # mode logged the amplitude peak and main's band: that pair is still
+        # computed and goes to the _amplitude comparison datalog.
         if bits_mag is not None and bits_ph is not None:
             Vmag_fit, Vphase_fit = self._impedance_inputs(
                 self._Vmag_bit_mag(np.asarray(bits_mag, dtype=float)),
@@ -162,9 +162,11 @@ class SerialProcess(ImpedanceChain, multiprocessing.Process):
             dissipation_ppm = float("nan")
         self._frequency_buffer.append(pub_fres)
         self._dissipation_buffer.append(dissipation_ppm)
-        # main's pair of the same sweep, for the _amplitude comparison datalog
+        # main's pair of the same sweep, for the _amplitude comparison datalog:
+        # D = band / F in ppm, as main publishes it since 2026-12-18 (it was
+        # band/1e6, main's old unit)
         self._frequency_buffer_a.append(frequency_resonance)
-        self._dissipation_buffer_a.append(Qfac_fit / 1000000)
+        self._dissipation_buffer_a.append(resonance.dissipation_ppm(band))
 
         self._temperature_buffer.append(temperature)
 

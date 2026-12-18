@@ -183,12 +183,13 @@ class MultiscanProcess(ImpedanceChain, multiprocessing.Process):
             print(TAG, 'WARNING: Right value not found')
             self._err2 = 1
         # main's two quantities, exactly as main logs them -- the maximum of
-        # the fitted amplitude and the width at -0.3 dB below it over 1e6 --
+        # the fitted amplitude and D = the width at -0.3 dB below it / F, in
+        # ppm (main's unit since 2026-12-18; it was the width / 1e6) --
         # kept for the comparison datalog. Same call, same sweep, same instant
         # as the impedance pair below. What the GUI shows is unaffected.
         if Constants.DATALOG_AMPLITUDE_TOO:
             self._my_list_f_a[overtone_number].append(band.peak_frequency)
-            self._my_list_d_a[overtone_number].append(band.bandwidth / 1000000)
+            self._my_list_d_a[overtone_number].append(resonance.dissipation_ppm(band))
 
         # the impedance chain (processors/impedanceChain.py, shared with
         # single mode): G/B to the panel, and the pair this sweep publishes
