@@ -21,9 +21,7 @@ import numpy as np
 from scipy.interpolate import UnivariateSpline
 
 
-###############################################################################
-# FILTERING - Savitzky-Golay
-###############################################################################
+# ---- filtering: Savitzky-Golay ----
 def savitzky_golay(y, window_size, order, deriv=0, rate=1):
     r"""Smooth (and optionally differentiate) data with a Savitzky-Golay filter.
     The Savitzky-Golay filter removes high frequency noise from data.
@@ -75,9 +73,7 @@ def savitzky_golay(y, window_size, order, deriv=0, rate=1):
     return np.convolve( m[::-1], y, mode='valid')
 
 
-###############################################################################
-# FITTING/INTERPOLATING - SPLINE
-###############################################################################
+# ---- fitting / interpolating: spline ----
 def spline_fit(freq_axis, signal, spline_factor, spline_points):
     """Resample ``signal`` onto ``spline_points`` evenly spaced frequencies.
 
@@ -95,9 +91,7 @@ def spline_fit(freq_axis, signal, spline_factor, spline_points):
     return freq_fine, s(xs)
 
 
-###############################################################################
-# Resonance Frequency, Resonance Peak, Bandwidth
-###############################################################################
+# ---- resonance frequency, peak, bandwidth ----
 Band = namedtuple("Band", [
     "peak_index",        # index of the maximum in the fitted arrays
     "peak_value",        # the maximum itself, dB above the corrected baseline
@@ -126,8 +120,8 @@ def find_peak_and_band(freq, signal, threshold):
     therefore frequencies in Hz, not indices, and the band is generally
     narrower than ``trailing_index - leading_index`` sample steps.
 
-    Since VER 0.1.4 the fundamental and the overtones share this definition,
-    so there is one code path for both; before that the overtones used the
+    The fundamental and the overtones share this definition, so there is
+    one code path for both; originally the overtones used the
     midpoint between maximum and minimum, and the two branches survived as
     duplicated code long after they had become numerically identical.
 
@@ -188,9 +182,7 @@ def find_peak_and_band(freq, signal, threshold):
     )
 
 
-###############################################################################
-# The whole chain, for consumers that hold a raw sweep
-###############################################################################
+# ---- the whole chain, for consumers that hold a raw sweep ----
 def analyze_sweep(freq_axis, mag_baseline_corrected, sg_window_size, sg_order,
                   spline_factor, spline_points, threshold):
     """Filter, fit and measure a baseline-corrected sweep in one call.

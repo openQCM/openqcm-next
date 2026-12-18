@@ -8,7 +8,7 @@ outlier rejection is a property of the algorithm instead of a coincidence.
 
 ``trim_mean`` drops ``int(proportiontocut * N)`` samples per tail, which is
 **zero for every N below 10**. With ``proportiontocut = 0.10`` the rejection the
-VER 0.1.6 change was introduced for therefore existed only because
+trimmed mean was introduced for therefore existed only because
 ``Constants.environment`` happened to be exactly 10: any future resizing of the
 buffer switched it off in silence, with nothing in the output to show that the
 average had quietly become a plain arithmetic mean. Measured on a buffer of nine
