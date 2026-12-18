@@ -51,9 +51,9 @@ REFERENCE_SAMPLES = 5
 
 # Below this, a datalog's dissipation is in the legacy unit (the bandwidth in
 # MHz, or an absolute D): main's files written before 2026-12-18 (main
-# publishes band / F in ppm since then), the branch's *_amplitude files, the
-# single-mode files and the branch's multiscan files written before D was
-# published in ppm. At or above it, the column already holds ppm. The
+# publishes band / F in ppm since then), the branch's *_amplitude files of
+# the same period, the single-mode files and the branch's multiscan files
+# written before D was published in ppm. At or above it, the column already holds ppm. The
 # smallest ppm value measured is main's 9th overtone in air, 1.8 ppm.
 # ⚠️ The two populations are four decades apart, so the threshold is not tight:
 # a legacy value is ~1e-5..1e-2, a ppm value is >= ~1 (a quartz in air at the
