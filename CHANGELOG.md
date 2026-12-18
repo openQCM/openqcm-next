@@ -5,6 +5,17 @@ Conventional Commits. Versions are marked by Git tags.
 
 ## [Unreleased] — `main`
 
+### Changed — D is band / F in ppm; the "ppm" labels are now true (2026-12-18)
+
+Marco's decision. `main` published the −0.3 dB amplitude band in MHz (band/1e6) as D and the GUI showed
+it ×1e6: Hz under "Dissipation (ppm)". `57a7957` (cherry-pick of the branch's `1e1e83a`) adds
+`resonance.dissipation_ppm(band)` = band / F × 1e6 and puts it in the Raw Data View; `e8bdf93` makes
+Serial and Multiscan publish it, and the cards (two decimals) and the ΔD cursor show it unscaled. Same
+number as the `legacy` method of `impedance-analysis`. ⚠️ Not 1/Q: the band is 0.3 dB below the peak.
+Bench, real Worker, multiscan 110 s: D = 9.6 / 3.0 / 2.34 / 1.88 / 1.8 ppm for F1..F9 (= 47.7 Hz /
+5.0006 MHz at the fundamental, the band of the morning's run). Datalog View reads the new file with
+scale 1 and an older file with 1e6. **Datalogs before and after this change are in different units.**
+
 ### Fixed — serial timeouts in seconds; the write timeout is applied at last (2026-12-18)
 
 `630c535`. `serial_timeout_ms` / `serial_writetimeout_ms` = 4.0 went to pyserial, which takes seconds.

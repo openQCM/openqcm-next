@@ -86,8 +86,9 @@ Things about the chain that surprise people, all commented in the module:
 - It applies to `spline(SG(mag − polynomial baseline))`, never to the raw amplitude.
 - The two edges are **linearly interpolated** between adjacent spline points, so they are
   frequencies in Hz despite the historical `i_leading` / `i_trailing` names.
-- `Qfac` is an **alias for the bandwidth**, and the logged dissipation is the **bandwidth in MHz,
-  not `1/Q`**. Check this before you put either number on screen.
+- `Qfac` is an **alias for the bandwidth** (Hz). The logged dissipation is **D = band / F in ppm**
+  (`resonance.dissipation_ppm`, since 2026-12-18; before that the band in MHz) -- **not `1/Q`**: the band
+  is 0.3 dB below the peak, not at half power. Check this before you put either number on screen.
 - The fundamental and overtone branches have been numerically identical since VER 0.1.4, hence the
   single code path.
 - The polynomial order of the full-span baseline is `Constants.BASELINE_POLY_ORDER` (8). It was a bare
@@ -246,8 +247,8 @@ decides how many there are, and the harmonic order is derived from the frequenci
 does not record which overtones were selected.
 
 ⚠️ **The dissipation column has two units, and only the magnitude tells which (2026-12-17).** `main`'s
-multiscan files, the single-mode files and the branch's `*_amplitude` files hold the legacy unit (bandwidth in
-MHz, ~1e-5..1e-2), shown ×1e6. The branch's current `*_multi.csv` holds ppm (≥ ~1), which ×1e6 drew as 26 093 556 ppm.
+files written before 2026-12-18, the single-mode files of that time and the branch's `*_amplitude` files hold the
+legacy unit (bandwidth in MHz, ~1e-5..1e-2), shown ×1e6; `main` writes D = band / F in ppm since then. The branch's current `*_multi.csv` holds ppm (≥ ~1), which ×1e6 drew as 26 093 556 ppm.
 `dissipation_scale()` decides per file on the median, threshold `LEGACY_DISSIPATION_MAX` = 0.1 (`3616491`, from the
 branch's `c601078`). Do not reintroduce a fixed factor.
 
