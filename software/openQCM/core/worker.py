@@ -844,7 +844,6 @@ class Worker:
         """Latest amplitude sweep (array)."""
         return self._data1_buffer
 
-
     def get_d1_buffer(self):
         """Single-mode resonance-frequency history (RingBuffer.get_all())."""
         return self._d1_buffer.get_all()

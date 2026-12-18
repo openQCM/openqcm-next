@@ -69,8 +69,9 @@ RATIO_DB_FLOOR = -28.0
 
 
 # ------------------------------------------------------- measured admittance
-# Search range and acceptance threshold for the global phase offset. Mirrors
-# Constants.PHASE_OFFSET_{MIN,MAX}_DEG / _MAX_RMS.
+# Search range and acceptance threshold for the global phase offset of the
+# circular-locus estimator (--offset circle). Its in-process copy and the
+# Constants it read were removed on 2026-12-18; these are the only ones left.
 PHASE_OFFSET_MIN_DEG = -5.0
 PHASE_OFFSET_MAX_DEG = 30.0
 PHASE_OFFSET_MAX_RMS = 0.05
