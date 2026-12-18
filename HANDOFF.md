@@ -1499,6 +1499,13 @@ selectable).
 
 ## 6. Conventions and gotchas
 
+- **No dead code in comments** (since the 2026-12-18 cleanup, CHANGELOG): code that is no longer
+  used is deleted, not commented out or parked in a `''' '''` string -- git keeps the history, and
+  so no `VER 0.1.x` / `Phase n` tags either. A comment says *why*; every module starts with a
+  docstring saying which process it runs in and who calls it. A comments-only commit is verified by
+  comparing `ast.dump` of the file before and after with comments and stand-alone strings stripped:
+  it must be identical. Comments in code shared with `impedance-analysis` carry the same text on
+  both branches, so the two files stay comparable.
 - **Hardware references in the repo** (2026-10-01): `docs/datasheet/` — AD8302 rev. B, AD9851, AD5251/AD5252,
   MTD415T, Teensy 4.0. ⚠️ Read them before stating a component value, a pin or a detector law. The same folder
   lives on `impedance-analysis`, which is where new datasheets are added first; the schematic

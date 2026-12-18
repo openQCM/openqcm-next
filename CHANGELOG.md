@@ -5,6 +5,26 @@ Conventional Commits. Versions are marked by Git tags.
 
 ## [Unreleased] — `main`
 
+### Changed — source comments: dead code removed, design documented (2026-12-18)
+
+Marco asked for a general cleanup of the old commented-out code and for comments another AI can
+read to understand the design. Same cleanup as on `impedance-analysis`, one commit per file or
+group: `mainWindow.py` `9f001a7`, `worker.py` `4436d26`, `constants.py` `dbecaca`, `Multiscan.py`
+`1a598e6`, shared modules `62caf19` (cherry-picked from the branch's `e152931`: the eight files are
+byte-identical on both branches), `Serial.py` `4838348`, Parser / UI builder / theme `73b7e51`,
+`b3ff98e`.
+
+- **Removed**: Spyder `# ====` blocks of old code, code parked in `''' '''` strings, commented
+  statements and alternative constant values, `VER 0.1.x` / `Phase n` / `R2` / `B1` history tags
+  (the explanation after a tag is kept), empty `TODO`s and banners. `mainWindow.py` 6017 → 4368
+  lines, `Multiscan.py` 1678 → 1385, `constants.py` 850 → 539.
+- **Added**: module docstrings (role, process, callers, queues/files), class and method
+  docstrings, section headers. Comments in code shared with the branch use the branch's text word
+  for word; main-only code is described as main has it (amplitude path, D = band in MHz).
+- **Observable**: comments and stand-alone strings only. Per file the AST with comments and
+  stand-alone strings stripped is identical before and after; 32 tests OK; CRLF kept in
+  `Calibration.py` and `fileStorage.py`.
+
 ### Fixed — the overtone buttons in single mode no longer put empty entries in the F/D legend (2026-12-17)
 
 The bug was reported by Marco from the terminal during single-mode runs. In single mode the overtone buttons reach
