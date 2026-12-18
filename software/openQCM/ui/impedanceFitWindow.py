@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-VER 0.1.6G — live fit window: what the acquisition publishes, and nothing else.
+Live fit window (GUI process): what the acquisition publishes, and nothing else.
 
 Opens from Tools > "Impedance Fit (live)". One tab per overtone with, on the left,
 the exact conductance G(f) the process shipped, the phase-shifted Lorentzian the
@@ -80,6 +80,7 @@ DRAW_POINTS = 600
 
 
 def _overtone_label(idx):
+    """Display name of overtone index idx (0 = fundamental)."""
     return (OVERTONE_NAMES[idx] if idx < len(OVERTONE_NAMES)
             else "overtone {}".format(2 * idx + 1))
 
@@ -121,6 +122,7 @@ class _FitTab(QtWidgets.QWidget):
     """One overtone: G(f) with the published fit on top, the residual beneath."""
 
     def __init__(self, overtone_index, theme_name, parent=None):
+        """Build the plots and curves of one overtone in the overtone's colour."""
         super(_FitTab, self).__init__(parent)
         palette = theme.PLOT[theme_name]
         colour = Constants.plot_color_multi[
@@ -281,6 +283,7 @@ class _FitTab(QtWidgets.QWidget):
         return fit_title(plot, text, self._pane_of[plot].viewport().width())
 
     def _refit_titles(self, *_args):
+        """Re-elide every plot title to its pane's current width."""
         for plot, text in list(self._titles.items()):
             fit_title(plot, text, self._pane_of[plot].viewport().width())
 
@@ -294,16 +297,19 @@ class _FitTab(QtWidgets.QWidget):
             QtCore.QTimer.singleShot(0, self._refit_now)
 
     def _refit_now(self):
+        """Deferred half of _schedule_refit."""
         self._refit_pending = False
         self._refit_titles()
 
     def eventFilter(self, obj, ev):
+        """Refit the titles after a resize of either graphics widget."""
         if ev.type() == QtCore.QEvent.Resize and obj in (self.graph, self.graphC):
             self._schedule_refit()
         return super(_FitTab, self).eventFilter(obj, ev)
 
     @property
     def _framed(self):
+        """Whether the locus has been framed (LocusFramer state)."""
         return self._framer.framed
 
     def frame_locus(self, xmin, xmax, ymin, ymax):
@@ -311,9 +317,11 @@ class _FitTab(QtWidgets.QWidget):
         self._framer.frame(xmin, xmax, ymin, ymax)
 
     def plots(self):
+        """The four plots: G, residual, B, locus."""
         return (self.pG, self.pR, self.pB, self.pC)
 
     def clear(self):
+        """Empty every curve, collapse the fit window region, reset the framing."""
         empty = np.array([], dtype=float)
         for c in (self.curveG, self.curveFit, self.curveR, self.zeroR,
                   self.curveB, self.zeroB, self.curveLocus, self.curveCircle,
@@ -327,6 +335,8 @@ class ImpedanceFitWindow(QtWidgets.QWidget):
     """The published estimator, live, per overtone."""
 
     def __init__(self, worker, overtones, theme_name="light", parent=None):
+        """worker: the Worker whose G/B buffers are read (never written);
+        overtones: number of tabs; theme_name: "light" or "dark"."""
         super(ImpedanceFitWindow, self).__init__(parent)
         self.worker = worker
         self.overtones = int(overtones)
@@ -439,19 +449,23 @@ class ImpedanceFitWindow(QtWidgets.QWidget):
 
     # ----------------------------------------------------------------- events
     def showEvent(self, event):
+        """Start the refresh timer unless paused."""
         super(ImpedanceFitWindow, self).showEvent(event)
         if not self._paused:
             self._timer.start(Constants.IMPEDANCE_FIT_UPDATE_MS)
 
     def hideEvent(self, event):
+        """A hidden window costs nothing: stop the timer."""
         self._timer.stop()
         super(ImpedanceFitWindow, self).hideEvent(event)
 
     def closeEvent(self, event):
+        """Stop the timer and close."""
         self._timer.stop()
         event.accept()
 
     def _on_pause(self, paused):
+        """Pause toggle: freeze or resume the refresh."""
         self._paused = bool(paused)
         if self._paused:
             self._timer.stop()
@@ -462,10 +476,12 @@ class ImpedanceFitWindow(QtWidgets.QWidget):
               "dark": ("#81c784", "#ffb74d", "#ef9a9a")}
 
     def _grade(self, value, good, bad):
+        """Colour of a value: green below `good`, orange below `bad`, red above."""
         ok, warn, no = self.GRADES[self.theme]
         return ok if value < good else warn if value < bad else no
 
     def _current_index(self):
+        """Overtone index of the visible tab, or None."""
         idx = self._tabs.currentIndex()
         return idx if 0 <= idx < self.overtones else None
 
@@ -549,6 +565,8 @@ class ImpedanceFitWindow(QtWidgets.QWidget):
         return True
 
     def _update_row(self, idx, d):
+        """Fill the table row of overtone idx from its unpacked message d
+        (D in ppm = 2 Gamma / f_res)."""
         fit = d["fit"]
         f_pub, gam_pub = d["f_pub"], d["gam_pub"]
         D = 2.0 * gam_pub / f_pub * 1e6 if f_pub else float("nan")
@@ -659,6 +677,7 @@ class ImpedanceFitWindow(QtWidgets.QWidget):
                        "computed" % c["label"])
 
     def _draw_selected(self, *_args):
+        """Redraw the curves of the visible tab from its last message."""
         idx = self._current_index()
         if idx is None or self._last[idx] is None:
             return

@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """
-VER 0.1.6G — the phase-shifted Lorentzian on the conductance: the published
+The phase-shifted Lorentzian on the conductance: the published
 estimator of the resonance frequency and of the half-bandwidth (2026-09-16).
 
 The exact conductance G(f) of the sensor is not a symmetric Lorentzian on this
@@ -132,6 +132,7 @@ def fit_phase_shifted_lorentzian(freq, G, f_seed, gamma_seed, band=None,
         return _FAILED._replace(n_fit=n)
 
     def residual(p):
+        """Model minus data; p = (gmax, dfr, gamma, phi, offset), normalised units."""
         gmax, dfr, gam, phi, off = p
         d = x + dfr
         den = d * d + gam * gam + 1e-18
