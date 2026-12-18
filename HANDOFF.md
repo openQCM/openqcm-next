@@ -1183,6 +1183,8 @@ Moving work between the branches: **cherry-pick**, as in §2 — never `git merg
 ## 5. Planned technical tasks (on `main`)
 
 Open, postponed by Marco to a later development (2026-12-18):
+- Serial timeouts: settled 2026-12-18 (CHANGELOG) -- `Constants.serial_read_timeout_s = 0`, every
+  read is `read(inWaiting())`, deadlines are application ones; `serial_write_timeout_s = 0.5`.
 - **Crystals other than 5 and 10 MHz must not break the code.** Today a fundamental outside
   4-6 / 9-11 MHz leaves names unbound or lists empty in `Serial.py` / `Multiscan.py`
   (`get_frequencies*`, `load_calibration_file`, the 5/10 MHz switchers) and in the Peak

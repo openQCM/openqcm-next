@@ -5,6 +5,18 @@ Conventional Commits. Versions are marked by Git tags.
 
 ## [Unreleased] — `main`
 
+### Fixed — serial timeouts in seconds; the write timeout is applied at last (2026-12-18)
+
+`630c535`. `serial_timeout_ms` / `serial_writetimeout_ms` = 4.0 went to pyserial, which takes seconds.
+Measured on the board (`serial_timeout_probe.py`, audit harness): the read timeout never engaged --
+every read is `read(inWaiting())`; with 4 s, 4 ms and 0 the max read was 0.16 ms, 0 short reads, same
+bytes per sweep. The write timeout was **never applied**: the code set `writetimeout`, which is not a
+pyserial attribute, so `write_timeout` stayed `None` (block forever). Now `serial_read_timeout_s = 0`
+(non-blocking, what the code relies on) and `serial_write_timeout_s = 0.5` (longest write measured
+0.25 ms) through `write_timeout`, in the three processes and the GUI handle; Calibration's 0.1 s
+override removed. Bench, real Worker, multiscan 110 s: a row every 7.7 s, no error. An independent review confirmed
+the dead-code removals above; its cosmetic findings are fixed in `a89752c`.
+
 ### Fixed / Removed — open points of the comment cleanup (2026-12-18)
 
 Problems the cleanup brought to light, handled one at a time on Marco's instruction:
