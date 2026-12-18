@@ -5,6 +5,14 @@ Conventional Commits. Versions are marked by Git tags.
 
 ## [Unreleased] — `impedance-analysis`
 
+### Changed — the `_amplitude` comparison datalog writes `main`'s D in ppm (2026-12-18)
+
+`9e667f8`: it holds `main`'s pair of the same sweep, and `main` publishes D = band / F in ppm since
+today (`main`'s `e8bdf93`); the file still wrote band/1e6, `main`'s old unit. Bench, real Worker,
+multiscan 110 s: `_amplitude` D = 9.6 / 3.04 / 2.34 / 1.94 / 1.84 ppm for F1..F9, the numbers `main`
+logged an hour earlier on the same crystal. `_amplitude` files before and after are in different
+units; Datalog View tells them apart by magnitude (comment `b60da2b`, shared).
+
 ### Added — `resonance.dissipation_ppm`, shared with `main` (2026-12-18)
 
 `1e1e83a`: D = amplitude band at `THRESHOLD_DB` / peak frequency × 1e6, the number of this branch's

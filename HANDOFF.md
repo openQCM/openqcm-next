@@ -609,7 +609,8 @@ MAG/PHASE signals (software post-processing; same firmware/protocol as the class
   The amplitude pair rides as the third element of the F/D messages; the worker ignores a two-element
   message, so the flag can go either way. What each column IS, measured on a real sweep:
   `docs/impedance-analysis/datalog-quantities-2026-09-10.md` — the two Dissipation columns are not
-  the same quantity (width at −0.3 dB of the amplitude, / 1e6, versus D = 2Γ/f with Γ at half height
+  the same quantity (width at −0.3 dB of the amplitude / F in ppm -- / 1e6 before 2026-12-18 -- versus
+  D = 2Γ/f with Γ at half height
   of G), and the two Frequency columns are two estimators 2–18 Hz apart in air.
 - ⚠️ **Firmware of the datasets below**: every dataset in `research/` was acquired with firmware `0.1.5c`
   or earlier, whose sweep average carried 1/500 of the previous point (+0.2 % on the counts; §3,
