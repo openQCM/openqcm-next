@@ -363,9 +363,9 @@ class RawDataViewDialog(QtWidgets.QDialog):
 
         pane.info.setText(
             "peak {:.1f} Hz  |  band {:.3f} Hz @ peak - {} dB  |  "
-            "D = {:.9f}  |  {} samples{}".format(
+            "D = {:.2f} ppm  |  {} samples{}".format(
                 band.peak_frequency, band.bandwidth, Constants.THRESHOLD_DB,
-                band.bandwidth / 1e6, freq.size, truncated))
+                resonance.dissipation_ppm(band), freq.size, truncated))
 
     ###########################################################################
     def closeEvent(self, event):

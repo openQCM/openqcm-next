@@ -182,6 +182,22 @@ def find_peak_and_band(freq, signal, threshold):
     )
 
 
+def dissipation_ppm(band):
+    """The amplitude-band dissipation D = bandwidth / peak frequency, in ppm.
+
+    This is main's published D (since 2026-12-18) and the "legacy" method of
+    impedance-analysis: the width of the fitted amplitude peak at
+    Constants.THRESHOLD_DB below its maximum, divided by the peak frequency of
+    the same sweep. ⚠️ It is NOT 1/Q: the band is taken 0.3 dB below the peak,
+    not at half power, so it compares only with another D of this kind.
+    NaN when the peak frequency is not a positive finite number.
+    """
+    f = float(band.peak_frequency)
+    if not np.isfinite(f) or f <= 0:
+        return float("nan")
+    return float(band.bandwidth) / f * 1e6
+
+
 # ---- the whole chain, for consumers that hold a raw sweep ----
 def analyze_sweep(freq_axis, mag_baseline_corrected, sg_window_size, sg_order,
                   spline_factor, spline_points, threshold):
