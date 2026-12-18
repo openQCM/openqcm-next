@@ -37,8 +37,8 @@ def _f(c, k):
 class _Harness(object):
     """A multiscan worker with the CSV writer replaced by a recorder."""
 
-    def __init__(self, sampling_time=-1):
-        self.w = W.Worker(source=SourceType.multiscan, sampling_time=sampling_time)
+    def __init__(self):
+        self.w = W.Worker(source=SourceType.multiscan)
         with contextlib.redirect_stdout(io.StringIO()):
             self.w.reset_buffers(Constants.argument_default_samples)
         self.w._csv_filename = "datalog_rows_test"
@@ -179,21 +179,6 @@ class DatalogRowsTests(unittest.TestCase):
         finally:
             h.close()
 
-    def test_the_time_controlled_branch_writes_whole_cycles_too(self):
-        """A sampling time of 7 s (the worker's default unit, one buffer slot) with the
-        interval forced to have elapsed before every drain: a row still comes only at
-        a cycle end, from the averaged stores, never mid-cycle."""
-        h = _Harness(sampling_time=7)
-        try:
-            for c in range(CYCLES):
-                for k in range(N):
-                    h.post(c, k)
-                    h.w.time_pre = 0                   # "the interval has elapsed"
-                    h.drain()
-            self.assertEqual(len(h.rows), CYCLES)
-        finally:
-            h.close()
-
 
 if __name__ == "__main__":
     unittest.main()
@@ -207,7 +192,7 @@ class SingleModeWarmupTests(unittest.TestCase):
     """
 
     def test_warmup_writes_no_row_and_the_first_row_starts_at_zero(self):
-        w = W.Worker(source=SourceType.serial, sampling_time=-1)
+        w = W.Worker(source=SourceType.serial)
         with contextlib.redirect_stdout(io.StringIO()):
             w.reset_buffers(Constants.argument_default_samples)
         w._csv_filename = "datalog_single_test"

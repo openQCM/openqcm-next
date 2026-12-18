@@ -150,7 +150,7 @@ class ReplayDumpsThroughTheProcessTests(unittest.TestCase):
 class WorkerMessageTests(unittest.TestCase):
 
     def setUp(self):
-        self.w = Worker(sampling_time=7, estimator="lorentzian")     # reset_buffers divides by the sampling time
+        self.w = Worker(estimator="lorentzian")
         self.w.reset_buffers(Constants.argument_default_samples)
 
     @staticmethod
@@ -181,7 +181,7 @@ class WorkerMessageTests(unittest.TestCase):
     def test_the_datalog_name_says_which_estimator_wrote_it(self):
         for mode, suffix in (("lorentzian", "multi_lorentzian"), ("argmax", "multi"),
                              ("legacy", "multi_legacy"), (None, "multi_lorentzian")):
-            w = Worker(sampling_time=7, estimator=mode)
+            w = Worker(estimator=mode)
             w._csv_filename = "2026-09-16_10-00-00"; w._source = SourceType.multiscan
             self.assertEqual(w.get_csv_filename(), "2026-09-16_10-00-00_%s.csv" % suffix, mode)
             self.assertEqual(w._amplitude_datalog_name(), "2026-09-16_10-00-00_%s_amplitude" % suffix, mode)
@@ -194,7 +194,7 @@ class WorkerMessageTests(unittest.TestCase):
         # Marco, 2026-12-17: the default keeps the plain name
         for mode, suffix in (("lorentzian", ""), ("argmax", "_max"), ("legacy", "_legacy"),
                              (None, "")):
-            w = Worker(sampling_time=7, estimator=mode, source=SourceType.serial)
+            w = Worker(estimator=mode, source=SourceType.serial)
             w._csv_filename = "2026-12-17_10-00-00"; w._overtone_name = "F3"
             self.assertEqual(w.get_csv_filename(), "2026-12-17_10-00-00_F3%s.csv" % suffix, mode)
             self.assertEqual(w._amplitude_datalog_on(),

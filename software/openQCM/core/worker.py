@@ -69,7 +69,6 @@ class Worker:
                       samples = Constants.argument_default_samples,
                       source = SourceType.serial,
                       export_enabled = False,
-                      sampling_time = None,
                       estimator = None):
         """Create the queues and empty buffer slots; nothing is started here.
 
@@ -82,8 +81,6 @@ class Worker:
             (Peak Detection).
         :param export_enabled: Single mode only: also save every raw sweep as
             a TXT file beside the datalog.
-        :param sampling_time: Multiscan datalog interval in seconds; -1 = one
-            row per cycle (see store_data).
         :param estimator: the run's measurement method, "lorentzian",
             "argmax" or "legacy"; None = Constants.IMPEDANCE_ESTIMATOR.
         """
@@ -162,19 +159,14 @@ class Worker:
         # main's pair for the comparison datalog (branch, DATALOG_AMPLITUDE_TOO)
         self._F_store_a = None
         self._D_store_a = None
-        self._F_store_buffer_a = None
-        self._D_store_buffer_a = None
-        self._F_store_buffer_averaging_a = None
-        self._D_store_buffer_averaging_a = None
         self._time_buffer = None
         self._time_store = None
 
         # overtone index last reported by the status queue (queue6)
         self._overtone_number = 0
-        # the datalog clock (multiscan): which overtone the last temperature
-        # message belonged to, and whether it closed a cycle -- read from THAT
-        # message, never from another queue (see _queue_data5, store_data)
-        self._cycle_overtone = 0
+        # the datalog clock (multiscan): whether the last temperature message
+        # closed a cycle -- read from THAT message, never from another queue
+        # (see _queue_data5, store_data)
         self._cycle_end = False
         self._cycle_F = None
         self._cycle_D = None
@@ -221,7 +213,6 @@ class Worker:
         # datalog file name stem, "<timestamp>", set at START
         self._csv_filename = ""
 
-        self._sampling_time = sampling_time
         # the run's estimator, chosen in the Measurement Setup before
         # START: "lorentzian", "argmax" or "legacy"; None = default
         self._estimator = estimator
@@ -241,18 +232,6 @@ class Worker:
         # the single-mode sampling interval. Multiscan keeps its own time_pre
         # in epoch microseconds; the two are not interchangeable.
         self._last_datalog_write = None
-        # length of the Multiscan averaging ring buffers (set in reset_buffers)
-        self.ring_buffer_len =  1
-
-        # Multiscan time-controlled datalog: per-overtone ring buffers of the
-        # last values, and their averages written as one row
-        self._F_store_buffer = None
-        self._D_store_buffer = None
-        self._T_store_buffer = None
-
-        self._F_store_buffer_averaging = None
-        self._D_store_buffer_averaging = None
-        self._T_store_buffer_averaging = None
 
     # ---- run control ----
 
@@ -796,10 +775,10 @@ class Worker:
         self._t3_store = data[0] # time; Multiscan stamps its datalog rows with it
         self._d3_store = data[1] # data
         # multiscan since 2026-09-17: fields 2-3 are the overtone this message
-        # belongs to and the end-of-cycle flag (Multiscan.elaborate_multi). A
+        # belongs to (not needed here any more) and the end-of-cycle flag
+        # (Multiscan.elaborate_multi). A
         # two-element message (Serial, Calibration, an older process) flags no
         # cycle end and therefore writes no multiscan row.
-        self._cycle_overtone = int(data[2]) if len(data) > 2 else self._overtone_number
         self._cycle_end = bool(data[3]) if len(data) > 3 else False
         # fields 4-5: the cycle's own F and D, so a row drained behind a backlog
         # carries its cycle's values; without them the stores are used
@@ -911,8 +890,9 @@ class Worker:
         Single: one row per call, <ts>_F<n><suffix>.csv (relative time s,
         temperature, F, D), plus the _amplitude comparison row and, with
         export enabled, the raw sweep as TXT. Multiscan: one row per closed
-        cycle (sampling_time == -1) or one row of per-overtone averages per
-        sampling interval, in <ts>_<multi suffix>.csv (+ _amplitude file).
+        cycle, in <ts>_<multi suffix>.csv (+ _amplitude file). (A selectable
+        time-averaged interval existed; its selector had been hidden in the GUI
+        and the code was removed on 2026-12-18.)
         Peak Detection writes nothing.
         """
         # SINGLE
@@ -971,9 +951,6 @@ class Worker:
             # microseconds per second (the name is historical)
             _millisec = 1e6
 
-            # seconds; -1 = one row per cycle
-            SAMPLING_TIME_INTERVAL = self._sampling_time
-
             # write only once the fundamental's time stamp is past the origin
             if  ( (self._time_store[index_store] - self._timestart)/_millisec > 0 ):
 
@@ -1000,78 +977,31 @@ class Worker:
                 # own relative-time column is computed separately below.
                 self.time_elapsed = (time_current - self.time_pre)/_millisec
 
-                # default: one row per cycle
-                if (SAMPLING_TIME_INTERVAL == -1):
-                    # one row per cycle, on the temperature message that closed
-                    # it. The old gate compared the STATUS queue's overtone
-                    # number, consumed after this queue, so every temperature
-                    # message pending in one drain was judged against a stale
-                    # value: 0, 1 or 5 identical rows per cycle (measured
-                    # 2026-09-17: 96 duplicate rows in 486, 19 s gaps).
-                    if self._cycle_end:
-                        FileStorage.CSVsave_Multi(filenameCSV, Constants.csv_export_path,
+                # one row per cycle, on the temperature message that closed
+                # it. The old gate compared the STATUS queue's overtone
+                # number, consumed after this queue, so every temperature
+                # message pending in one drain was judged against a stale
+                # value: 0, 1 or 5 identical rows per cycle (measured
+                # 2026-09-17: 96 duplicate rows in 486, 19 s gaps).
+                if self._cycle_end:
+                    FileStorage.CSVsave_Multi(filenameCSV, Constants.csv_export_path,
+                                              int((time_current - self._timestart))/_millisec,
+                                              self._d3_store,
+                                              self._F_store if self._cycle_F is None else self._cycle_F,
+                                              self._D_store if self._cycle_D is None else self._cycle_D,
+                                              when_s=time_current/_millisec)
+                    # the comparison row: main's pair, same instant, same temperature --
+                    # from the same clock message (fields 6-7, this branch), so the two
+                    # files describe the same cycle even behind a backlog
+                    if self._amplitude_datalog_on():
+                        FileStorage.CSVsave_Multi(self._amplitude_datalog_name(), Constants.csv_export_path,
                                                   int((time_current - self._timestart))/_millisec,
                                                   self._d3_store,
-                                                  self._F_store if self._cycle_F is None else self._cycle_F,
-                                                  self._D_store if self._cycle_D is None else self._cycle_D,
+                                                  self._F_store_a if self._cycle_F_a is None else self._cycle_F_a,
+                                                  self._D_store_a if self._cycle_D_a is None else self._cycle_D_a,
                                                   when_s=time_current/_millisec)
-                        # the comparison row: main's pair, same instant, same temperature --
-                        # from the same clock message (fields 6-7, this branch), so the two
-                        # files describe the same cycle even behind a backlog
-                        if self._amplitude_datalog_on():
-                            FileStorage.CSVsave_Multi(self._amplitude_datalog_name(), Constants.csv_export_path,
-                                                      int((time_current - self._timestart))/_millisec,
-                                                      self._d3_store,
-                                                      self._F_store_a if self._cycle_F_a is None else self._cycle_F_a,
-                                                      self._D_store_a if self._cycle_D_a is None else self._cycle_D_a,
-                                                      when_s=time_current/_millisec)
-                        # store the current time for the next row
-                        self.time_pre = time_current
-
-                # time-controlled sampling: average over the interval
-                else:
-
-                    # push this message's values into the averaging ring buffers
-                    # (length ring_buffer_len, see reset_buffers) of the overtone
-                    # THIS message belongs to, not the status queue's
-                    self._F_store_buffer[self._cycle_overtone].append(self._F_store[self._cycle_overtone])
-                    self._D_store_buffer[self._cycle_overtone].append(self._D_store[self._cycle_overtone])
-                    self._T_store_buffer[self._cycle_overtone].append(self._d3_store)
-                    self._F_store_buffer_a[self._cycle_overtone].append(self._F_store_a[self._cycle_overtone])
-                    self._D_store_buffer_a[self._cycle_overtone].append(self._D_store_a[self._cycle_overtone])
-
-                    # per-overtone averages
-                    for idx in range(len(Constants.overtone_dummy)):
-                        self._F_store_buffer_averaging[idx] = np.average( self._F_store_buffer[idx].get_all())
-                        self._D_store_buffer_averaging[idx] = np.average( self._D_store_buffer[idx].get_all() )
-                        self._T_store_buffer_averaging[idx] = np.average( self._T_store_buffer[idx].get_all() )
-                        self._F_store_buffer_averaging_a[idx] = np.average( self._F_store_buffer_a[idx].get_all())
-                        self._D_store_buffer_averaging_a[idx] = np.average( self._D_store_buffer_a[idx].get_all())
-
-                    # a whole cycle in every row here too: the interval is checked
-                    # only when a cycle has just closed
-                    if self._cycle_end and ( ((time_current - self.time_pre)/_millisec) >  SAMPLING_TIME_INTERVAL ):
-                        FileStorage.CSVsave_Multi(filenameCSV, Constants.csv_export_path,
-                                                  int((time_current - self._timestart)/_millisec),
-                                                  self._d3_store, self._F_store_buffer_averaging, self._D_store_buffer_averaging,
-                                                  when_s=time_current/_millisec)
-                        # the comparison row, averaged over the same sampling window
-                        if self._amplitude_datalog_on():
-                            FileStorage.CSVsave_Multi(self._amplitude_datalog_name(), Constants.csv_export_path,
-                                                      int((time_current - self._timestart)/_millisec),
-                                                      self._d3_store, self._F_store_buffer_averaging_a, self._D_store_buffer_averaging_a,
-                                                      when_s=time_current/_millisec)
-
-                        # store the current time for the next row
-                        self.time_pre = time_current
-
-                # Development switch, off: would print the fundamental's raw
-                # amplitude sweep on every row. Multiscan has no raw-sweep
-                # file export (Single has, via export_enabled).
-                RAWDATA = False
-                if (RAWDATA):
-                    print (" save single sweep raw data here: TODO" )
-                    print (self.get_A_values_buffer(0))
+                    # store the current time for the next row
+                    self.time_pre = time_current
 
 
     # ---- run time readouts ----
@@ -1337,30 +1267,6 @@ class Worker:
         self._F_store_a = self._zerolistmaker(len(Constants.overtone_dummy))
         self._D_store_a = self._zerolistmaker(len(Constants.overtone_dummy))
         self._time_store = self._zerolistmaker(len(Constants.overtone_dummy))
-
-        # Multiscan time-controlled datalog: the averaging window holds
-        # sampling_time / 7 values per overtone (7 s taken as the nominal
-        # cycle); with sampling_time -1 this is 0 and the buffers are unused
-        SAMPLING_TIME_DEFAULT = 7
-        self.ring_buffer_len =  int(self._sampling_time/SAMPLING_TIME_DEFAULT)
-
-        self._F_store_buffer_averaging = self._zerolistmaker(len(Constants.overtone_dummy))
-        self._D_store_buffer_averaging = self._zerolistmaker(len(Constants.overtone_dummy))
-        self._F_store_buffer_averaging_a = self._zerolistmaker(len(Constants.overtone_dummy))
-        self._D_store_buffer_averaging_a = self._zerolistmaker(len(Constants.overtone_dummy))
-        self._T_store_buffer_averaging = self._zerolistmaker(len(Constants.overtone_dummy))
-
-        self._F_store_buffer = []
-        self._D_store_buffer = []
-        self._T_store_buffer = []
-        self._F_store_buffer_a = []
-        self._D_store_buffer_a = []
-        for tmp in Constants.overtone_dummy:
-            self._F_store_buffer.append(RingBuffer(self.ring_buffer_len))
-            self._D_store_buffer.append(RingBuffer(self.ring_buffer_len))
-            self._T_store_buffer.append(RingBuffer(self.ring_buffer_len))
-            self._F_store_buffer_a.append(RingBuffer(self.ring_buffer_len))
-            self._D_store_buffer_a.append(RingBuffer(self.ring_buffer_len))
 
     def get_frequency_range(self):
         """Sweep frequency axis: Single asks the running process for its

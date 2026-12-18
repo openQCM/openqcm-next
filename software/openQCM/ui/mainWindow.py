@@ -269,8 +269,6 @@ class MainWindow(QtGui.QMainWindow):
         self.worker = Worker()
 
         self.ui.cBox_Source.addItems(Constants.app_sources)
-        self.ui.cBox_sampling_time.addItems(Constants.SAMPLING_TIME_LIST)
-        self.ui.cBox_sampling_time.setCurrentIndex(Constants.SAMPLING_TIME_LIST_DEFAULT_INDEX)
 
         # Which of the five overtones are plotted (1 = shown). Must exist
         # before _configure_plot().
@@ -328,14 +326,6 @@ class MainWindow(QtGui.QMainWindow):
         self._y_freq_min = [0, 0, 0, 0, 0]
         self._y_diss_max = [0, 0, 0, 0, 0]
         self._y_diss_min = [0, 0, 0, 0, 0]
-
-        # the datalog sampling time applies to Multiscan only
-        if ( self._get_source() == SourceType.calibration):
-            self.ui.cBox_sampling_time.setEnabled(False)
-        if (self._get_source() == SourceType.serial):
-            self.ui.cBox_sampling_time.setEnabled(False)
-        if (self._get_source() == SourceType.multiscan):
-            self.ui.cBox_sampling_time.setEnabled(True)
 
         # menu bar actions
         self.ui.actionFirmware.triggered.connect(lambda: self.get_firmware_version(False))
@@ -439,7 +429,6 @@ class MainWindow(QtGui.QMainWindow):
                              samples = Constants.argument_default_samples,
                              source = self._get_source(),
                              export_enabled = False,
-                             sampling_time = self._get_sampling_time(),
                              estimator = self._get_estimator())
         # say which method governs this run, in the System Log,
         # before the first sweep: the datalog's name will say it too
@@ -476,7 +465,6 @@ class MainWindow(QtGui.QMainWindow):
             self._ser_error1 = 0
             self._ser_error2 = 0
 
-            self.ui.cBox_sampling_time.setEnabled(False)
 
             # SINGLE: one overtone, chosen in cBox_Speed
             # -----------------------------------------------------------------
@@ -655,14 +643,6 @@ class MainWindow(QtGui.QMainWindow):
 
         self.clear()
         self._remove_legend()
-
-        # the datalog sampling time applies to Multiscan only
-        if ( self._get_source() == SourceType.calibration):
-            self.ui.cBox_sampling_time.setEnabled(False)
-        if (self._get_source() == SourceType.serial):
-            self.ui.cBox_sampling_time.setEnabled(False)
-        if (self._get_source() == SourceType.multiscan):
-            self.ui.cBox_sampling_time.setEnabled(True)
 
         # the overtone combo is a Single-mode control
         if (self._get_source() == SourceType.serial):
@@ -932,12 +912,6 @@ class MainWindow(QtGui.QMainWindow):
         # the PID Control window, if open, must show the file and not the past
         self._sync_pid_control()
 
-    def _datalog_sampling_time_changed(self):
-        """Slot of cBox_sampling_time: log the change, return the new index."""
-        print ("datalog sampling time changed ")
-        _my_index = self.ui.cBox_sampling_time.currentIndex()
-        return _my_index
-
     # Measurement method -> the line printed in the System Log at START
     _ESTIMATOR_DESCRIPTION = {
         "lorentzian": "phase-shifted Lorentzian fit on G (fallback: maximum of G), "
@@ -955,16 +929,6 @@ class MainWindow(QtGui.QMainWindow):
         except AttributeError:
             value = None
         return value or Constants.IMPEDANCE_ESTIMATOR
-
-    def _get_sampling_time(self):
-        """Datalog sampling time in seconds; -1 (first entry) = every sweep."""
-        index = self.ui.cBox_sampling_time.currentIndex()
-        if index == 0:
-            time = - 1
-        else:
-            time = int(Constants.SAMPLING_TIME_LIST[index])
-
-        return time
 
     def get_firmware_version(self, autoMode):
         """Ask the board its firmware version ('F') and offer the updater
@@ -1504,13 +1468,6 @@ class MainWindow(QtGui.QMainWindow):
         self.ui.pButton_Reference_Not.setEnabled(not enabled)
 
         self.ui.pButton_TEC_Reset.setEnabled(not enabled)
-
-        if ( self._get_source() == SourceType.calibration):
-            self.ui.cBox_sampling_time.setEnabled(enabled)
-        if (self._get_source() == SourceType.serial):
-            self.ui.cBox_sampling_time.setEnabled(enabled)
-        if (self._get_source() == SourceType.multiscan):
-            self.ui.cBox_sampling_time.setEnabled(enabled)
 
     # -------------------------------------------------------------------------
     # View menu, theme, status bar
@@ -2514,7 +2471,6 @@ class MainWindow(QtGui.QMainWindow):
         self.ui.cBox_Source.currentIndexChanged.connect(self._source_changed)
         self.ui.pButton_Temperature_Set.clicked.connect(self.temperatureSet)
 
-        self.ui.cBox_sampling_time.currentIndexChanged.connect(self._datalog_sampling_time_changed)
 
         # single TEC ON/OFF toggle: pButton_Tswitch_ON is the toggle, the
         # separate OFF button is hidden
@@ -4673,12 +4629,11 @@ class MainWindow(QtGui.QMainWindow):
         self._enable_estimator(True)
 
         # single frequency measurement
-        # SINGLE: the overtone combo is the selector; no datalog sampling time
+        # SINGLE: the overtone combo is the selector
         if self._get_source() == SourceType.serial:
            print(TAG, "Operation mode: {}".format(Constants.app_sources[1]))
            Log.i(TAG, "Operation mode: {}".format(Constants.app_sources[1]))
            self._Overtone_radioBtn_isEnabled(False)
-           self.ui.cBox_sampling_time.setEnabled(False)
            self.ui.cBox_Speed.setEnabled(True)
            self.ui.cBox_Speed.setVisible(True)
            self._sync_overtone_buttons_from_speed()
@@ -4688,16 +4643,14 @@ class MainWindow(QtGui.QMainWindow):
            print(TAG, "Operation mode:  {}".format(Constants.app_sources[0]))
            Log.i(TAG, "Operation mode:  {}".format(Constants.app_sources[0]))
            self._Overtone_radioBtn_isEnabled(False)
-           self.ui.cBox_sampling_time.setEnabled(False)
            self.ui.cBox_Speed.setEnabled(False)
            self.ui.cBox_Speed.setVisible(False)
 
-        # MULTISCAN: every overtone shown, datalog sampling time selectable
+        # MULTISCAN: every overtone shown
         elif self._get_source() == SourceType.multiscan:
             print(TAG, "Operation mode:  {}".format(Constants.app_sources[2]))
             Log.i(TAG, "Operation mode:  {}".format(Constants.app_sources[2]))
             self._Overtone_radioBtn_isEnabled(True)
-            self.ui.cBox_sampling_time.setEnabled(True)
 
             self.ui.radioBtn_F0.setChecked(True)
             self.ui.radioBtn_F3.setChecked(True)

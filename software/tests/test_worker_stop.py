@@ -22,7 +22,7 @@ from openQCM.core.constants import Constants, SourceType
 class WorkerStopTests(unittest.TestCase):
 
     def test_stop_drains_the_tec_current_queue(self):
-        w = W.Worker(source=SourceType.multiscan, sampling_time=-1)
+        w = W.Worker(source=SourceType.multiscan)
         with contextlib.redirect_stdout(io.StringIO()):
             w.reset_buffers(Constants.argument_default_samples)
         # start() would have built the (never started) parser; stop() only calls its stop()
@@ -41,7 +41,7 @@ class WorkerStopTests(unittest.TestCase):
         posted after that overtone's F and D; _update_plot used to drain it
         before them, the opposite of stop().
         """
-        w = W.Worker(source=SourceType.multiscan, sampling_time=-1)
+        w = W.Worker(source=SourceType.multiscan)
         calls = []
         for name in dir(w):
             if name.startswith("consume_queue"):

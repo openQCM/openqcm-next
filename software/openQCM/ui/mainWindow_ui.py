@@ -518,17 +518,11 @@ class Ui_MainWindow(object):
         _estimator_box.addWidget(self.cBox_Estimator)
         self.gridSetup.addLayout(_estimator_box, 5, 0, 1, 2)
 
-        # --- datalog sampling / elapsed time (gridLayout_5) ------------- #
+        # --- elapsed time (gridLayout_5) ------------------------------- #
         self.gridLayout_5 = QtWidgets.QGridLayout()
         self.gridLayout_5.setObjectName("gridLayout_5")
-        self._label(self.sidebarContainer, "sampling_time_lbl",
-                    "Datalog Sampling Time (sec) ")
-        self.cBox_sampling_time = ChevronComboBox(self.sidebarContainer)
-        self.cBox_sampling_time.setObjectName("cBox_sampling_time")
         self._label(self.sidebarContainer, "time_lbl", "Time elapsed (sec)")
         self._label(self.sidebarContainer, "time_indicator", "0")
-        self.gridLayout_5.addWidget(self.sampling_time_lbl, 0, 0, 1, 1)
-        self.gridLayout_5.addWidget(self.cBox_sampling_time, 1, 0, 1, 1)
         # elapsed-time readout: label left, live value on the right margin.
         # The same QHBoxLayout + addStretch(1) shape as the temperature readout
         # above, so the two live numbers of the sidebar sit on the same margin
@@ -539,13 +533,8 @@ class Ui_MainWindow(object):
         _elapsed_row.addWidget(self.time_lbl)
         _elapsed_row.addStretch(1)
         _elapsed_row.addWidget(self.time_indicator)
-        self.gridLayout_5.addLayout(_elapsed_row, 2, 0, 1, 1)
-        # Fine-tuning: hide the datalog sampling-time selector from the GUI for
-        # now (kept created and functional — the controller still reads/enables
-        # it; acquisition uses the default sampling time). "Time elapsed" stays.
-        self.sampling_time_lbl.hide()
-        self.cBox_sampling_time.hide()
-        # datalog sampling settings live in the Measurement Setup card.
+        self.gridLayout_5.addLayout(_elapsed_row, 0, 0, 1, 1)
+        # the elapsed-time readout lives in the Measurement Setup card.
         # ⚠️ Row 6, not 5: row 5 is the measurement-method drop-down above. Two items in
         # one cell of a QGridLayout are drawn ON TOP of each other, which is how
         # "Time elapsed (sec)" and the checkbox ended up overprinted (2026-09-16).
