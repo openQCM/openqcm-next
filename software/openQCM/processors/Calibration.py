@@ -237,14 +237,14 @@ class CalibrationProcess(multiprocessing.Process):
 
     def open(self, port,
                    speed = Constants.serial_default_QCS,
-                   timeout = Constants.serial_timeout_ms,
-                   writeTimeout = Constants.serial_writetimeout_ms):
+                   timeout = Constants.serial_read_timeout_s,
+                   writeTimeout = Constants.serial_write_timeout_s):
         """
         :param port: Serial port name :type port: str.
         :param speed: crystal type label ('@5MHz_QCM' / '@10MHz_QCM', see
             get_speeds()); only printed, the type is re-detected from the peaks.
         :param timeout: Sets current read timeout :type timeout: float (seconds).
-        :param writetTimeout: Sets current write timeout :type writeTimeout: float (seconds).
+        :param writeTimeout: Sets current write timeout :type writeTimeout: float (seconds).
         :return: True if the port is available :rtype: bool.
 
         Configures the port; run() opens it in the child process.
@@ -254,7 +254,7 @@ class CalibrationProcess(multiprocessing.Process):
         self._serial.stopbits = serial.STOPBITS_ONE
         self._serial.bytesize = serial.EIGHTBITS
         self._serial.timeout = timeout
-        self._serial.writetimeout = writeTimeout
+        self._serial.write_timeout = writeTimeout
         self._QCStype = speed
 
         print(TAG, "Selected Quartz Crystal Sensor:",self._QCStype)
@@ -284,10 +284,8 @@ class CalibrationProcess(multiprocessing.Process):
             readFREQ  = Constants.calibration_readFREQ
             if not self._serial.isOpen():
                 self._serial.open()
-                # responsive cancellation (ported from openQCM Q-1 v3.0):
-                # use a short read timeout so the sweep-read loop can poll
-                # self._exit instead of blocking for serial_timeout_ms (4 s).
-                self._serial.timeout = 0.1
+                # reads are non-blocking (Constants.serial_read_timeout_s = 0), so
+                # the sweep-read loop polls self._exit without waiting on the port
                 self._serial.flushInput()
                 self._serial.flushOutput()
                 # drain any bytes left over from a previously

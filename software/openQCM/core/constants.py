@@ -572,10 +572,20 @@ class Constants:
     serial_default_overtone = None
     serial_default_QCS = "@10MHz"
 
-    # pyserial read/write timeouts. ⚠️ Despite the _ms suffix they are passed
-    # unchanged to pyserial, which takes seconds: 4 s each.
-    serial_writetimeout_ms = 4.0
-    serial_timeout_ms = 4.0
+    # pyserial timeouts, in SECONDS (2026-12-18).
+    # Read 0 = non-blocking: every read in this code is read(inWaiting()), and
+    # every deadline is an application one (TIME_ELAPSED_TIMEOUT, the
+    # SERIAL_* windows below), so a blocking read timeout never engaged --
+    # measured on the board (serial_timeout_probe.py, audit harness): 15 sweeps
+    # of 2001 points each with 4 s, 4 ms and 0, max read 0.16 ms, 0 short reads,
+    # same bytes per sweep. The old value (4.0, named _ms) was 4 s.
+    # Write 0.5 s: the longest write measured is 0.25 ms; a board that stops
+    # taking data now raises SerialTimeoutException after 0.5 s (caught by the
+    # callers) instead of blocking. ⚠️ The old code set `writetimeout`, which is
+    # not a pyserial attribute: the write timeout was never applied (None =
+    # block forever).
+    serial_read_timeout_s = 0
+    serial_write_timeout_s = 0.5
 
     # s; the acquisition loop gives up waiting for the end of a sweep after
     # this long, so a silent board cannot block it forever

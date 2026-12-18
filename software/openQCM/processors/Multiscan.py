@@ -503,7 +503,7 @@ class MultiscanProcess(ImpedanceChain, multiprocessing.Process):
 
     # ---- serial port ----
     def open(self, port,  speed = Constants.serial_default_overtone,
-             timeout = Constants.serial_timeout_ms, writeTimeout = Constants.serial_writetimeout_ms):
+             timeout = Constants.serial_read_timeout_s, writeTimeout = Constants.serial_write_timeout_s):
         """
         :param port: Serial port name :type port: str.
         :param speed: Overtone selected for the analysis :type speed: str.
@@ -517,7 +517,7 @@ class MultiscanProcess(ImpedanceChain, multiprocessing.Process):
         self._serial.stopbits = serial.STOPBITS_ONE
         self._serial.bytesize = serial.EIGHTBITS
         self._serial.timeout = timeout
-        self._serial.writetimeout = writeTimeout
+        self._serial.write_timeout = writeTimeout
 
         # Loads frequencies from file
         peaks_mag = self.load_frequencies_file()
