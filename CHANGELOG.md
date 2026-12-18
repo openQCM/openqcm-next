@@ -5,6 +5,11 @@ Conventional Commits. Versions are marked by Git tags.
 
 ## [Unreleased] — `main`
 
+### Carried from `impedance-analysis` — Datalog View unit note (2026-12-18)
+
+`83f5b82` (the branch's `b60da2b`): the branch's `_amplitude` files hold ppm since 2026-12-18 too.
+Comment only.
+
 ### Changed — D is band / F in ppm; the "ppm" labels are now true (2026-12-18)
 
 Marco's decision. `main` published the −0.3 dB amplitude band in MHz (band/1e6) as D and the GUI showed
