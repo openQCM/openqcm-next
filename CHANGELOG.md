@@ -5,6 +5,34 @@ Conventional Commits. Versions are marked by Git tags.
 
 ## [Unreleased] — `impedance-analysis`
 
+### Fixed / Removed — open points of the comment cleanup (2026-12-18)
+
+Problems the cleanup brought to light, handled one at a time on Marco's instruction:
+
+- **Fixed — `Worker.stop()` drains the TEC-current queue** (`29e5998`): it was the only queue left
+  out, so the last current samples were lost. `tests/test_worker_stop.py`.
+- **Fixed — one drain order** (`459ac37`): `_update_plot` consumed the temperature queue (which
+  writes the multiscan datalog row) before F and D, the opposite of `stop()`. Both now call
+  `Worker.consume_all()`, the only place the order is written. The per-cycle row was protected by
+  its own F/D fields; the averaging path was not.
+- **Removed — functions with no caller** (`3bdb732, c8baab4, 42e9b3b`): `FileStorage.CSV_sweeps_save`,
+  `plot_sweep_spline.foo`, `ElidedLabel.fullText`, `Worker.get_value2_buffer` and, on this branch, `ImpedanceChain._phase_offset_deg` with its three
+  `PHASE_OFFSET_*` bounds (superseded estimator kept "for reference"; `fit_admittance.py` keeps a
+  copy, ALGORITHM.md §4.4 the reasons).
+- **Removed — the Multiscan datalog sampling-time option** (`be99077`): the selector was hidden and
+  fixed at "Default", so the time-averaged branch could not run; it was also defective
+  (sampling_time/7 buffer slots, NaN-padded averages, TypeError without a sampling time). One row per
+  cycle is now the only path.
+- **Fixed — Peak Detection status message** (`deca3e9`): Calibration posted
+  `[flag, flag2, flag2, k, None, None]`; the counter sat one slot late (the GUI compensated) and the
+  `None` TEC state read as "active", flipping the TEC toggle during every Peak Detection. Common
+  layout now; the worker keeps the last TEC state on `None`. `tests/test_status_message.py`.
+- **Measured, not changed — serial timeouts**: `serial_timeout_ms` / `serial_writetimeout_ms` = 4.0
+  are SECONDS to pyserial. On the board (`serial_timeout_probe.py` in the audit harness, 15 sweeps of
+  2001 points per setting) neither timeout engages: every read is `read(inWaiting())`, max read
+  0.16 ms, max write 0.25 ms, 0 short reads, same bytes/lines per sweep with 4 s, 4 ms or a
+  non-blocking read. Proposal pending Marco's decision.
+
 ### Changed — source comments: dead code removed, design documented (2026-12-18)
 
 Marco asked for a general cleanup of the old commented-out code and for comments another AI can

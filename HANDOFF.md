@@ -1032,15 +1032,23 @@ Branch `1bd1a46`, `main` `5101043`.
 
 ## 5. Planned technical tasks (on `main`)
 
+Open, postponed by Marco to a later development (2026-12-18):
+- **Crystals other than 5 and 10 MHz must not break the code.** Today a fundamental outside
+  4-6 / 9-11 MHz leaves names unbound or lists empty in `Serial.py` / `Multiscan.py`
+  (`get_frequencies*`, `load_calibration_file`, the 5/10 MHz switchers) and in the Peak
+  Detection pop-up (`label`): UnboundLocalError / IndexError / NameError instead of a message.
+- **10 MHz crystals: overtones above 50 MHz.** `Overtone_Switcher_10MHz` and
+  `getMultiscanParameters_10Mhz` handle slots 0-2 only (10/30/50 MHz); higher harmonics of a
+  10 MHz crystal have been seen and must be planned for.
+
 Done (raw-data robustness — see CHANGELOG):
 - **`trim_mean` anti-outlier averaging**: replaced Savitzky-Golay + `np.average` with
   `scipy.stats.trim_mean(0.10)` on the 10-sample circular buffer for frequency and dissipation
   (per overtone) **and temperature**, in **both** processors (`Multiscan.py` multi-overtone,
   `Serial.py` single-overtone). Added `Constants.trim_mean_proportiontocut`. The replaced
   SG (window=3, order=1) was a linear 3-point moving average with no outlier rejection.
-  - **Still pending — Stage C**: the datalog-decimation average in `core/worker.py` (still `np.average`).
-    There, average over `get_partial()` (NaN-safe) and note that `trim_mean(0.10)` degenerates
-    to the plain mean for buffers < 10 samples (choose proportion or estimator accordingly).
+  - **Stage C — dropped** (2026-12-18): the time-averaged datalog it was about was removed with
+    its hidden sampling-time selector; the multiscan datalog writes one row per cycle only.
 
 Done (dev plotting — see CHANGELOG):
 - **Observable plots Y autorange** (`ui/mainWindow.py`, `Constants.plot_force_yrange`): the forced
