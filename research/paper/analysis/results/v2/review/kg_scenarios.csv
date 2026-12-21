@@ -1,0 +1,12 @@
+scenario,case,effect_pct
+temperature,common +1 K,-0.45000000000000007
+temperature,common +2 K,-0.9000000000000001
+temperature,common −2 K,0.9000000000000001
+temperature,"IPA +2 K, water −2 K",-5.5
+temperature,"IPA −2 K, water +2 K",5.5
+air load,"ε of water (shift from air, not vacuum)",-0.49683049336874224
+air load,"ε of ipa (shift from air, not vacuum)",-0.37096600119788636
+air load,KG-3 ratio ipa/water,0.12649294770703534
+air load,KG-3 ratio gluc05/water,0.03609303064915359
+air load,KG-3 ratio gluc075/water,0.0540573923440979
+air load,KG-3 ratio gluc10/water,0.07160813768247731

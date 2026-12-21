@@ -12,10 +12,14 @@ Steps (each a script of this folder, run with this interpreter, cwd = analysis/)
     4  run_bias_theory.py     closed forms against model curves, OSL delays → results/bias_theory.*, closed_forms_check.csv
     5  run_forward_model.py   synthetic truth through the front end → results/forward_model.*
     6  run_glucose_kg3.py     glucose against the CRC table → results/v2/<variant>/glucose_kg3_crc.csv
-    7  make_figures_v2.py     Figs. 2–8 and the SI figures → ../figures_v2/, provenance → results/v2/figure_provenance_v2.md
-    8  make_si.py             SI tables → ../manuscript/supporting_information.md
-    9  md2tex.py              LaTeX → ../arxiv/
-   10  (--pdf) pdflatex/bibtex of main, si, main_review, si_review in ../arxiv/
+    7  run_sensitivity.py     fold threshold, window, baseline, smoothing, firmware, thinning → results/v2/review/
+    8  run_detector_levels.py levels at the detector (|H| and |K·H|) and the ADC, inversion round trip → results/v2/review/
+    9  run_bias_checks.py     bias law with known vs estimated baseline; Δf_A − Δf_P on the data → results/v2/review/
+   10  run_kg_uncertainty.py  KG-1/2/3 with propagated uncertainty, leave-one-out, scenarios → results/v2/review/
+   11  make_figures_v2.py     Figs. 2–8 and the SI figures → ../figures_v2/, provenance → results/v2/figure_provenance_v2.md
+   12  make_si.py             SI tables → ../manuscript/supporting_information.md
+   13  md2tex.py              LaTeX → ../arxiv/
+   14  (--pdf) pdflatex/bibtex of main, si, main_review, si_review in ../arxiv/
 
 Every step reads only the raw data (research/ and docs/impedance-analysis/reference-sweep/), the instrument software
 files named in MANIFEST_INPUTS and the outputs of the steps before it. results/reproduce_manifest.json records the
@@ -37,7 +41,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 PAPER = os.path.dirname(HERE)
 ROOT = os.path.normpath(os.path.join(HERE, "..", "..", ".."))
 STEPS = ["run_estimators.py", "run_glucose.py", "run_v2.py", "run_bias_theory.py", "run_forward_model.py",
-         "run_glucose_kg3.py", "make_figures_v2.py", "make_si.py", "md2tex.py"]
+         "run_glucose_kg3.py", "run_sensitivity.py", "run_detector_levels.py", "run_bias_checks.py", "run_kg_uncertainty.py",
+         "make_figures_v2.py", "make_si.py", "md2tex.py"]
 # Inputs outside analysis/, relative to the repository root; '*' entries are expanded.
 MANIFEST_INPUTS = [
     "research/air-ipa-water-1920-2026-09-11/data/sweep_dumps_2026-09-11.npz",
