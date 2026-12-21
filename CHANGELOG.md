@@ -5,6 +5,13 @@ Conventional Commits. Versions are marked by Git tags.
 
 ## [Unreleased] — `impedance-analysis`
 
+### Carried from `main` — frequency-axis ticks below 1 Hz (2026-12-21)
+
+`191f416`, which is `main`'s `29aa8b3`. `NonScientificAxis` truncated every tick label to an integer.
+After the automatic SET REF (`d17aa9b`) the shifts are below 1 Hz, so every tick read "0". Labels are
+now fixed-point, with decimals that follow the tick spacing. Bench screenshot: −0.1…−0.5 Hz. 119
+tests OK.
+
 ### Added — MERGE F/D: dissipation on the frequency panel's right axis, a trial (2026-12-21)
 
 `908a81a`, Marco's request. This is a first trial and is off by default (`Constants.plot_merge_freq_diss`).
