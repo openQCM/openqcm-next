@@ -4223,9 +4223,19 @@ class MainWindow(QtGui.QMainWindow):
         self.ui.pltD.setVisible(not self._merge_fd)
         self._plt2.showAxis('right', self._merge_fd)
         self._mergeD_vb.setVisible(self._merge_fd)
+        # ⚠️ ONE X authority while merged: the frequency ViewBox. Linked views
+        # push their range to each other, aligned by screen geometry, and every
+        # push switches the receiver's X autorange off. Measured on the board
+        # (2026-12-21): with the twin ViewBox autoranging X and the hidden
+        # dissipation plot still linked (its range ~2 s off, other geometry),
+        # AUTO left the frequency X autorange OFF -- the axis moved only because
+        # the twin pushed it. So the twin autoranges Y only, and the hidden plot
+        # is unlinked until the merge is released.
+        self._pltD.setXLink(None if self._merge_fd else self._plt2)
         if self._merge_fd:
             self._merge_geometry()
-            self._mergeD_vb.enableAutoRange()
+            self._mergeD_vb.enableAutoRange(axis=pg.ViewBox.XAxis, enable=False)
+            self._mergeD_vb.enableAutoRange(axis=pg.ViewBox.YAxis, enable=True)
             self._merge_prev_y = tuple(self._plt2.vb.viewRange()[1])
         self._refresh_diss_labels()
         self._sync_merged_diss()
@@ -4591,7 +4601,8 @@ class MainWindow(QtGui.QMainWindow):
        self._pltD.enableAutoRange(enable=boolean)
        self._plt4.enableAutoRange(enable=boolean)
        if self._mergeD_vb is not None:
-           self._mergeD_vb.enableAutoRange(enable=boolean)
+           # Y only: X follows the frequency ViewBox (see _set_merge_fd)
+           self._mergeD_vb.enableAutoRange(axis=pg.ViewBox.YAxis, enable=boolean)
 
     # ------------------------------------------------------------------
     # Plot interactions: custom right-click menu, grid toggle, delta
