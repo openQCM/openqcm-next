@@ -134,10 +134,6 @@ class Constants:
     multiscan_auto_reference = True
     diss_panel_default = "G"
 
-    # MERGE F/D in Plot Controls pressed at launch (first trial, 2026-12-21):
-    # dissipation on the frequency panel's right axis, dissipation canvas hidden.
-    plot_merge_freq_diss = False
-
     # curve width in px; widths above 1 px do not slow the GUI down
     plot_line_width = 2
 

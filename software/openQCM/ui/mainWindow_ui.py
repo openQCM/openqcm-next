@@ -587,16 +587,6 @@ class Ui_MainWindow(object):
         _pc.addWidget(self.pButton_Clear, 0, 1)
         _pc.addWidget(self.pButton_Reference, 1, 0)
         _pc.addWidget(self.pButton_NScale, 1, 1)
-        # first trial (Marco, 2026-12-21): dissipation drawn in the frequency
-        # panel on a right axis, the dissipation canvas hidden. Display only.
-        self.pButton_MergeFD = QtWidgets.QPushButton("MERGE F/D",
-                                                     self.sidebarContainer)
-        self.pButton_MergeFD.setObjectName("pButton_MergeFD")
-        self.pButton_MergeFD.setCheckable(True)
-        self.pButton_MergeFD.setToolTip(
-            "Frequency and dissipation in one plot: frequency on the left axis, "
-            "D or \u0393 (as selected) on the right axis (display only)")
-        _pc.addWidget(self.pButton_MergeFD, 2, 0)
         # the slack goes to a third, empty column: the buttons keep their natural
         # width instead of stretching with the sidebar
         _pc.setColumnStretch(2, 1)

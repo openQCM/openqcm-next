@@ -24,7 +24,6 @@ ui/theme.py; every tunable number lives in core/constants.py.
 from openQCM.ui.mainWindow_ui import Ui_MainWindow
 
 import pyqtgraph as pg
-from pyqtgraph.graphicsItems.LegendItem import ItemSample
 
 # PyQt5 is the supported binding; PySide2 is a best-effort fallback.
 try:
@@ -74,35 +73,6 @@ from time import sleep
 # build has no sweep_data/*.txt to read and must not depend on that package
 # existing, nor pay matplotlib's import at start-up for a menu entry it hides.
 # Nothing under sweep_data/ is imported at module level from code that ships.
-
-
-class PairedSample(ItemSample):
-    """Legend sample of MERGE F/D: the frequency line and its dissipation twin
-    side by side, so one legend row names one overtone (Marco, 2026-12-21,
-    layout B). ``item`` stays the frequency line, so code that finds or
-    removes entries by item or by name keeps working."""
-
-    def __init__(self, item, twin):
-        """item: frequency PlotDataItem; twin: its dissipation twin."""
-        ItemSample.__init__(self, item)
-        self.twin = twin
-        # ⚠️ the legend's grid sizes a column from the sample's size hint, not
-        # from boundingRect: a plain ItemSample gets a 0-wide column and draws
-        # into the 25 px spacing before the label. Forty pixels would cover the
-        # label's first letters (bench screenshot, 2026-12-21), so say it.
-        self.setMinimumWidth(40)
-        self.setMaximumWidth(40)
-
-    def boundingRect(self):
-        """Twice the width of a plain sample: two short lines."""
-        return QtCore.QRectF(0, 0, 40, 20)
-
-    def paint(self, p, *args):
-        """Frequency pen on the left half, dissipation pen on the right."""
-        p.setPen(pg.mkPen(self.item.opts['pen']))
-        p.drawLine(0, 11, 18, 11)
-        p.setPen(pg.mkPen(self.twin.opts['pen']))
-        p.drawLine(22, 11, 40, 11)
 
 
 # the identification number as the board reports it: one compact
@@ -286,12 +256,6 @@ class MainWindow(QtGui.QMainWindow):
         self._auto_reference_done = set()
         self._nscale = False        # Plot Controls > N-SCALE
         self._diss_mode = "D"       # dissipation panel: "D" or "G" (Gamma)
-        # Plot Controls > MERGE F/D: copies of the dissipation curves on a
-        # second ViewBox behind the frequency panel, read by its right axis
-        self._merge_fd = False
-        self._mergeD_vb = None
-        self._mergeD_curves = {}    # overtone index -> PlotDataItem
-        self._merge_prev_y = None   # frequency Y range before its last change
         # _update_plot redraws the curves only when the
         # worker's data revision or the view state moved. _plot_dirty forces the
         # next tick to redraw (START, clear()); _plot_drawn_key is what the last
@@ -325,8 +289,6 @@ class MainWindow(QtGui.QMainWindow):
         # dissipation panel at launch (the combo is built on D, index 0)
         if Constants.diss_panel_default == "G":
             self.ui.cBox_DissMode.setCurrentIndex(1)
-        if Constants.plot_merge_freq_diss:
-            self.ui.pButton_MergeFD.setChecked(True)
 
         # Populate the port/overtone combos, then start in Peak Detection mode
         self._source_changed()
@@ -2135,20 +2097,6 @@ class MainWindow(QtGui.QMainWindow):
         # frequency and dissipation share the time axis
         self._pltD.setXLink(self._plt2)
 
-        # MERGE F/D: a second ViewBox over the frequency panel's area, read by
-        # its right axis. Below the frequency ViewBox in Z, so the mouse always
-        # reaches the frequency ViewBox; _merge_follow_y carries every manual
-        # zoom or pan of its Y axis over to this one, X is linked.
-        self._mergeD_vb = pg.ViewBox()
-        self._mergeD_vb.setZValue(-100)
-        self._mergeD_vb.setMouseEnabled(x=False, y=False)
-        self._plt2.scene().addItem(self._mergeD_vb)
-        self._plt2.getAxis('right').linkToView(self._mergeD_vb)
-        self._mergeD_vb.setXLink(self._plt2)
-        self._plt2.vb.sigResized.connect(self._merge_geometry)
-        self._plt2.vb.sigYRangeChanged.connect(self._merge_follow_y)
-        self._mergeD_vb.setVisible(False)
-
         # ---------------------------------------------------------------------
         # TEMPERATURE (x = elapsed time)
         # ---------------------------------------------------------------------
@@ -2528,7 +2476,6 @@ class MainWindow(QtGui.QMainWindow):
         self.ui.pButton_Clear.clicked.connect(self.clear)
         self.ui.pButton_Autoscale.clicked.connect(self.autoscale)
         self.ui.pButton_NScale.toggled.connect(self._set_nscale)
-        self.ui.pButton_MergeFD.toggled.connect(self._set_merge_fd)
         # the dissipation panel's quantity, which also decides whether
         # N-SCALE divides that panel at all
         self.ui.cBox_DissMode.currentIndexChanged.connect(self._set_diss_mode)
@@ -3849,9 +3796,6 @@ class MainWindow(QtGui.QMainWindow):
 
                self._update_tec_current_view()
 
-        # MERGE F/D: the copies follow the dissipation curves just drawn
-        self._sync_merged_diss()
-
         # the redraw completed; an exception above leaves None, so the
         # next tick tries again, as every tick did before
         self._plot_drawn_key = plot_key
@@ -3893,7 +3837,6 @@ class MainWindow(QtGui.QMainWindow):
                 tuple(self.scan_selector),
                 self._nscale,
                 self._diss_mode,          # branch: D or Gamma in the dissipation panel
-                self._merge_fd,
                 self.ui.cBox_Speed.currentIndex(),
                 self._overtones_number_all,
                 self._theme,
@@ -4204,145 +4147,6 @@ class MainWindow(QtGui.QMainWindow):
         if card is not None:
             card.setTitle("Bandwidth \u0393 (Hz)" if self._diss_mode == "G"
                           else "Dissipation (ppm)")
-        if self._merge_fd:
-            self._plt2.setLabel("right", self._diss_axis_label(),
-                                units=self._diss_axis_units())
-
-    # MERGE F/D: dissipation on the frequency panel's right axis
-    # -------------------------------------------------------------------------
-    def _merge_geometry(self):
-        """Keep the merged ViewBox on the frequency ViewBox's area."""
-        self._mergeD_vb.setGeometry(self._plt2.vb.sceneBoundingRect())
-        self._mergeD_vb.linkedViewChanged(self._plt2.vb, self._mergeD_vb.XAxis)
-
-    def _set_merge_fd(self, on):
-        """Plot Controls > MERGE F/D: show the dissipation on the frequency
-        panel's right axis and hide the dissipation canvas, or undo it.
-        Display only; the dissipation readout card stays."""
-        self._merge_fd = bool(on)
-        self.ui.pltD.setVisible(not self._merge_fd)
-        self._plt2.showAxis('right', self._merge_fd)
-        self._mergeD_vb.setVisible(self._merge_fd)
-        # ⚠️ ONE X authority while merged: the frequency ViewBox. Linked views
-        # push their range to each other, aligned by screen geometry, and every
-        # push switches the receiver's X autorange off. Measured on the board
-        # (2026-12-21): with the twin ViewBox autoranging X and the hidden
-        # dissipation plot still linked (its range ~2 s off, other geometry),
-        # AUTO left the frequency X autorange OFF -- the axis moved only because
-        # the twin pushed it. So the twin autoranges Y only, and the hidden plot
-        # is unlinked until the merge is released.
-        self._pltD.setXLink(None if self._merge_fd else self._plt2)
-        if self._merge_fd:
-            self._merge_geometry()
-            self._mergeD_vb.enableAutoRange(axis=pg.ViewBox.XAxis, enable=False)
-            self._mergeD_vb.enableAutoRange(axis=pg.ViewBox.YAxis, enable=True)
-            self._merge_prev_y = tuple(self._plt2.vb.viewRange()[1])
-        self._refresh_diss_labels()
-        self._sync_merged_diss()
-        print(TAG, "Frequency and dissipation {}".format(
-            "merged in one plot" if self._merge_fd else "in two plots"))
-
-    def _merge_follow_y(self, viewbox, y_range):
-        """A manual zoom or pan of the frequency Y axis, applied to the merged
-        dissipation axis too (Marco, 2026-12-21: the mouse moved the frequency
-        curves only).
-
-        The same affine change, not the same range: the frequency range
-        old -> new maps the dissipation range proportionally, so a wheel zoom
-        about the mouse keeps that point fixed on both axes and a pan moves both
-        by the same fraction of the plot. Automatic framing (autorange on) is
-        not followed: there each axis frames its own data. AUTO re-enables both.
-        """
-        prev = self._merge_prev_y
-        self._merge_prev_y = (float(y_range[0]), float(y_range[1]))
-        if not self._merge_fd or prev is None:
-            return
-        if self._plt2.vb.state['autoRange'][1]:
-            return
-        span = prev[1] - prev[0]
-        if span == 0:
-            return
-        lo, hi = self._mergeD_vb.viewRange()[1]
-        k = (hi - lo) / span
-        self._mergeD_vb.setYRange(lo + (y_range[0] - prev[0]) * k,
-                                  lo + (y_range[1] - prev[0]) * k, padding=0)
-
-    def _sync_merged_diss(self):
-        """Copy every visible dissipation curve (data and pen) to its twin on
-        the merged ViewBox, and keep the frequency legend in step.
-        The copies hold exactly what the dissipation panel was handed --
-        reference, N-SCALE and D/Gamma already applied -- so the two views
-        cannot disagree. With MERGE F/D off the twins are hidden."""
-        if self._mergeD_vb is None:
-            return
-        lines = {}      # overtone index -> (frequency line, dissipation line)
-        if self._merge_fd:
-            if self._get_source() == SourceType.multiscan:
-                for idx, line in enumerate(self._pltD_multiline):
-                    if (line is not None and self.scan_selector[idx]
-                            and self._plt2_multiline[idx] is not None):
-                        lines[idx] = (self._plt2_multiline[idx], line)
-            elif (self._get_source() == SourceType.serial
-                  and self._pltD_line is not None and self._plt2_line is not None):
-                idx = self._overtones_number_all - self.ui.cBox_Speed.currentIndex() - 1
-                if 0 <= idx < len(Constants.name_legend):
-                    lines[idx] = (self._plt2_line, self._pltD_line)
-        for idx in range(len(Constants.name_legend)):
-            twin = self._mergeD_curves.get(idx)
-            if idx not in lines:
-                if twin is not None:
-                    twin.setVisible(False)
-                continue
-            if twin is None:
-                twin = pg.PlotDataItem()
-                self._mergeD_vb.addItem(twin)
-                self._mergeD_curves[idx] = twin
-            x, y = lines[idx][1].getData()
-            if x is None or y is None:
-                x, y = [], []
-            twin.setData(x=x, y=y, pen=pg.mkPen(lines[idx][1].opts['pen']))
-            twin.setVisible(True)
-        self._sync_merged_legend(lines)
-
-    def _sync_merged_legend(self, lines):
-        """Frequency legend, layout B: with MERGE F/D on, one row per overtone
-        whose sample is the frequency line beside its dissipation twin
-        (PairedSample), on a semi-opaque background; off, the plain samples.
-
-        The other legend code (_update_legend, START, Clear) adds and removes
-        plain entries by name at any time, so this compares what the legend
-        holds with what it should hold and rebuilds it in overtone order
-        only when they differ."""
-        legend = self._legend_f
-        wanted = []
-        for sample, label in legend.items:
-            idx = (Constants.name_legend.index(label.text)
-                   if label.text in Constants.name_legend else None)
-            if idx in lines:
-                wanted.append((idx, label.text, lines[idx][0], self._mergeD_curves[idx]))
-            else:
-                wanted.append((idx, label.text, sample.item, None))
-        # with MERGE on, every merged overtone is listed even if nothing else added it
-        listed = {w[0] for w in wanted}
-        for idx in sorted(lines):
-            if idx not in listed:
-                wanted.append((idx, Constants.name_legend[idx], lines[idx][0],
-                               self._mergeD_curves[idx]))
-        wanted.sort(key=lambda w: (w[0] is None, w[0]))
-        have = [(label.text, sample.item, getattr(sample, "twin", None))
-                for sample, label in legend.items]
-        if have != [(w[1], w[2], w[3]) for w in wanted]:
-            for name in [label.text for _, label in legend.items]:
-                legend.removeItem(name)
-            for _, name, item, twin in wanted:
-                legend.addItem(PairedSample(item, twin) if twin is not None else item, name)
-        if self._merge_fd:
-            bg = self.ui.pltB.backgroundBrush().color()
-            bg.setAlpha(210)
-            legend.opts['brush'] = pg.mkBrush(bg)
-        else:
-            legend.opts['brush'] = pg.mkBrush(None)
-        legend.update()
 
     def _set_diss_mode(self, index):
         """Switch the dissipation panel between D and Gamma (display only)."""
@@ -4600,9 +4404,6 @@ class MainWindow(QtGui.QMainWindow):
        self._plt2.enableAutoRange(enable=boolean)
        self._pltD.enableAutoRange(enable=boolean)
        self._plt4.enableAutoRange(enable=boolean)
-       if self._mergeD_vb is not None:
-           # Y only: X follows the frequency ViewBox (see _set_merge_fd)
-           self._mergeD_vb.enableAutoRange(axis=pg.ViewBox.YAxis, enable=boolean)
 
     # ------------------------------------------------------------------
     # Plot interactions: custom right-click menu, grid toggle, delta
