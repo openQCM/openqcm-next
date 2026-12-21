@@ -5,6 +5,18 @@ Conventional Commits. Versions are marked by Git tags.
 
 ## [Unreleased] — `impedance-analysis`
 
+### Research — manuscript v0.4: MDPI structure and new figures (2026-12-21)
+
+`8279752`: new Figs. 4 (displacement of the conductance maximum in units of Γ against tan(φ/2), residual panel),
+6 (error against Kanazawa–Gordon of the estimators A and P in water, KG-1 ratio below), 7 (KG-1 per instrument and
+KG-3 parity plot of isopropanol and glucose against the tabulated √ρη) and 8 (rotation angle against frequency) in
+`make_figures_v2.py` / `make_figures_v2b.py`; the old Figs. 7–9 retired. `3035e3e`: `manuscript.md` v0.4 in the MDPI
+order (Introduction, Materials and Methods, Results, Discussion, Conclusions, back matter), Table 1 in five
+columns, inversion constants, smoothing, conditioning and the glucose detail moved to SI S3, S6, S9; corrections:
+amplitude A in Eq. (4), −7…−8° at 5 MHz in air only, φ stability 0.23°, absolute level −4…+9 %. Body ≈4000
+words (target ≈3500 in the next step). v0.3 in `manuscript/archive/`; zip backup of v0.3 in
+`~/Documents/openqcm-paper-backup_v0.3_2aa144d_2026-12-21.zip`. PDFs: `main.pdf` 15 pp., `si.pdf` 36 pp.
+
 ### Research — manuscript v0.3 and SI aligned (2026-12-18)
 
 `f67d6dc`: `research/paper/manuscript/manuscript.md` rewritten for Sensors (MDPI, Communication) around
