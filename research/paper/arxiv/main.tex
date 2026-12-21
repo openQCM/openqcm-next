@@ -16,7 +16,7 @@
 \setlength{\emergencystretch}{3em}
 \title{QCM impedance analysis with a DDS and a gain--phase detector: admittance reconstruction, overtone frequency and dissipation validated in Newtonian liquids}
 \author{openQCM NEXT impedance-analysis working group\thanks{Author list and affiliations to be finalised.}}
-\date{Draft v0.3 --- 2026-12-18}
+\date{Draft v0.4 --- 2026-12-21}
 \begin{document}
 \maketitle
 \begin{abstract}
@@ -27,52 +27,101 @@ A quartz crystal microbalance (QCM) reports frequency and dissipation on several
 
 A quartz crystal microbalance (QCM) is an AT-cut quartz disc driven in thickness-shear resonance at a fundamental frequency, typically 5 MHz, and at its odd overtones $n$ = 3, 5, 7, \ldots{} . Whatever is coupled to its surface shifts the resonance: a rigid film lowers the frequency in proportion to its mass \citep{Sauerbrey1959}, a liquid lowers it and also damps it by an amount set by the product of its density and viscosity \citep{KanazawaGordon1985AC}, and soft layers do both in proportions fixed by their mechanical properties \citep{Johannsmann2021}. The QCM therefore reports two numbers per overtone, the shift of the resonance frequency $\Delta f$ and the shift of the half-bandwidth $\Delta\Gamma$, or of the dissipation $D = 2\Gamma/f_\mathrm{res}$. The second is what separates a rigid film from a viscoelastic one and a Newtonian liquid from a structured one, and it is what an oscillator circuit does not provide \citep{Arnau2008, RodriguezPardo2004}. Measuring it requires either a ring-down instrument \citep{Rodahl1995} or an impedance analyser fitted on the admittance trace \citep{Martin1991, Johannsmann2021, JohannsmannReviakine2024}: bench instruments.
 
-Compact sweep-based instruments excite the crystal with a direct digital synthesiser (DDS) and read it with a scalar detector. The open-source openQCM NEXT \citep{openQCMNEXT} places the crystal in a resistive divider and reads it with an AD8302 gain/phase detector \citep{AD8302Datasheet}, whose outputs are the logarithmic amplitude ratio and the \emph{modulus} of the phase difference of its inputs. Its software reads the resonance as the maximum of the magnitude and the dissipation as its width a fixed number of decibels below it. The magnitude of a divider transfer function is not the conductance of the crystal, and in liquid this reading overshoots the Kanazawa--Gordon frequency shift by 50--116 \% on the overtones (Section 6.1). The phase channel, which would make a vector measurement possible, has been left unused, because its sign is lost, its output folds at zero and it carries an offset; derivatives of the instrument replaced the detector by a logarithmic amplifier \citep{Horst2022} or by a vector network analyser \citep{Munoz2023, Hardware2026NanoVNA}.
+Compact sweep-based instruments excite the crystal with a direct digital synthesiser (DDS) and read it with a scalar detector. The open-source openQCM NEXT \citep{openQCMNEXT} places the crystal in a resistive divider and reads it with an AD8302 gain/phase detector \citep{AD8302Datasheet}, whose outputs are the logarithmic amplitude ratio and the \emph{modulus} of the phase difference of its inputs. Its software reads the resonance as the maximum of the magnitude and the dissipation as its width a fixed number of decibels below it. The magnitude of a divider transfer function is not the conductance of the crystal, and in liquid this reading overshoots the Kanazawa--Gordon frequency shift by more than half on the overtones (SI S8). The phase channel, which would make a vector measurement possible, has been left unused, because its sign is lost, its output folds at zero and it carries an offset; derivatives of the instrument replaced the detector by a logarithmic amplifier \citep{Horst2022} or by a vector network analyser \citep{Munoz2023, Hardware2026NanoVNA}.
 
 We show that this is not necessary. The two detector outputs, inverted exactly through the known divider, give the complex admittance of the crystal, and its conductance needs only the unsigned phase. A fit of the phase-shifted Lorentzian of Johannsmann et al. \citep{Johannsmann2015, Leppin2020, Johannsmann2021} to the conductance then yields the frequency and the half-bandwidth of each overtone, and these follow the Kanazawa--Gordon response of Newtonian liquids on overtones 3--9, on two instruments, in water, isopropanol and glucose solutions. Neither the fit function nor the hardware is new: the phase-shifted Lorentzian is also the background-phase model of microwave-resonator circle fits \citep{Gao2008, PetersanAnlage1998, Khalil2012, Probst2015}, the AD8302 reads complex impedances through a known resistor in bioimpedance spectroscopy \citep{Yang2006Bioimpedance, Mohamadou2018, Zompanti2026}, its sign ambiguity has been resolved in hardware with a quadrature reference \citep{McDermott2004, Grossmann2016, Mlynek2017}, it has displayed $\lvert Z\rvert$ and phase of a QCM in air \citep{Sakti2019}, and a sampled divider has been inverted to fit the Butterworth--Van Dyke model on the fundamental \citep{Burda2022a, Burda2022b}. To our knowledge the inversion of a scalar gain/phase detector to $G + jB$ on a resonator, and a quantitative multi-overtone comparison with Kanazawa--Gordon on this class of instrument, have not been reported (Table 1; full table in SI S1).
 
-The contributions are three. (i) The complex admittance of the crystal, reconstructed exactly from the two scalar detector outputs, with the conductance independent of the sign of the phase (Section 3). (ii) Frequency and half-bandwidth from the phase-shifted Lorentzian, and the closed-form bias $\Gamma\tan(\varphi/2)$ that explains the frequency error of the simpler conductance-maximum estimator (Section 4). (iii) A validation against the three properties of the Kanazawa--Gordon relation --- equal frequency and bandwidth shifts, $\sqrt n$ scaling, proportionality to $\sqrt{\rho\eta}$ --- with tabulated liquid constants, on two instruments (Section 6).
+The contributions are three. (i) The complex admittance of the crystal, reconstructed exactly from the two scalar detector outputs, with the conductance independent of the sign of the phase (Section 2.2). (ii) Frequency and half-bandwidth from the phase-shifted Lorentzian, and the closed-form bias $\Gamma\tan(\varphi/2)$ that explains the frequency error of the simpler conductance-maximum estimator (Sections 2.3 and 3.2). (iii) A validation against the three properties of the Kanazawa--Gordon relation --- equal frequency and bandwidth shifts, $\sqrt n$ scaling, proportionality to $\sqrt{\rho\eta}$ --- with tabulated liquid constants, on two instruments (Sections 3.3 and 3.4).
 
-\begin{table}[htbp]\centering\scriptsize\setlength{\tabcolsep}{2.5pt}
+\begin{table}[htbp]\centering\footnotesize
 \caption{Interrogation schemes for QCM in liquid and the method of this work; the full table, with the verification grade of every entry, is in SI S1.}
-\begin{tabularx}{\linewidth}{>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X}\toprule
-system & architecture & phase measured & complex $Y$ reconstructed & estimator & liquid validation against KG & overtones \\\midrule
-ring-down QCM-D \citep{Rodahl1995, Dixon2008} & drive switched off, decay captured & no (time domain) & no & damped-sinusoid fit, $D$ from the decay & water and many liquids (vendor) & yes \\
-impedance analyser or multi-tone lock-in, Johannsmann group \citep{Johannsmann2021, Leppin2020} & bench analyser or 32-tone comb & yes (vector) & yes & phase-shifted Lorentzian on $G$ and $B$ & water and solvent mixtures, $n$ = 3--9, exponent $\approx$ 1/2, $\Delta\Gamma = -\Delta f$ & yes \\
-PC virtual impedance analyser \citep{Burda2022a, Burda2022b} & USB DAC/ADC + reference-resistor divider, both channels sampled & yes (vector) & yes, from the divider & BVD fits, no Lorentzian & water, glycerol--water; KG cited, no numeric comparison & no (10 MHz fundamental) \\
-DDS + AD8302 on a QCM \citep{Sakti2019} & AD9910 DDS, 50 $\Omega$ series resistor, AD8302 & yes (unsigned) & partly: $\lvert Z\rvert$ and phase, no $G + jB$ & none ($\lvert Z\rvert$ minimum, zero-phase crossing) & none (air only) & no \\
-openQCM-derived, open hardware \citep{Horst2022} & AD9851 DDS + AD8310 log amplifier (amplitude only) & no & no & spline, peak and width & water, qualitative; electrochemical & 1--11 in air, to 5 in water \\
-VNA-based low-cost QCM-D \citep{Munoz2023, Hardware2026NanoVNA} & DG8SAQ VNWA / NanoVNA-H & yes ($S_{11}$) & yes (VNA software) & maximum of $G$, FWHM & water, PEG solutions; KG cited only & one harmonic at a time \\
-openQCM NEXT, published software \citep{openQCMNEXT, openQCMDissipationPost2025} & AD9851 DDS, quartz in series with 52.3 $\Omega$, AD8302, Teensy 4.0 & acquired, not used & no & magnitude maximum, width at a fixed cut-off & vendor data & 1--9 \\
-\textbf{this work} & the row above, no hardware added & yes, unsigned; sign from the resonance & yes, exact divider inversion & phase-shifted Lorentzian on $G$ & water, isopropanol, glucose with tabulated $\rho\eta$; KG-1/2/3; two instruments & 1--9 \\
+\begin{tabularx}{\linewidth}{>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X}\toprule
+system & architecture & complex $Y$ & estimator & liquid validation against KG \\\midrule
+ring-down QCM-D \citep{Rodahl1995, Dixon2008} & drive switched off, decay captured & no (time domain) & damped-sinusoid fit & water and many liquids (vendor); overtones \\
+impedance analyser or multi-tone lock-in \citep{Johannsmann2021, Leppin2020} & bench analyser or 32-tone comb & yes, vector & phase-shifted Lorentzian on $G$ and $B$ & water and solvent mixtures, $n$ = 3--9 \\
+PC virtual impedance analyser \citep{Burda2022a, Burda2022b} & USB DAC/ADC, reference-resistor divider & yes, from the divider & BVD fits & KG cited, no numeric comparison; fundamental only \\
+DDS + AD8302 on a QCM \citep{Sakti2019} & AD9910 DDS, series resistor, AD8302 & partly: $\lvert Z\rvert$ and phase & $\lvert Z\rvert$ minimum, zero-phase crossing & none (air only) \\
+openQCM-derived open hardware \citep{Horst2022} & AD9851 DDS, AD8310 log amplifier & no (amplitude only) & spline, peak and width & qualitative; to $n$ = 5 in water \\
+VNA-based low-cost QCM-D \citep{Munoz2023, Hardware2026NanoVNA} & DG8SAQ VNWA / NanoVNA-H & yes ($S_{11}$) & maximum of $G$, FWHM & KG cited only; one harmonic at a time \\
+openQCM NEXT, published software \citep{openQCMNEXT, openQCMDissipationPost2025} & AD9851 DDS, 52.3 $\Omega$ divider, AD8302 & no (phase acquired, not used) & magnitude maximum, fixed-cut-off width & vendor data; $n$ = 1--9 \\
+\textbf{this work} & the row above, no hardware added & yes, exact divider inversion & phase-shifted Lorentzian on $G$ & water, isopropanol, glucose; KG-1/2/3; two instruments; $n$ = 1--9 \\
 \bottomrule
 \end{tabularx}\end{table}
 
-\section{Kanazawa--Gordon response of Newtonian liquids and test criteria}
+\section{Materials and Methods}
+
+\subsection{Instrument}
+
+The instrument is the openQCM NEXT \citep{openQCMNEXT}, low-cost open-source electronics used without added hardware (Fig. 1; bill of materials in SI S12). An AD9851 direct digital synthesiser, clocked at 125 MHz and followed by an LC reconstruction filter and a driver, excites a 5 MHz AT-cut crystal (14 mm blank, gold electrodes) on the fundamental and on the overtones $n$ = 3, 5, 7 and 9 (5--45 MHz). The crystal is the series element of a voltage divider loaded by $R_{17} = 52.3\ \Omega$ to ground. An AD8302 gain/phase detector compares the node across $R_{17}$ (input A) with the drive, which reaches input B through a resistive attenuator of ratio $K = (R_{11}+R_{19})/R_{19} = 10.419$. Its two outputs are digitised by the 12-bit ADC of a Teensy 4.0, which averages 500 readings per frequency point. Each overtone is swept over $-$12/+6 kHz around its previous resonance in 18 001 steps of 1 Hz, in about 1.8 s; a Peltier element holds the sensor at 25 \textdegree{}C.
+
+\begin{figure}[htbp]\centering
+\includegraphics[width=\linewidth]{figures/fig01_measurement_circuit.pdf}
+\caption{Measurement circuit: the crystal in a divider with $R_{17}$, read by the AD8302 gain/phase detector (drawn after the openQCM NEXT schematic; the measuring divider in blue).}
+\end{figure}
+
+\subsection{Complex-admittance reconstruction}
+
+The detector does not return the admittance of the crystal: it returns the logarithm of the ratio of its input amplitudes and the \emph{modulus} of their phase difference. With $V_\mathrm{CP} = 0.900$ V \citep{AD8302Datasheet},
+
+\begin{equation}\tag{1}
+V_\mathrm{MAG} = V_\mathrm{CP} + 0.600\ \mathrm{V}\cdot\log_{10}\frac{|V_\mathrm{INPA}|}{|V_\mathrm{INPB}|},\qquad V_\mathrm{PHS} = V_\mathrm{CP} - 0.010\ \mathrm{V}/^\circ\cdot\left(|\angle V_\mathrm{INPA} - \angle V_\mathrm{INPB}| - 90^\circ\right),
+\end{equation}
+
+and $V_\mathrm{INPA}/V_\mathrm{INPB} = K\,H$, where $H(f) = R_{17}/(Z_\mathrm{el}(f) + R_{17})$ is the divider transfer function and $Z_\mathrm{el} = R_\mathrm{el} + jX_\mathrm{el}$ the electrical impedance of the crystal. The raw readings (Fig. 2a,b) cannot be used directly: the magnitude peaks between the series and the parallel resonance, and the phase reading folds at zero in air and stays tens of degrees above it in liquid.
+
+Because the divider is known, the inversion is exact. With the attenuator removed from the magnitude output (SI S3) and $Z_\mathrm{el} + R_{17} = Me^{-j\phi}$, $\phi = \angle H$,
+
+\begin{equation}\tag{2}
+M \equiv |Z_\mathrm{el} + R_{17}| = R_{17}\,10^{(V_\mathrm{CP} - V_\mathrm{MAG})/0.6},\qquad R_\mathrm{el} = M\cos\phi - R_{17},\qquad X_\mathrm{el} = -M\sin\phi,
+\end{equation}
+
+\begin{equation}\tag{3}
+G = \frac{M\cos\phi - R_{17}}{(M\cos\phi - R_{17})^2 + (M\sin\phi)^2},\qquad B = \frac{M\sin\phi}{(M\cos\phi - R_{17})^2 + (M\sin\phi)^2}.
+\end{equation}
+
+Equations (2)--(3) were derived independently of the instrument code and agree with it to machine precision. The resonance frequency and the bandwidth depend on the \emph{shape} of $G(f)$ and tolerate errors of a few percent on the magnitude scale; the motional resistance does not (SI S6).
+
+\textbf{The unsigned phase.} The conductance (3) depends on $\phi$ only through $\cos\phi$ and $\sin^2\phi$: it is even in the sign of the phase, so $G(f)$, and with it $f_\mathrm{res}$ and $\Gamma$, needs only the modulus that the detector returns. The susceptance needs the sign. The reading in degrees, $r = (1.8\ \mathrm{V} - V_\mathrm{PHS})/0.010$ V, follows $r(f) = |\phi(f) + \phi_b| - \delta$, with $\phi_b$ a phase of the board inside the modulus and $\delta$ an offset of the channel outside it. In air the argument crosses zero near the series resonance and the reading folds (Fig. 2a): the vertex of the fold measures $\delta$, and negating the branch past it restores the sign. In liquid the static capacitance keeps the phase away from zero (Fig. 2b), there is no fold, and the reading is used as it is, with $\phi_b - \delta$ left in it. The instrument decides between the two cases from the depth and position of the minimum of the reading (SI S3). An offset is not harmless --- $G(\phi + \delta) \ne G(\phi)$ distorts the peak --- and on damped loads it is absorbed by the rotation angle of Section 2.3. Both channels are smoothed before the inversion (SI S3).
+
+\subsection{Phase-shifted Lorentzian and the bias of the conductance maximum}
+
+Near resonance the motional admittance is $Y_m \propto 1/(\Gamma - j\Delta)$, with $\Delta = f_\mathrm{res} - f$ \citep{Johannsmann2021}. Any phase error of the chain that multiplies the admittance by $e^{j\varphi}$ rotates the resonance circle, and the conductance becomes
+
+\begin{equation}\tag{4}
+G(f) = A\,\frac{\Gamma\cos\varphi - \Delta\sin\varphi}{\Delta^2 + \Gamma^2} + G_\mathrm{off},
+\end{equation}
+
+the real part of the phase-shifted Lorentzian of Johannsmann et al. \citep[Eq. 13]{Johannsmann2021} (as printed there the $G$ line carries $+\Delta\sin\varphi$; on $G$ alone the two conventions differ only in the sign of $\varphi$, SI S4). The amplitude $A$ is not the peak height, which is $(A/\Gamma)\cos^2(\varphi/2)$ above $G_\mathrm{off}$. The dispersive term is antisymmetric about $f_\mathrm{res}$ and skews the peak. The simplest estimator takes $f_{G\max}$, the frequency at which $G$ is maximum, and the half-height half-width $\Gamma_\mathrm{hh}$; it is exact for $\varphi = 0$. For a rotated resonance, setting $dG/d\Delta = 0$ and solving for the half-height crossings gives its biases in closed form (SI S4):
+
+\begin{equation}\tag{5}
+f_{G\max} = f_\mathrm{res} + \Gamma\tan\frac{\varphi}{2},\qquad \Gamma_\mathrm{hh} = \Gamma\sqrt{1 + 2\tan^2\frac{\varphi}{2}}.
+\end{equation}
+
+The frequency bias is first order in $\varphi$ and the width bias second order: with angles up to 32\textdegree{} in magnitude, as found here, the maximum is displaced by up to 0.29 $\Gamma$ while the half-height width is too wide by at most 8 \%. The conductance maximum is therefore a poor frequency estimator and a fair bandwidth estimator on this class of instrument.
+
+The five parameters $f_\mathrm{res}$, $\Gamma$, $\varphi$, $A$ and $G_\mathrm{off}$ of Eq. (4) are fitted to $G(f)$ by Levenberg--Marquardt on $|f - f_{G\max}| \le 3\Gamma_\mathrm{hh}$, starting from the simple estimator and $\varphi = 0$. A fit that fails a plausibility gate falls back to the simple estimator; the gate never fired on the data of this work (SI S5). The dissipation factor $D = 2\Gamma/f_\mathrm{res}$ is reported by the instrument alongside.
+
+\subsection{Kanazawa--Gordon relation and test criteria}
 
 The small-load approximation (SLA) relates the complex frequency shift $\Delta\tilde f = \Delta f + i\Delta\Gamma$ of a thickness-shear resonator to the load impedance $\tilde Z_L$ at its surface, normalised to the acoustic impedance of quartz $Z_q = \sqrt{\rho_q\mu_q}$ \citep{Johannsmann2008, Johannsmann2015, Johannsmann2021}:
 
-\begin{equation}\tag{1}
+\begin{equation}\tag{6}
 \frac{\Delta\tilde f}{f_F} = \frac{i}{\pi Z_q}\,\tilde Z_L(\omega),
 \end{equation}
 
-with $f_F$ the fundamental frequency, $\rho_q$ and $\mu_q$ the density and shear modulus of quartz, and the time dependence $\exp(i\omega t)$, in which the imaginary part of the shift is the shift of the half-bandwidth $\Gamma$. Equation (1) holds for $|\tilde Z_L| \ll Z_q$ and is applied overtone by overtone, with $\omega = 2\pi n f_F$ ($n$ odd) in the load impedance and $f_F$ in the normalisation \citep{Johannsmann2021}; conventions and a numerical check against the sources are in SI S2.
+with $f_F$ the fundamental frequency, $\rho_q$ and $\mu_q$ the density and shear modulus of quartz, and the time dependence $\exp(i\omega t)$. Equation (6) holds for $|\tilde Z_L| \ll Z_q$ and is applied overtone by overtone, with $\omega = 2\pi n f_F$ in the load impedance and $f_F$ in the normalisation \citep{Johannsmann2021} (SI S2). A semi-infinite Newtonian liquid of density $\rho_L$ and viscosity $\eta_L$ presents $\tilde Z_L = \sqrt{i\omega\rho_L\eta_L} = (1+i)\sqrt{\pi n f_F\rho_L\eta_L}$, so that
 
-A semi-infinite Newtonian liquid of density $\rho_L$ and viscosity $\eta_L$ presents the shear-wave impedance $\tilde Z_L = \sqrt{i\omega\rho_L\eta_L} = (1+i)\sqrt{\pi n f_F\rho_L\eta_L}$. Inserted in (1),
-
-\begin{equation}\tag{2}
+\begin{equation}\tag{7}
 \Delta f_n + i\Delta\Gamma_n = \frac{f_F}{\pi Z_q}(i - 1)\sqrt{\pi n f_F\rho_L\eta_L},
 \end{equation}
 
 whose real and imaginary parts are the Kanazawa--Gordon (KG) relation \citep{KanazawaGordon1985AC, KanazawaGordon1985ACA} extended to the overtones:
 
-\begin{equation}\tag{3}
+\begin{equation}\tag{8}
 \Delta f_n = -\sqrt n\,f_F^{3/2}\sqrt{\frac{\rho_L\eta_L}{\pi\rho_q\mu_q}},\qquad \Delta\Gamma_n = -\Delta f_n.
 \end{equation}
 
-In terms of dissipation, $\Delta D_n = 2\Delta\Gamma_n/f_n = (2/\sqrt n)\,f_F^{1/2}\sqrt{\rho_L\eta_L/(\pi\rho_q\mu_q)}$.
-
-Equation (3) has three properties that we use as complementary tests in every experiment:
+Equation (8) has three properties, which we use as complementary tests:
 
 \begin{itemize}
 \item \textbf{KG-1.} $\Delta\Gamma_n/(-\Delta f_n) = 1$ on every overtone and for every Newtonian liquid. It needs no liquid constants and no temperature.
@@ -80,158 +129,112 @@ Equation (3) has three properties that we use as complementary tests in every ex
 \item \textbf{KG-3.} Both shifts are proportional to $\sqrt{\rho_L\eta_L}$. Between two liquids the coefficient cancels and the ratio of the shifts is the ratio of $\sqrt{\rho\eta}$, a test that does not depend on the scale of the instrument.
 \end{itemize}
 
-With $\rho_q = 2648$ kg m$^{-3}$, $\mu_q = 2.947\times10^{10}$ Pa \citep{Johannsmann2021} and $f_F = 5.0046$ MHz the coefficient is 715 Hz per $\sqrt n$ per unit of $\sqrt{\rho_L\eta_L}$ (kg m$^{-2}$ s$^{-1/2}$). For water at 25 \textdegree{}C (997.05 kg m$^{-3}$, 0.890 mPa s \citep{NISTWebBookWater}) this gives $\Delta f_n = -673.6\sqrt n$ Hz, for isopropanol (781.0 kg m$^{-3}$, 2.038 mPa s; Kerscher et al. \citep{Kerscher2024} measure 780.9 kg m$^{-3}$ and 2.07 mPa s, +0.9 \% on the coefficient) $-902.1\sqrt n$ Hz. The absolute predictions fall by 1.2 \%/K (water) and 1.6 \%/K (isopropanol) with the temperature of the liquid, so $\pm$2 K is $\pm$2--3 \%; KG-1, KG-2 and the ratios between liquids are insensitive to it (SI S2).
+With $\rho_q = 2648$ kg m$^{-3}$, $\mu_q = 2.947\times10^{10}$ Pa \citep{Johannsmann2021} and $f_F = 5.0046$ MHz the coefficient is 715 Hz per $\sqrt n$ per unit of $\sqrt{\rho_L\eta_L}$ (kg m$^{-2}$ s$^{-1/2}$). For water at 25 \textdegree{}C (997.05 kg m$^{-3}$, 0.890 mPa s \citep{NISTWebBookWater}) this gives $\Delta f_n = -673.6\sqrt n$ Hz, for isopropanol (781.0 kg m$^{-3}$, 2.038 mPa s) $-902.1\sqrt n$ Hz. The absolute predictions depend on the temperature of the liquid by 1.2--1.6 \%/K; KG-1, KG-2 and the ratios between liquids are insensitive to it (SI S2).
 
-\section{Complex-admittance reconstruction}
+\subsection{Experiments and data processing}
 
-The instrument is the openQCM NEXT \citep{openQCMNEXT}, used without added hardware (Fig. 1; bill of materials in the SI). An AD9851 direct digital synthesiser, clocked at 125 MHz and followed by an LC reconstruction filter and a driver, excites a 5 MHz AT-cut crystal (14 mm blank, gold electrodes) on the fundamental and on the overtones $n$ = 3, 5, 7 and 9 (5--45 MHz). The crystal is the series element of a voltage divider loaded by $R_{17} = 52.3\ \Omega$ to ground. An AD8302 gain/phase detector compares the node across $R_{17}$ (input A) with the drive, which reaches input B through a resistive attenuator of ratio $K = (R_{11}+R_{19})/R_{19} = 10.419$ (20.356 dB). Its two outputs are buffered and digitised by the 12-bit ADC of a Teensy 4.0, which averages 500 readings per frequency point. Each overtone is swept over $-$12/+6 kHz around its previous resonance in 18 001 steps of 1 Hz, in about 1.8 s; a Peltier element holds the sensor at 25 \textdegree{}C.
+Two openQCM NEXT instruments, each with its own 5 MHz crystal, were used. The first measured air, deionised water and isopropanol in sequence, with the sensor at 25.00 \textdegree{}C. The second measured air, deionised water and glucose 5, 7.5 and 10 \% w/v in sequence, with the sensor at 24.95--25.02 \textdegree{}C. The 5 and 10 \% w/v solutions were commercial glucose solutions for infusion and the 7.5 \% solution a 1:1 mix of the two by volume. Each liquid was poured onto the sensor at room temperature; the temperature of the liquid was not measured. On each plateau three raw sweep sets of all five overtones were saved, 45 sweeps on the first instrument and 75 on the second.
 
-The detector does not return the admittance of the crystal: it returns the logarithm of the ratio of its input amplitudes and the \emph{modulus} of their phase difference. With $V_\mathrm{CP} = 0.900$ V \citep{AD8302Datasheet},
-
-\begin{equation}\tag{4}
-V_\mathrm{MAG} = V_\mathrm{CP} + 0.600\ \mathrm{V}\cdot\log_{10}\frac{|V_\mathrm{INPA}|}{|V_\mathrm{INPB}|},\qquad V_\mathrm{PHS} = V_\mathrm{CP} - 0.010\ \mathrm{V}/^\circ\cdot\left(|\angle V_\mathrm{INPA} - \angle V_\mathrm{INPB}| - 90^\circ\right),
-\end{equation}
-
-and $V_\mathrm{INPA}/V_\mathrm{INPB} = K\,H$, where $H(f) = R_{17}/(Z_\mathrm{el}(f) + R_{17})$ is the divider transfer function and $Z_\mathrm{el} = R_\mathrm{el} + jX_\mathrm{el}$ the electrical impedance of the crystal. The raw readings (Fig. 2a,b) show why they cannot be used directly: the magnitude peaks between the series and the parallel resonance, and the phase reading folds at zero in air and stays tens of degrees above it in liquid.
-
-Because the divider is known, the inversion is exact. The attenuator is removed from the magnitude output, $V_\mathrm{MAG} \leftarrow V_\mathrm{MAG} - 0.030\cdot20\log_{10}K = V_\mathrm{MAG} - 0.6107$ V (computed, not rounded to 20 dB: the 0.36 dB difference is 4 \% on $M$). Writing $Z_\mathrm{el} + R_{17} = Me^{-j\phi}$, with $\phi = \angle H$,
-
-\begin{equation}\tag{5}
-M \equiv |Z_\mathrm{el} + R_{17}| = R_{17}\,10^{(V_\mathrm{CP} - V_\mathrm{MAG})/0.6},\qquad R_\mathrm{el} = M\cos\phi - R_{17},\qquad X_\mathrm{el} = -M\sin\phi,
-\end{equation}
-
-\begin{equation}\tag{6}
-G = \frac{M\cos\phi - R_{17}}{(M\cos\phi - R_{17})^2 + (M\sin\phi)^2},\qquad B = \frac{M\sin\phi}{(M\cos\phi - R_{17})^2 + (M\sin\phi)^2}.
-\end{equation}
-
-Equations (5)--(6) were derived independently of the instrument code and agree with it to machine precision. The inversion is least well conditioned near the series resonance, where $R_\mathrm{el}$ is the difference of two close numbers: a relative error $\epsilon$ on $M$ becomes $\epsilon\,(1 + R_{17}/R_m)$ on the motional resistance $R_m$, i.e. 1.3--2.4 $\epsilon$ in air ($R_m/R_{17}$ = 0.7--4) and 1.04--1.08 $\epsilon$ in liquid ($R_m/R_{17}$ = 12--24). The resonance frequency and the bandwidth depend on the \emph{shape} of $G(f)$ and are much less sensitive: $\pm$5 \% on the slope of the magnitude channel moves $f_\mathrm{res}$ by less than 17 Hz and $\Gamma$ by less than 1 \% (SI S6).
-
-\textbf{The unsigned phase.} The conductance (6) depends on $\phi$ only through $\cos\phi$ and $\sin^2\phi$: it is even in the sign of the phase, so $G(f)$, and with it $f_\mathrm{res}$ and $\Gamma$, needs only the modulus that the detector returns. The susceptance needs the sign. The reading in degrees, $r = (1.8\ \mathrm{V} - V_\mathrm{PHS})/0.010$ V, follows $r(f) = |\phi(f) + \phi_b| - \delta$, with $\phi_b$ a phase of the board inside the modulus and $\delta$ an offset of the channel outside it. In air the argument crosses zero near the series resonance and the reading folds (Fig. 2a): the vertex of the fold measures $\delta$, and negating the branch past it restores the sign. In liquid the static capacitance keeps the phase away from zero (Fig. 2b), there is no fold, and the reading is used as it is, with $\phi_b - \delta$ left in it. The instrument decides between the two cases from the depth and position of the minimum of the reading (SI S3). An offset is not harmless --- $G(\phi + \delta) \ne G(\phi)$ distorts the peak --- and on damped loads it is absorbed by the rotation angle of Section 4.
-
-Both channels are smoothed before the inversion (Savitzky--Golay, 51 points, order 3, then a smoothing spline, $s = 10^{-3}$, on the 1 Hz grid). Figure 2c,d shows the resulting conductance and susceptance: a resonance of 100 Hz half-width and 10 mS peak in air, and of 1.6 kHz and 0.85 mS in water, on the 5th overtone.
-
-\begin{figure}[htbp]\centering
-\includegraphics[width=\linewidth]{figures/fig01_measurement_circuit.pdf}
-\caption{Measurement circuit: the crystal in a divider with $R_{17}$, read by the AD8302 gain/phase detector (drawn after the openQCM NEXT schematic; the measuring divider in blue).}
-\end{figure}
-
-\begin{figure}[htbp]\centering
-\includegraphics[width=\linewidth]{figures/fig02_raw_admittance.pdf}
-\caption{Raw readings and reconstructed admittance, 5th overtone in air (left) and in water (right). (a, b) The two detector outputs as written by the instrument: $V_\mathrm{MAG}$ (left axis, attenuator removed) and $V_\mathrm{PHS}$ (right axis; dashed, 1.8 V, i.e. zero phase difference). (c, d) Conductance $G$ and susceptance $B$ reconstructed from the same sweeps by Eqs. (5)--(6).}
-\end{figure}
-
-\section{Phase-shifted Lorentzian fit}
-
-The small-load approximation predicts the complex frequency shift $\Delta f + i\Delta\Gamma$ (Section 2), so we estimate $f_\mathrm{res}$ and the half-bandwidth $\Gamma$ of each overtone, following Johannsmann \citep{Johannsmann2021}; the dissipation factor is $D = 2\Gamma/f_\mathrm{res}$ and is reported by the instrument alongside.
-
-\textbf{The conductance maximum.} The simplest estimator takes $f_{G\max}$, the frequency at which $G$ is maximum, and the half-height half-width $\Gamma_\mathrm{hh} = (f_+ - f_-)/2$, with $f_\pm$ the crossings of $G - G_0$ with half its peak value and $G_0$ the mean of the first 100 samples of the sweep. It is exact for a symmetric Lorentzian. The measured resonance is not symmetric.
-
-\textbf{The phase-shifted Lorentzian.} Near resonance the motional admittance is $Y_m \propto 1/(\Gamma - j\Delta)$, with $\Delta = f_\mathrm{res} - f$ \citep{Johannsmann2021}. Any phase error of the chain that multiplies the admittance by $e^{j\varphi}$ rotates the resonance circle, and the conductance becomes
-
-\begin{equation}\tag{7}
-G(f) = G_\mathrm{max}\Gamma\,\frac{\Gamma\cos\varphi - \Delta\sin\varphi}{\Delta^2 + \Gamma^2} + G_\mathrm{off},
-\end{equation}
-
-the real part of the phase-shifted Lorentzian of Johannsmann et al. \citep[Eq. 13]{Johannsmann2021} (as printed there the $G$ line carries $+\Delta\sin\varphi$; on $G$ alone the two conventions differ only in the sign of $\varphi$). The dispersive term is antisymmetric about $f_\mathrm{res}$ and skews the peak. Setting $dG/d\Delta = 0$ and solving for the half-height crossings (level $G_\mathrm{off}$ plus half the peak height $G_\mathrm{max}\cos^2(\varphi/2)$) gives the biases of the simple estimator in closed form:
-
-\begin{equation}\tag{8}
-f_{G\max} = f_\mathrm{res} + \Gamma\tan\frac{\varphi}{2},\qquad \Gamma_\mathrm{hh} = \Gamma\sqrt{1 + 2\tan^2\frac{\varphi}{2}}.
-\end{equation}
-
-The frequency bias is first order in $\varphi$ and the width bias second order. With angles up to 32\textdegree{} in magnitude, as found here, the maximum is displaced by up to 0.29 $\Gamma$ while the half-height width is too wide by at most 8 \% (derivation and numerical check in SI S4). The conductance maximum is therefore a poor frequency estimator and a fair bandwidth estimator on this class of instrument, which is what the experiments show (Section 6.1).
-
-\textbf{Fit.} The five parameters of Eq. (7) are fitted to $G(f)$ by Levenberg--Marquardt on $|f - f_{G\max}| \le 3\Gamma_\mathrm{hh}$, starting from the simple estimator and $\varphi = 0$. A fit is accepted if it converges with $f_\mathrm{res}$ inside the window, $0.3 \le \Gamma/\Gamma_\mathrm{hh} \le 3$, $|\varphi| \le 60^\circ$ and an rms residual below 5 \% of the range of $G$; otherwise the instrument falls back to the simple estimator and logs the reason (SI S5). The residual is 0.15--0.8 \% of the range in liquid and 1--3 \% in air, where the rounded fold of the phase channel sits under the peak (Fig. 3). On every sweep, in air and in all liquids, the conductance maximum is displaced from $f_\mathrm{res}$ as Eq. (8) predicts (Fig. 4; Section 6.1).
-
-\begin{figure}[htbp]\centering
-\includegraphics[width=\linewidth]{figures/fig03_psl_fit.pdf}
-\caption{Phase-shifted Lorentzian fit of the reconstructed conductance, 5th overtone in air (a) and in water (b): $G$ (dots), fit of Eq. (7) (solid), $f_\mathrm{res}$ (solid vertical) and maximum of $G$ (dotted). Circles: $f_\mathrm{res} \pm \Gamma$ on the fitted curve, at unequal heights because of the rotation; arrow, $2\Gamma$. Dashed: half-height width of $G$, $2\Gamma_\mathrm{hh}$, with the baseline of the first samples of the sweep; it is wider than $2\Gamma$ in air, as Eq. (8) predicts, and narrower in water, where that baseline sits on the skirt of the peak. Below, the residual in percent of the range of $G$.}
-\end{figure}
-
-\begin{figure}[htbp]\centering
-\includegraphics[width=0.55\linewidth]{figures/fig04_psl_bias.pdf}
-\caption{Displacement of the conductance maximum from the resonance: measured, $f_{G\max} - f_\mathrm{res}$, against predicted by Eq. (8), $\Gamma\tan(\varphi/2)$ with $\Gamma$ and $\varphi$ from the fit of the same sweep. Each point is one sweep of one overtone (45 sweeps of the first instrument, filled; 75 of the second, open), coloured by medium; line: identity.}
-\end{figure}
-
-\section{Experimental methods}
-
-\textbf{Instruments and liquids.} Two openQCM NEXT instruments, each with its own 5 MHz crystal, were used. The first (DDS clock 125 MHz, firmware 0.1.5c) measured air, deionised water and isopropanol in sequence, in one acquisition of 75 min, with the sensor at 25.00 \textdegree{}C (logged 24.93--25.00 \textdegree{}C). The second (production software and firmware 0.1.5) measured air, deionised water and glucose 5, 7.5 and 10 \% w/v in sequence, with the sensor at 24.95--25.02 \textdegree{}C; its board, DDS clock and crystal were not recorded. The 5 and 10 \% w/v solutions were commercial glucose solutions for infusion (anhydrous glucose in water for injections) and the 7.5 \% solution a 1:1 mix of the two by volume. Each liquid was poured onto the sensor in sequence, at room temperature; the temperature of the liquid was not measured. On each plateau three raw sweep sets of all five overtones were saved, 45 sweeps on the first instrument and 75 on the second. The water shifts of both instruments form the first experiment (Section 6.1).
-
-\textbf{Processing.} The estimators run on the same smoothed $G(f)$: the conductance maximum with its half-height width (A) and the phase-shifted Lorentzian (P), Section 4. For comparison, the SI also gives the quantity of the production software, the maximum of the magnitude channel and its $-$3 dB width (M). Plateau values are the mean of the three sweeps; shifts are liquid minus air of the same instrument and estimator, with the replica standard deviations added in quadrature. The tests of Section 2 are quantified as follows. KG-1: $\Delta\Gamma_n/(-\Delta f_n)$. KG-2: the log--log slope $b$ of $-\Delta f_n/n$ and of $\Delta\Gamma_n/n$ against $n$ on overtones 3--9. KG-3: for water and isopropanol, the relative errors $\epsilon_f = \Delta f_n/\Delta f_{n,\mathrm{KG}} - 1$ and $\epsilon_\Gamma = \Delta\Gamma_n/\Delta\Gamma_{n,\mathrm{KG}} - 1$ against Eq. (3) with the measured air fundamental, and the ratio of the isopropanol to the water shift; for the glucose solutions, the ratios $R_{f,n} = \Delta f_{n,\mathrm{sol}}/\Delta f_{n,w}$ and $R_{\Gamma,n} = \Delta\Gamma_{n,\mathrm{sol}}/\Delta\Gamma_{n,w}$ to the water shift at the same overtone, compared with $\sqrt{\rho\eta}/\sqrt{\rho\eta}_w$ from the tabulated density and viscosity \citep{CRC84}, and their mean over $n$ = 3--9 and the two channels, $x_\mathrm{rel}$, as the relative $\sqrt{\rho\eta}$ read through KG. Both firmware versions carried 1/500 of the previous point into each point; undoing it changes $f_\mathrm{res}$ by at most 2 Hz on 115 of 120 sweeps, and the as-acquired values are reported (SI S7).
-
-\textbf{Reproducibility.} Raw sweeps, datalogs and the analysis package --- an independent re-implementation of the chain from the equations, which reproduces the instrument's values to all printed digits --- are released with every table and figure of this paper (Data and code availability).
+Two estimators run on the same smoothed $G(f)$: the conductance maximum with its half-height width (A) and the phase-shifted Lorentzian (P); the quantity of the production software, read on the magnitude channel, is in SI S8. Plateau values are the mean of the three sweeps; shifts are liquid minus air of the same instrument and estimator, with the replica standard deviations added in quadrature. KG-1 is tested by $\Delta\Gamma_n/(-\Delta f_n)$; KG-2 by the log--log slope of $-\Delta f_n/n$ and $\Delta\Gamma_n/n$ against $n$ on overtones 3--9; the absolute level by the relative errors $\epsilon_f = \Delta f_n/\Delta f_{n,\mathrm{KG}} - 1$ and $\epsilon_\Gamma = \Delta\Gamma_n/\Delta\Gamma_{n,\mathrm{KG}} - 1$ against Eq. (8) with the measured air fundamental. KG-3 is tested by the ratio of each liquid shift to the water shift of the same instrument at the same overtone, $R_{f,n} = \Delta f_{n,\mathrm{liq}}/\Delta f_{n,w}$ and $R_{\Gamma,n} = \Delta\Gamma_{n,\mathrm{liq}}/\Delta\Gamma_{n,w}$, against the tabulated $\sqrt{\rho\eta}/\sqrt{\rho\eta}_w$: 1.339 for isopropanol, and 1.078, 1.121 and 1.167 for glucose 5, 7.5 and 10 \% w/v from the density and viscosity of aqueous D-glucose \citep{CRC84} (SI S9). In these ratios the instrument scale and the air reference cancel. The as-acquired values are reported; a carry-over of the firmware changes $f_\mathrm{res}$ by at most 2 Hz on 115 of 120 sweeps (SI S7).
 
 \section{Results}
 
-Summary ranges refer to overtones 3--9. The fundamental is shown in the figures but excluded from the ranges: as is customary, it is the overtone most sensitive to the mounting of the crystal, and on one of the two sensors its bandwidth already departs from the others in air (SI S5).
+Summary ranges refer to overtones 3--9. The fundamental is shown in the figures (grey band) but excluded from the ranges: as is customary, it is the overtone most sensitive to the mounting of the crystal, and on one of the two sensors its bandwidth already departs from the others in air (SI S5).
 
-\subsection{Estimator comparison in water}
+\subsection{Reconstructed admittance and fit}
 
-Both instruments give flat plateaus whose shifts grow with the overtone order (Fig. 5). Figure 6 compares the two estimators on the water shift. The maximum of the reconstructed conductance reads the bandwidth shift within $-$7\ldots{}+6 \% of the Kanazawa--Gordon value, but overestimates the frequency shift by 20--36 \% on every overtone, so the ratio $\Delta\Gamma_n/(-\Delta f_n)$ falls to 0.71--0.85. The phase-shifted Lorentzian removes the frequency excess ($-$1\ldots{}+13 \%), leaves the bandwidth essentially unchanged ($-$4\ldots{}+9 \%), and brings the ratio to 0.86--1.01. The magnitude channel used by the production software is worse than either: its maximum overshoots the frequency shift by 50--116 \%, and its width has no counterpart in the theory (per-overtone values and all estimators in SI Tables S3--S5).
+The inversion turns the two detector outputs into a conductance and a susceptance of the expected form (Fig. 2c,d): on the 5th overtone, a resonance of 100 Hz half-width and 10 mS peak in air, and of 1.6 kHz and 0.85 mS in water. The phase-shifted Lorentzian describes the conductance with an rms residual of 0.15--0.8 \% of its range in liquid and 1--3 \% in air, where the rounded fold of the phase channel sits under the narrow peak (Fig. 3).
+
+\begin{figure}[htbp]\centering
+\includegraphics[width=\linewidth]{figures/fig02_raw_admittance.pdf}
+\caption{Raw readings and reconstructed admittance, 5th overtone in air (left) and in water (right). (a, b) The two detector outputs as written by the instrument: $V_\mathrm{MAG}$ (left axis, attenuator removed) and $V_\mathrm{PHS}$ (right axis; dashed, 1.8 V, i.e. zero phase difference). (c, d) Conductance $G$ and susceptance $B$ reconstructed from the same sweeps by Eqs. (2)--(3).}
+\end{figure}
+
+\begin{figure}[htbp]\centering
+\includegraphics[width=\linewidth]{figures/fig03_psl_fit.pdf}
+\caption{Phase-shifted Lorentzian fit of the reconstructed conductance, 5th overtone in air (a) and in water (b): $G$ (dots), fit of Eq. (4) (solid), $f_\mathrm{res}$ (solid vertical) and maximum of $G$ (dotted). Circles: $f_\mathrm{res} \pm \Gamma$ on the fitted curve, at unequal heights because of the rotation; arrow, $2\Gamma$. Dashed: half-height width of $G$, $2\Gamma_\mathrm{hh}$, with the baseline of the first samples of the sweep. Below, the residual in percent of the range of $G$.}
+\end{figure}
+
+\subsection{The rotation accounts for the error of the conductance maximum}
+
+The displacement of the conductance maximum from the resonance is the one that Eq. (5) predicts for a resonance rotated by $\varphi$. Figure 4 plots the measured $(f_{G\max} - f_\mathrm{res})/\Gamma$ against $\tan(\varphi/2)$, with $\Gamma$ and $\varphi$ from the fit of the same sweep, for all 120 sweeps in air and in five liquids: the points lie on the identity line, with a residual within $\pm$0.05 $\Gamma$ in liquid and at most 0.12 $\Gamma$ on the narrow air peaks, where the rounded fold sits under the maximum. With $\varphi < 0$ the maximum lies below the resonance, by up to a quarter of the half-bandwidth.
+
+The half-height width behaves differently because two biases of opposite sign meet: Eq. (5) makes it 0.5--6 \% too wide, and in liquid the baseline taken at the edge of the sweep sits on the skirt of the broadened peak and narrows it by a similar amount (Fig. 3b; SI Fig. S10). The improvement brought by the fit is therefore expected in frequency, not in bandwidth.
+
+\begin{figure}[htbp]\centering
+\includegraphics[width=0.55\linewidth]{figures/fig04_psl_bias.pdf}
+\caption{Displacement of the conductance maximum from the fitted resonance, in units of the fitted half-bandwidth, against $\tan(\varphi/2)$ from the fit of the same sweep; identity line: Eq. (5). Each point is one sweep of one overtone (45 sweeps of the first instrument, filled; 75 of the second, open), coloured by medium. Below, the residual in units of $\Gamma$.}
+\end{figure}
+
+\subsection{Estimators in water}
+
+Both instruments give flat plateaus whose shifts grow with the overtone order (Fig. 5). Figure 6 compares the two estimators on the water shift. The maximum of the reconstructed conductance reads the bandwidth shift within $-$7\ldots{}+6 \% of the Kanazawa--Gordon value, but overestimates the frequency shift by 20--36 \% on every overtone, so the ratio $\Delta\Gamma_n/(-\Delta f_n)$ falls to 0.71--0.85. The phase-shifted Lorentzian removes most of the frequency excess ($-$1\ldots{}+13 \%), leaves the bandwidth essentially unchanged ($-$4\ldots{}+9 \%), and brings the ratio to 0.86--1.01 (per-overtone values in SI Tables S2 and S4). The error is nearly flat in $n$, which is the $\sqrt n$ scaling of KG-2.
+
+The two instruments, each with its own crystal, agree on the water shifts to within 12 \% in frequency and 10 \% in bandwidth, the second being systematically more loaded in frequency (SI Table S6). The difference exceeds the replica scatter by far and is therefore instrumental (Section 4).
 
 \begin{figure}[htbp]\centering
 \includegraphics[width=\linewidth]{figures/fig05_time_traces.pdf}
 \caption{Frequency shift $\Delta f_n/n$ (top) and half-bandwidth shift $\Delta\Gamma_n/n$ (bottom) against time, relative to air, for the first instrument (left: air, water, isopropanol; 45 sweeps) and the second (right: air, water, glucose 5, 7.5 and 10 \% w/v; 75 sweeps); phase-shifted Lorentzian. Lines join successive saved sweeps of each overtone as guides to the eye; shading marks the liquid plateaus.}
 \end{figure}
 
-The frequency excess of the conductance maximum is not noise and not a shape error: it is the displacement $\Gamma\tan(\varphi/2)$ that Eq. (8) predicts for a resonance rotated by $\varphi$. Figure 4 compares the measured $f_{G\max} - f_\mathrm{res}$ with the prediction from the fitted $\Gamma$ and $\varphi$ on all 120 sweeps, in air and in five liquids: the points lie on the identity line, with a residual within $\pm$0.05 $\Gamma$ in liquid and at most 0.12 $\Gamma$ on the narrow air peaks, where the rounded fold of the phase channel sits under the maximum. With $\varphi < 0$ the maximum lies below the resonance, by up to a quarter of the half-bandwidth. The bandwidth behaves differently because two biases of opposite sign meet: Eq. (8) makes the half-height width 0.5--6 \% too wide, and in liquid the baseline taken at the edge of the sweep sits on the skirt of the broadened peak and narrows it by a similar amount (Fig. 3; SI Fig. S10). This is why the half-height width was already close to the theory and why the improvement brought by the fit is in frequency.
-
-With the fit the shifts scale as $\sqrt n$ on both instruments, in frequency and in bandwidth (SI Table S5), with log--log slopes between $-$0.52 and $-$0.62 against the expected $-$0.5. The steepest value, $-$0.62 for the bandwidth on the first instrument, reflects $\Delta\Gamma_n/n$ being 9 \% above the theory at $n = 3$ and 4 \% below it at $n = 9$ (SI Fig. S12).
-
-The two instruments, each with its own crystal, agree on the water shifts to within 12 \% in frequency and 10 \% in bandwidth, the second instrument being systematically more loaded in frequency (SI Table S6). The difference exceeds the replica scatter by far and is therefore instrumental; it is discussed in Section 7.
-
 \begin{figure}[htbp]\centering
 \includegraphics[width=\linewidth]{figures/fig06_water_estimators.pdf}
-\caption{Water shifts, first instrument (left) and second instrument (right). Top: $\Delta f_n/n$ (negative) and $\Delta\Gamma_n/n$ (positive) against the overtone order, with the Kanazawa--Gordon prediction for water at 25 \textdegree{}C. Bottom: $\Delta\Gamma_n/(-\Delta f_n)$; dashed line, unity. Open triangles: maximum of the conductance with half-height width (A); filled circles: phase-shifted Lorentzian (P). Error bars: replica scatter.}
+\caption{Water shifts of the two estimators, first instrument (a) and second instrument (b). Top: relative error against the Kanazawa--Gordon prediction for water at 25 \textdegree{}C of the frequency shift (blue) and of the half-bandwidth shift (brown). Bottom: $\Delta\Gamma_n/(-\Delta f_n)$; dashed line, unity. Open triangles and dashed lines: maximum of the conductance with half-height width (A); filled circles and solid lines: phase-shifted Lorentzian (P). Error bars: replica scatter. Grey band: the fundamental, excluded from the summary ranges.}
 \end{figure}
 
-\subsection{Water and isopropanol}
+\subsection{Kanazawa--Gordon validation}
 
-Isopropanol has a $\sqrt{\rho\eta}$ 1.339 times that of water, so the second liquid turns KG-3 into a test of a ratio, which does not depend on the scale of the instrument. All three tests hold for both liquids (Fig. 7). The Newtonian ratio stays between 0.92 and 1.02 on every overtone 3--9. The shifts scale as $\sqrt n$, with slopes of $-$0.56 (frequency) and $-$0.54 (bandwidth) in isopropanol. The ratio of the isopropanol shift to the water shift is 1.29--1.35 in frequency and 1.29--1.41 in bandwidth, i.e. the tabulated ratio of the liquid constants is reproduced to 4 \% and 5 \%. The absolute level is within $-$1\ldots{}+8 \% of the theory for both liquids: a line through the origin against $\sqrt n$ gives 696 and 925 Hz for $-\Delta f$ and 669 and 920 Hz for $\Delta\Gamma$, against 674 and 902 Hz predicted. Water and isopropanol share the same overtone pattern of $\Delta\Gamma_n/(-\Delta f_n)$, lowest at $n = 7$, which is therefore a property of the instrument and not of the liquid.
+With the fit, the three tests hold in all the liquids of both instruments (Fig. 7). The Newtonian ratio $\Delta\Gamma_n/(-\Delta f_n)$ stays between 0.86 and 1.02 on overtones 3--9 (KG-1, Fig. 7a,b). Its overtone pattern is the same for all the liquids of an instrument --- lowest at $n = 7$ on the first, a zig-zag common to water and the three glucose solutions within $\pm$0.02 on the second --- and is therefore a property of the instrument, not of the liquid. The shifts scale as $\sqrt n$ in every liquid, with log--log slopes between $-$0.45 and $-$0.62 against the expected $-$0.5 (KG-2; SI Table S5).
 
-\begin{figure}[htbp]\centering
-\includegraphics[width=\linewidth]{figures/fig07_water_ipa.pdf}
-\caption{Water and isopropanol, first instrument, phase-shifted Lorentzian. (a) $-\Delta f_n/n$ (filled) and $\Delta\Gamma_n/n$ (open) with the Kanazawa--Gordon curves (KG-2). (b) $\Delta\Gamma_n/(-\Delta f_n)$ (KG-1). (c) $-\Delta f_n/\sqrt n$ (filled) and $\Delta\Gamma_n/\sqrt n$ (open) against the tabulated $\sqrt{\rho\eta}$ at 25 \textdegree{}C, one shade per overtone, with the Kanazawa--Gordon line of slope $f_F^{3/2}/\sqrt{\pi\rho_q\mu_q}$ (KG-3).}
-\end{figure}
+The ratios to water reproduce the tabulated $\sqrt{\rho\eta}$ (KG-3, Fig. 7c). For isopropanol, whose $\sqrt{\rho\eta}$ is 1.339 times that of water, the measured ratio is 1.29--1.35 in frequency and 1.29--1.41 in bandwidth, i.e. within 4 \% and 5 \%; the absolute shifts of both liquids are within $-$4\ldots{}+9 \% of Eq. (8). The glucose series tests small steps of the liquid constants: both ratios grow with the concentration on every overtone and follow the prediction, but stay below it, on average over $n$ = 3--9 by 3.0--4.0 \% in frequency and 1.7--2.0 \% in bandwidth (SI Table S12). The deviation depends on the overtone and has the same form at the three concentrations: the bandwidth agrees within $\pm$2 \% on $n$ = 7 and 9 and is 3--5 \% low on $n$ = 3 and 5. Neither the reference, which an independent compilation confirms to 0.3 \% \citep{Bredee1940, NBS1916}, nor the temperature, to which this ratio is sensitive by about 0.1 \%/K, accounts for a deviation of this size; since it does not depend on the liquid, we attribute it to the instrument (Section 4).
 
-\subsection{Glucose solutions}
-
-The glucose series tests the method on small steps of the liquid constants. Under Eq. (3) the shift of a solution divided by the water shift at the same overtone, $R_{f,n} = \Delta f_{n,\mathrm{sol}}/\Delta f_{n,w}$ and $R_{\Gamma,n} = \Delta\Gamma_{n,\mathrm{sol}}/\Delta\Gamma_{n,w}$, equals $\sqrt{\rho\eta}/\sqrt{\rho\eta}_w$ for both channels and every overtone; the instrument scale and the air reference cancel. The reference is the tabulated density and viscosity of aqueous D-glucose \citep{CRC84}, which give $\sqrt{\rho\eta}/\sqrt{\rho\eta}_w$ = 1.078, 1.121 and 1.167 at 5, 7.5 and 10 \% w/v (4.92, 7.31 and 9.65 \% by mass); an independent compilation at 25 \textdegree{}C agrees to 0.3 \% \citep{Bredee1940, NBS1916}, and the temperature dependence of this ratio is about 0.1 \%/K.
-
-Both ratios grow with the concentration on every overtone and follow the prediction (Fig. 8), but they stay below it: on average over $n$ = 3--9 by 3.0--4.0 \% in frequency and 1.7--2.0 \% in bandwidth (SI Table S12). Measured against the increment that glucose adds to water, the frequency captures 59--72 \% of it and the bandwidth 76--86 \%. The deviation depends on the overtone and has the same form at all three concentrations: the bandwidth agrees with the prediction within $\pm$2 \% on $n$ = 7 and 9 and is 3--5 \% low on $n$ = 3 and 5; the frequency is 4--5 \% low at $n = 3$ and 2 \% low at $n = 9$. The same overtone pattern appears in the Newtonian ratio, 0.86--0.99 with a zig-zag over $n$ that is common to water and the three solutions within $\pm$0.02 (Fig. 8a); the shifts scale as $\sqrt n$ with slopes of $-$0.49 to $-$0.52 in frequency and $-$0.45 to $-$0.52 in bandwidth. Since neither the reference nor the temperature accounts for a deviation of this size, and since it does not depend on the liquid, we attribute it to the instrument (Section 7). In concentration units, the bandwidth reads the three solutions 1.1--1.3 \% w/v low and the frequency 2.0--2.5 \% w/v low; on $n = 7$ the bandwidth reads them within 0.5 \% w/v.
-
-The concentration steps are resolved with a wide margin. Each step of 2.5 \% w/v exceeds the replica scatter by at least 14 standard deviations in frequency and 15 in bandwidth on overtones 3--9 (SI Table S10); the scatter within a plateau is 0.3--1.7 Hz on $f_\mathrm{res}$ and 0.2--1.3 Hz on $\Gamma$. Divided by the Kanazawa--Gordon sensitivity, it gives a noise-equivalent resolution of 0.04--0.08 \% in relative $\sqrt{\rho\eta}$ from the frequency and 0.01--0.12 \% from the bandwidth, about 0.03--0.09 \% w/v, per plateau of three sweeps. The relative $\sqrt{\rho\eta}$ estimated from the shifts is linear in the concentration, with a slope of 0.0131 per \% w/v and the 5 \% point 0.008 below the line (SI Table S10). The accuracy of a concentration read through Kanazawa--Gordon is therefore set by the instrumental deviation above, not by the noise.
+The concentration steps are resolved with a wide margin: each step of 2.5 \% w/v exceeds the replica scatter by at least 14 standard deviations on overtones 3--9, and the scatter within a plateau corresponds to a noise-equivalent resolution of 0.04--0.12 \% in relative $\sqrt{\rho\eta}$ per plateau of three sweeps (SI Table S10). The accuracy of a liquid property read through Kanazawa--Gordon is therefore set by the instrumental deviation above, not by the noise.
 
 \begin{figure}[htbp]\centering
-\includegraphics[width=\linewidth]{figures/fig08_glucose.pdf}
-\caption{Water and glucose solutions, second instrument, phase-shifted Lorentzian. (a) $\Delta\Gamma_n/(-\Delta f_n)$ (KG-1); dashed line, unity. (b) $R_{f,n}$ and (c) $R_{\Gamma,n}$, the solution shift divided by the water shift at the same overtone, against the glucose concentration; the line is $\sqrt{\rho\eta}/\sqrt{\rho\eta}_w$ from the tabulated density and viscosity \citep{CRC84} (KG-3). Shades identify the overtones; thin lines join the measured points.}
+\includegraphics[width=\linewidth]{figures/fig07_kg_validation.pdf}
+\caption{Kanazawa--Gordon tests, phase-shifted Lorentzian. (a, b) KG-1: $\Delta\Gamma_n/(-\Delta f_n)$ against the overtone order for the liquids of the first (a) and second (b) instrument; dashed line, unity; error bars, replica scatter; grey band, the fundamental. (c) KG-3: shift of each liquid divided by the water shift of the same instrument at the same overtone, $R_{f,n}$ (filled) and $R_{\Gamma,n}$ (open), $n$ = 3--9, against the tabulated $\sqrt{\rho\eta}/\sqrt{\rho\eta}_w$ (isopropanol at 25 \textdegree{}C; glucose from \citep{CRC84}); line, identity. Below, the deviation from the identity in percent.}
 \end{figure}
 
 \subsection{Rotation angle}
 
-The fitted angle $\varphi_n$ behaves as a property of the instrument (Fig. 9). It repeats to within 0.23\textdegree{} across the sweeps of a plateau (one sweep excepted, SI S5), it changes by at most 2\textdegree{} on overtones 3--9 when water is replaced by another liquid or the glucose concentration is changed, and on both instruments it grows in magnitude with frequency: $-$7\ldots{}$-$8\textdegree{} at 5 MHz, $-$27\ldots{}$-$32\textdegree{} at 45 MHz. It is not, however, a constant of the instrument: between air and liquid it changes by 3--8\textdegree{} at the fundamental and by 4--5\textdegree{} on the 5th overtone, and it differs between the two boards by up to 5\textdegree{}. Because the angle is a free parameter of the fit on every sweep, these changes do not enter $f_\mathrm{res}$ and $\Gamma$ to first order; no calibration of $\varphi$ is needed, but no single value can be assumed either.
+The fitted angle behaves as a property of the instrument (Fig. 8). It repeats to within 0.23\textdegree{} across the sweeps of a plateau (one sweep excepted, SI S5), it changes by at most 2\textdegree{} on overtones 3--9 when water is replaced by another liquid or the glucose concentration is changed, and on both instruments it grows in magnitude with frequency, from $-$7\ldots{}$-$8\textdegree{} at 5 MHz in air to $-$27\ldots{}$-$32\textdegree{} at 45 MHz. It is not, however, a constant of the instrument: between air and liquid it changes by 3--8\textdegree{} at the fundamental and by 4--5\textdegree{} on the 5th overtone, and it differs between the two boards by up to 5\textdegree{}. Because the angle is a free parameter of the fit on every sweep, these changes do not enter $f_\mathrm{res}$ and $\Gamma$ to first order; no calibration of $\varphi$ is needed, but no single value can be assumed either.
 
 \begin{figure}[htbp]\centering
-\includegraphics[width=\linewidth]{figures/fig09_phi_all_media.pdf}
-\caption{Rotation angle $\varphi_n$ of the fit against the overtone order, first instrument (left) and second instrument (right): air and liquids. Error bars: standard deviation of three sweeps.}
+\includegraphics[width=0.6\linewidth]{figures/fig08_phi.pdf}
+\caption{Rotation angle $\varphi$ of the fit against frequency, both instruments. Open symbols and dashed lines: air; filled symbols and solid lines: mean over the liquids of the instrument, with the range between liquids as bar.}
 \end{figure}
 
 \section{Discussion}
 
-\textbf{Instrumental phase rotation.} The data separate into a physical and an instrumental layer. The physical layer --- equal frequency and bandwidth shifts, their $\sqrt n$ scaling, their proportionality to $\sqrt{\rho\eta}$ --- is recovered on overtones 3--9 once the conductance is read with the phase-shifted Lorentzian. The instrumental layer is the rotation $\varphi$, which accounts for the whole frequency error of the conductance maximum (Fig. 4). Its origin is the phase response of the chain: on the first instrument, a board phase imposed on the transfer function in the forward model of SI S6 is returned as the fitted angle within 0.7\textdegree{} in liquid. It is not a pure delay --- the resistive standards give 0.7--1.1 ns, i.e. 1--2\textdegree{} at 5 MHz and 12--18\textdegree{} at 45 MHz, against the $-$8\textdegree{} and $-$27\textdegree{} measured --- and the AD8302's phase response near 0\textdegree{}, the drive network and the input matching are the candidates. Since $\varphi$ is fitted on every sweep, it needs neither to be known nor to be constant.
+\textbf{Instrumental phase rotation.} The data separate into a physical and an instrumental layer. The physical layer --- equal frequency and bandwidth shifts, their $\sqrt n$ scaling, their proportionality to $\sqrt{\rho\eta}$ --- is recovered on overtones 3--9 once the conductance is read with the phase-shifted Lorentzian. The instrumental layer is the rotation $\varphi$, which accounts for the whole frequency error of the conductance maximum (Fig. 4). Its origin is the phase response of the chain: on the first instrument, a board phase imposed on the transfer function in a forward model is returned as the fitted angle within 0.7\textdegree{} in liquid (SI S6). It is not a pure delay --- resistive standards give 1--2\textdegree{} at 5 MHz and 12--18\textdegree{} at 45 MHz, against the $-$8\textdegree{} and $-$27\textdegree{} measured --- and the AD8302's phase response near 0\textdegree{}, the drive network and the input matching are the candidates. Since $\varphi$ is fitted on every sweep, it needs neither to be known nor to be constant.
 
-\textbf{Residual deviations.} Three residuals survive the fit, and none of them depends on the liquid. On the second instrument the absolute frequency shift in water is 6--13 \% above the theory, against $-$1\ldots{}+8 \% on the first. The ratio $\Delta\Gamma_n/(-\Delta f_n)$ shows an overtone pattern that is the same for all the liquids of an instrument. The glucose ratios to water are 2--4 \% below the tabulated $\sqrt{\rho\eta}$, with the same overtone dependence. Three mechanisms of the right size are known, and the data do not separate them. The rotated Lorentzian assumes that the chain multiplies the admittance by a constant; a phase error on the divider transfer function is instead a Möbius transformation of the admittance, which reduces to a rotation only for $|Z_\mathrm{el}| \gg R_{17}$. This holds in liquid ($R_m/R_{17}$ = 12--24, residual $\le$2 \% of $\Gamma$) but not in air ($R_m/R_{17}$ = 0.7--4), the reference of every shift (SI S6). The $\pm$3$\Gamma$ fit window is clipped by the sweep for $n \ge 5$ in isopropanol and $n = 9$ in water. And the divider ratio in liquid sits at $-$22 to $-$37 dB, at the edge of the detector's range, where the admittance locus is 5--18 \% out of round (SI S3). Between the two instruments the water shifts differ by up to 12 \% in frequency and 10 \% in bandwidth, which is instrumental too.
+\textbf{Residual deviations.} Three residuals survive the fit, and none of them depends on the liquid: the absolute frequency shift in water is 6--13 \% above the theory on the second instrument against $-$1\ldots{}+8 \% on the first; the Newtonian ratio carries an overtone pattern common to the liquids of an instrument; the glucose ratios are 2--4 \% below the tabulated $\sqrt{\rho\eta}$, with the same overtone dependence. Three mechanisms of the right size are known, and the data do not separate them. The rotated Lorentzian assumes that the chain multiplies the admittance by a constant, whereas a phase error on the divider transfer function is a Möbius transformation of the admittance, which reduces to a rotation only for $|Z_\mathrm{el}| \gg R_{17}$: true in liquid, not in air, the reference of every shift (SI S6). The $\pm$3$\Gamma$ fit window is clipped by the sweep on the most damped overtones (SI S5). And the divider ratio in liquid sits at the edge of the detector's range, where the admittance locus is out of round (SI S3). Two design changes follow: a sweep window scaled with $\Gamma$, and a larger or switchable reference resistor that keeps the divider ratio inside the detector's range in liquid. The method itself needs only a known reference impedance: any divider or thru configuration read by a gain/phase detector can be inverted in the same way, and the rotation of Eq. (4) absorbs the residual phase of the chain.
 
-\textbf{Design.} Two changes follow directly. A sweep window scaled with $\Gamma$ would remove the clipping of the fit window and the baseline error of the half-height estimator. A larger or switchable reference resistor would keep the divider ratio inside the detector's range in liquid, where the contrast of the magnitude falls to 1.6 dB. The method needs only that the reference impedance be known: any divider or thru configuration read by a gain/phase detector can be inverted in the same way, and the rotation of Eq. (7) then absorbs the residual phase of the chain. The fold treatment is specific to detectors that return an unsigned phase.
+\textbf{Limits.} Frequency and half-bandwidth are shape estimates and tolerate a few percent of error on the magnitude scale and a few degrees on the phase. The motional resistance does not, and it is not a validated output of this method; a one-port calibration with known loads would fix the magnitude scale and the board phase. The validation uses two instruments and two crystals, one session each; the temperature of the liquids was not measured; no reference impedance analyser measured the same crystal; there was no return to water between glucose concentrations; and each plateau has three sweeps. The experiments that would remove these limits are listed in SI S11.
 
-\textbf{Limits.} Frequency and half-bandwidth are shape estimates and tolerate a few percent of error on the magnitude scale and a few degrees on the phase. The motional resistance does not: the resistive standards read $M$ 4--16 \% low, and $R_m$ is not a validated output of this method; a one-port calibration with known loads would fix $M$ and the board phase. The validation uses two instruments and two crystals, one session each; the temperature of the liquids was not measured; no reference impedance analyser measured the same crystal; there was no return to water between glucose concentrations; and each plateau has three sweeps. The experiments that would remove these limits are listed in SI S11.
+\section{Conclusions}
 
-\section{Conclusion}
+A QCM built from a DDS, a resistive divider and a scalar gain/phase detector measures frequency and dissipation on its overtones as an impedance analyser does, provided the two detector outputs are inverted to the complex admittance and the conductance is fitted with the phase-shifted Lorentzian. The rotation angle of the fit is a property of the electronics, stable to 0.23\textdegree{} and independent of the liquid to 2\textdegree{} on overtones 3--9; it explains in closed form, to within 0.12 $\Gamma$ on 120 sweeps, why the conductance maximum overshoots the frequency shift in water by 20--36 \% while reading the bandwidth correctly. With the fit, the shifts follow the Kanazawa--Gordon response of Newtonian liquids on two instruments: the frequency shift in water is within $-$1\ldots{}+13 \% of the theory and the bandwidth within $-$4\ldots{}+9 \%, their ratio is 0.86--1.02 in all liquids, they scale as $\sqrt n$, and the tabulated $\sqrt{\rho\eta}$ is reproduced to 4--5 \% between water and isopropanol and to 2--4 \% for glucose solutions, whose 2.5 \% w/v steps are resolved at 14 or more standard deviations. The remaining deviations are common to all the liquids of an instrument and therefore instrumental.
 
-A QCM built from a DDS, a resistive divider and a scalar gain/phase detector measures frequency and dissipation on its overtones as an impedance analyser does, provided the two detector outputs are inverted to the complex admittance and the conductance is fitted with the phase-shifted Lorentzian. The rotation angle of the fit is a property of the electronics, stable to 0.3\textdegree{} and independent of the liquid to 2\textdegree{} on overtones 3--9; it explains in closed form, to within 0.12 $\Gamma$ on 120 sweeps, why the conductance maximum overshoots the frequency shift in water by 20--36 \% (the magnitude channel of the production software by 50--116 \%) while reading the bandwidth correctly. With the fit, the shifts follow the Kanazawa--Gordon response of Newtonian liquids on two instruments: the frequency shift in water is within $-$1\ldots{}+13 \% of the theory and the bandwidth within $-$4\ldots{}+9 \%, their ratio is 0.86--1.02, they scale as $\sqrt n$, and the tabulated $\sqrt{\rho\eta}$ is reproduced to 4--5 \% between water and isopropanol and to 2--4 \% for glucose solutions, whose 2.5 \% w/v steps are resolved at 14 or more standard deviations. The remaining deviations are common to all the liquids of an instrument and therefore instrumental. Raw data and analysis code are released.
+\section*{Supplementary Materials}
 
-\section*{Data and code availability}
+The Supporting Information contains: S1 literature comparison; S2 small-load approximation and Kanazawa--Gordon checks; S3 phase reading, fold and locus; S4 closed-form biases; S5 fitting, gate and repeatability; S6 forward model and resistive standards; S7 firmware carry-over; S8 magnitude-channel estimator and production datalogs; S9 glucose series; S10 Tables S1--S12; S11 further experiments; S12 bill of materials.
 
-Raw sweeps, datalogs, calibration sweeps and all analysis scripts are in the \texttt{impedance-analysis} branch of the openQCM NEXT repository: \texttt{research/air-ipa-water-1920-2026-09-11/} (first instrument), \texttt{research/glucose-2024-05-29/} (second instrument), \texttt{research/paper/analysis/} (pipeline: \texttt{run\_estimators.py}, \texttt{run\_glucose.py}, \texttt{run\_v2.py}, \texttt{run\_glucose\_kg3.py}, \texttt{make\_figures\_v2.py} for Figs. 2--4, which calls \texttt{make\_figures\_v2b.py} for Figs. 5--9; results in \texttt{results/v2/}). The instrument software and firmware are in the same repository.
+\section*{Author Contributions}
+
+\noindent\emph{To be completed (CRediT taxonomy).}
+
+\section*{Funding}
+
+\noindent\emph{To be completed.}
+
+\section*{Data Availability Statement}
+
+Raw sweeps, datalogs, calibration sweeps and all analysis scripts are in the \texttt{impedance-analysis} branch of the openQCM NEXT repository: \texttt{research/air-ipa-water-1920-2026-09-11/} (first instrument), \texttt{research/glucose-2024-05-29/} (second instrument), \texttt{research/paper/analysis/} (pipeline: \texttt{run\_estimators.py}, \texttt{run\_glucose.py}, \texttt{run\_v2.py}, \texttt{run\_glucose\_kg3.py}, \texttt{make\_figures\_v2.py} for Figs. 2--4, which calls \texttt{make\_figures\_v2b.py} for Figs. 5--8; results in \texttt{results/v2/}). The analysis package is an independent re-implementation of the chain from the equations and reproduces the instrument's values to all printed digits. The instrument software and firmware are in the same repository.
+
+\section*{Conflicts of Interest}
+
+\noindent\emph{To be completed.}
 
 \bibliographystyle{unsrtnat}
 \bibliography{references}

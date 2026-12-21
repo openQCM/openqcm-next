@@ -147,7 +147,7 @@ def convert(md_path, figprefix="figures/", si=False):
             t = b[2:].strip(); t = re.sub(r"^(\d+|S\d+)\.\s*", "", t)
             if t.lower().startswith("references"):
                 continue
-            star = "*" if t.lower().startswith(("data and code", "references")) else ""
+            star = "*" if t.lower().startswith(("data and code", "references", "supplementary materials", "author contributions", "funding", "data availability", "conflicts of interest")) else ""   # MDPI back matter: unnumbered
             out.append("\\section%s{%s}" % (star, inline(t)))
         elif b.startswith("## "):
             t = b[3:].strip(); t = re.sub(r"^\d+\.\d+\s*", "", t)
