@@ -107,7 +107,7 @@ def table_tex(lines, caption=None):
         # main-text tables: tabularx with wrapping columns so that long cells never overflow the line
         L.append("\\begin{table}[htbp]\\centering" + ("\\scriptsize\\setlength{\\tabcolsep}{2.5pt}" if ncol >= 7 else "\\footnotesize"))
         if caption: L.append("\\caption{%s}" % caption)
-        if ncol >= 5:
+        if ncol >= 3:
             L.append("\\begin{tabularx}{\\linewidth}{%s}\\toprule" % (">{\\raggedright\\arraybackslash}X" * ncol))
             env = "tabularx"
         else:

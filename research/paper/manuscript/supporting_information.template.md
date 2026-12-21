@@ -10,7 +10,7 @@ bibliography: ../literature/references.bib
 
 # S1. Literature comparison, full table
 
-The full comparison table (hardware architecture, sweep method, measured quantities, phase measured, complex $Y/Z$ reconstructed, BVD fitting, Lorentzian fitting, frequency estimator, dissipation estimator, liquid validation, multi-overtone, real-time suitability, computational complexity, cost class), with the verification grade of each entry, is `research/paper/literature/comparison_table.md`; the literature review and the novelty assessment are `literature_review.md` and `novelty_assessment.md` in the same folder. The compact Table 1 of the main text is its first block.
+The full comparison table (hardware architecture, sweep method, measured quantities, phase measured, complex $Y/Z$ reconstructed, BVD fitting, Lorentzian fitting, frequency estimator, dissipation estimator, liquid validation, multi-overtone, real-time suitability, computational complexity, cost class), with the verification grade of each entry, is `research/paper/literature/comparison_table.md`; the literature review and the novelty assessment are `literature_review.md` and `novelty_assessment.md` in the same folder. The compact Table 1 of the main text condenses it to two features: complex admittance and a quantitative multi-overtone Kanazawa–Gordon test in liquid.
 
 # S2. Small-load approximation to Kanazawa–Gordon: sources and checks
 

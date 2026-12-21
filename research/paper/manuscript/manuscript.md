@@ -4,7 +4,7 @@ author:
   - "openQCM NEXT impedance-analysis working group (author list to be finalised)"
 date: "Draft v0.4 — 2026-12-21"
 abstract: |
-  A quartz crystal microbalance (QCM) reports frequency and dissipation on several overtones, and the dissipation normally requires an impedance analyser or a ring-down instrument. We show that a compact open-source instrument, which excites the crystal with a direct digital synthesiser (DDS) in a resistive divider and reads it with a scalar gain–phase detector, provides both quantities on the overtones without added hardware. The two detector outputs are inverted exactly into the complex admittance of the crystal, whose conductance needs only the unsigned phase that the detector returns. A fit of the phase-shifted Lorentzian to the conductance yields the resonance frequency and the half-bandwidth. The fitted phase rotation, a property of the electronics, explains in closed form why the simpler conductance-maximum estimator overestimates the frequency shift while reading the bandwidth correctly. On overtones 3–9 of two instruments, the shifts measured in water, isopropanol and aqueous glucose solutions follow the Kanazawa–Gordon relation: equal frequency and bandwidth shifts, $\sqrt n$ scaling, and proportionality to the tabulated $\sqrt{\rho\eta}$ of the liquids, with residual deviations of a few percent that are common to all the liquids of an instrument. Raw data and analysis code are released.
+  Quartz crystal microbalances (QCM) report frequency and dissipation on several overtones, and the dissipation normally requires an impedance analyser or a ring-down instrument. We show that a low-cost open-source instrument, which drives the crystal with a direct digital synthesiser (DDS) in a resistive divider and reads it with a scalar gain–phase detector, provides both quantities on the overtones without added hardware. The two detector outputs are inverted exactly into the complex admittance of the crystal, whose conductance requires only the unsigned phase that the detector returns. A fit of the phase-shifted Lorentzian to the conductance yields the resonance frequency and the half-bandwidth. The fitted phase rotation, a property of the electronics, explains in closed form why the simpler conductance-maximum estimator overestimates the frequency shift while reading the bandwidth correctly. On overtones 3–9 of two instruments, the shifts in water, isopropanol and aqueous glucose solutions follow the Kanazawa–Gordon relation — equal frequency and bandwidth shifts, $\sqrt n$ scaling and proportionality to the tabulated $\sqrt{\rho\eta}$ — with residual deviations of a few percent common to all the liquids of an instrument. Raw data and analysis code are released.
 keywords: [quartz crystal microbalance, QCM-D, dissipation, overtones, impedance analysis, AD8302, gain-phase detector, direct digital synthesis, phase-shifted Lorentzian, Kanazawa–Gordon, open-source instrumentation]
 bibliography: ../literature/references.bib
 ---
@@ -23,18 +23,18 @@ The contributions are three:
 - frequency and half-bandwidth from the phase-shifted Lorentzian, with the closed-form bias $\Gamma\tan(\varphi/2)$ that explains the frequency error of the simpler conductance-maximum estimator (Sections 2.3 and 3.2);
 - a validation against the three properties of the Kanazawa–Gordon relation — equal frequency and bandwidth shifts, $\sqrt n$ scaling, proportionality to $\sqrt{\rho\eta}$ — with tabulated liquid constants, on overtones 3–9 of two instruments, in water, isopropanol and glucose solutions (Sections 3.3 and 3.4).
 
-**Table 1.** Interrogation schemes for QCM in liquid and the method of this work; the full table, with the verification grade of every entry, is in SI S1.
+**Table 1.** QCM interrogation schemes in liquid against the two features of this work; architectures, estimators and the verification grade of every entry are in the full table, SI S1.
 
-| system | architecture | complex $Y$ | estimator | liquid validation against KG |
-|---|---|---|---|---|
-| ring-down QCM-D [@Rodahl1995; @Dixon2008] | drive switched off, decay captured | no (time domain) | damped-sinusoid fit | water and many liquids (vendor); overtones |
-| impedance analyser or multi-tone lock-in [@Johannsmann2021; @Leppin2020] | bench analyser or 32-tone comb | yes, vector | phase-shifted Lorentzian on $G$ and $B$ | water and solvent mixtures, $n$ = 3–9 |
-| PC virtual impedance analyser [@Burda2022a; @Burda2022b] | USB DAC/ADC, reference-resistor divider | yes, from the divider | BVD fits | KG cited, no numeric comparison; fundamental only |
-| DDS + AD8302 on a QCM [@Sakti2019] | AD9910 DDS, series resistor, AD8302 | partly: $\lvert Z\rvert$ and phase | $\lvert Z\rvert$ minimum, zero-phase crossing | none (air only) |
-| openQCM-derived open hardware [@Horst2022] | AD9851 DDS, AD8310 log amplifier | no (amplitude only) | spline, peak and width | qualitative; to $n$ = 5 in water |
-| VNA-based low-cost QCM-D [@Munoz2023; @Hardware2026NanoVNA] | DG8SAQ VNWA / NanoVNA-H | yes ($S_{11}$) | maximum of $G$, FWHM | KG cited only; one harmonic at a time |
-| openQCM NEXT, published software [@openQCMNEXT; @openQCMDissipationPost2025] | AD9851 DDS, 52.3 Ω divider, AD8302 | no (phase acquired, not used) | magnitude maximum, fixed-cut-off width | vendor data; $n$ = 1–9 |
-| **this work** | the row above, no hardware added | yes, exact divider inversion | phase-shifted Lorentzian on $G$ | water, isopropanol, glucose; KG-1/2/3; two instruments; $n$ = 1–9 |
+| system | complex admittance | quantitative multi-overtone KG test in liquid |
+|---|---|---|
+| ring-down QCM-D [@Rodahl1995; @Dixon2008] | no (time domain) | yes (vendor) |
+| impedance analyser or multi-tone lock-in [@Johannsmann2021; @Leppin2020] | yes, vector | yes, $n$ = 3–9 |
+| PC virtual impedance analyser [@Burda2022a; @Burda2022b] | yes, from a sampled divider | no: fundamental, KG cited |
+| VNA-based low-cost QCM-D [@Munoz2023; @Hardware2026NanoVNA] | yes, $S_{11}$ | no: KG cited only |
+| DDS + AD8302 [@Sakti2019] | partly: $\lvert Z\rvert$ and phase | no: air only |
+| DDS + log amplifier [@Horst2022] | no | no: qualitative |
+| openQCM NEXT, published software [@openQCMNEXT; @openQCMDissipationPost2025] | no | no |
+| **this work** | **yes, scalar detector inverted** | **yes, $n$ = 3–9, two instruments** |
 
 # 2. Materials and Methods
 
