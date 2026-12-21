@@ -139,69 +139,65 @@ Two estimators run on the same smoothed $G(f)$: the conductance maximum with its
 
 \section{Results}
 
-Summary ranges refer to overtones 3--9. The fundamental is shown in the figures (grey band) but excluded from the ranges: as is customary, it is the overtone most sensitive to the mounting of the crystal, and on one of the two sensors its bandwidth already departs from the others in air (SI S5).
+Summary ranges refer to overtones 3--9. The fundamental, the overtone most sensitive to the mounting of the crystal, is shown (grey band) but excluded from the ranges (SI S5).
 
 \subsection{Reconstructed admittance and fit}
 
-The inversion turns the two detector outputs into a conductance and a susceptance of the expected form (Fig. 2c,d): on the 5th overtone, a resonance of 100 Hz half-width and 10 mS peak in air, and of 1.6 kHz and 0.85 mS in water. The phase-shifted Lorentzian describes the conductance with an rms residual of 0.15--0.8 \% of its range in liquid and 1--3 \% in air, where the rounded fold of the phase channel sits under the narrow peak (Fig. 3).
+The inversion yields a conductance and a susceptance of the expected resonant form (Fig. 2c,d). The phase-shifted Lorentzian describes the conductance to an rms residual of 0.15--0.8 \% of its range in liquid and 1--3 \% in air, where the rounded fold of the phase channel lies under the narrow peak (Fig. 3).
 
 \begin{figure}[htbp]\centering
 \includegraphics[width=\linewidth]{figures/fig02_raw_admittance.pdf}
-\caption{Raw readings and reconstructed admittance, 5th overtone in air (left) and in water (right). (a, b) The two detector outputs as written by the instrument: $V_\mathrm{MAG}$ (left axis, attenuator removed) and $V_\mathrm{PHS}$ (right axis; dashed, 1.8 V, i.e. zero phase difference). (c, d) Conductance $G$ and susceptance $B$ reconstructed from the same sweeps by Eqs. (2)--(3).}
+\caption{5th overtone in air (a, c) and in water (b, d). (a, b) Detector outputs: $V_\mathrm{MAG}$ (left axis, attenuator removed) and $V_\mathrm{PHS}$ (right axis; dashed, zero phase difference). (c, d) Conductance $G$ and susceptance $B$ reconstructed by Eqs. (2)--(3).}
 \end{figure}
 
 \begin{figure}[htbp]\centering
 \includegraphics[width=\linewidth]{figures/fig03_psl_fit.pdf}
-\caption{Phase-shifted Lorentzian fit of the reconstructed conductance, 5th overtone in air (a) and in water (b): $G$ (dots), fit of Eq. (4) (solid), $f_\mathrm{res}$ (solid vertical) and maximum of $G$ (dotted). Circles: $f_\mathrm{res} \pm \Gamma$ on the fitted curve, at unequal heights because of the rotation; arrow, $2\Gamma$. Dashed: half-height width of $G$, $2\Gamma_\mathrm{hh}$, with the baseline of the first samples of the sweep. Below, the residual in percent of the range of $G$.}
+\caption{Fit of Eq. (4) (solid) to the reconstructed conductance (dots), 5th overtone in air (a) and in water (b). Vertical lines: $f_\mathrm{res}$ (solid) and maximum of $G$ (dotted); circles, $f_\mathrm{res} \pm \Gamma$ on the fit; dashed, half-height width $2\Gamma_\mathrm{hh}$. Below, the residual in percent of the range of $G$.}
 \end{figure}
 
 \subsection{The rotation accounts for the error of the conductance maximum}
 
-The displacement of the conductance maximum from the resonance is the one that Eq. (5) predicts for a resonance rotated by $\varphi$. Figure 4 plots the measured $(f_{G\max} - f_\mathrm{res})/\Gamma$ against $\tan(\varphi/2)$, with $\Gamma$ and $\varphi$ from the fit of the same sweep, for all 120 sweeps in air and in five liquids: the points lie on the identity line, with a residual within $\pm$0.05 $\Gamma$ in liquid and at most 0.12 $\Gamma$ on the narrow air peaks, where the rounded fold sits under the maximum. With $\varphi < 0$ the maximum lies below the resonance, by up to a quarter of the half-bandwidth.
+Equation (5) predicts that the conductance maximum is displaced from the resonance by $\Gamma\tan(\varphi/2)$. Figure 4 tests this on all 120 sweeps, in air and in five liquids, with $\Gamma$ and $\varphi$ from the fit of the same sweep: the points lie on the identity, with residuals within $\pm$0.05 $\Gamma$ in liquid and up to 0.12 $\Gamma$ on the narrow air peaks. Since $\varphi < 0$, the maximum lies below the resonance, by up to a quarter of the half-bandwidth.
 
-The half-height width behaves differently because two biases of opposite sign meet: Eq. (5) makes it 0.5--6 \% too wide, and in liquid the baseline taken at the edge of the sweep sits on the skirt of the broadened peak and narrows it by a similar amount (Fig. 3b; SI Fig. S10). The improvement brought by the fit is therefore expected in frequency, not in bandwidth.
+The half-height width is affected differently. The rotation widens it by 0.5--6 \% (Eq. 5), while in liquid the baseline taken at the edge of the sweep lies on the skirt of the broadened peak and narrows it by a similar amount (Fig. 3b; SI Fig. S10). The fit is therefore expected to correct the frequency, not the bandwidth.
 
 \begin{figure}[htbp]\centering
 \includegraphics[width=0.55\linewidth]{figures/fig04_psl_bias.pdf}
-\caption{Displacement of the conductance maximum from the fitted resonance, in units of the fitted half-bandwidth, against $\tan(\varphi/2)$ from the fit of the same sweep; identity line: Eq. (5). Each point is one sweep of one overtone (45 sweeps of the first instrument, filled; 75 of the second, open), coloured by medium. Below, the residual in units of $\Gamma$.}
+\caption{Displacement of the conductance maximum from the fitted resonance, in units of $\Gamma$, against $\tan(\varphi/2)$ from the same sweep; line, Eq. (5). One point per sweep and overtone (first instrument filled, second open), coloured by medium. Below, the residual in units of $\Gamma$.}
 \end{figure}
 
 \subsection{Estimators in water}
 
-Both instruments give flat plateaus whose shifts grow with the overtone order (Fig. 5). Figure 6 compares the two estimators on the water shift. The maximum of the reconstructed conductance reads the bandwidth shift within $-$7\ldots{}+6 \% of the Kanazawa--Gordon value, but overestimates the frequency shift by 20--36 \% on every overtone, so the ratio $\Delta\Gamma_n/(-\Delta f_n)$ falls to 0.71--0.85. The phase-shifted Lorentzian removes most of the frequency excess ($-$1\ldots{}+13 \%), leaves the bandwidth essentially unchanged ($-$4\ldots{}+9 \%), and brings the ratio to 0.86--1.01 (per-overtone values in SI Tables S2 and S4). The error is nearly flat in $n$, which is the $\sqrt n$ scaling of KG-2.
-
-The two instruments, each with its own crystal, agree on the water shifts to within 12 \% in frequency and 10 \% in bandwidth, the second being systematically more loaded in frequency (SI Table S6). The difference exceeds the replica scatter by far and is therefore instrumental (Section 4).
+Both instruments give flat plateaus whose shifts grow with the overtone order (Fig. 5). In water (Fig. 6) the conductance maximum reads the bandwidth shift within $-$7\ldots{}+6 \% of the Kanazawa--Gordon value but overestimates the frequency shift by 20--36 \%, so that $\Delta\Gamma_n/(-\Delta f_n)$ falls to 0.71--0.85. The phase-shifted Lorentzian reduces the frequency error to $-$1\ldots{}+13 \%, leaves the bandwidth essentially unchanged ($-$4\ldots{}+9 \%) and brings the ratio to 0.86--1.01. The error is nearly independent of $n$, as the $\sqrt n$ scaling of KG-2 requires. The two instruments differ by up to 12 \% in frequency and 10 \% in bandwidth, far beyond the replica scatter (SI Table S6); the difference is instrumental (Section 4).
 
 \begin{figure}[htbp]\centering
 \includegraphics[width=\linewidth]{figures/fig05_time_traces.pdf}
-\caption{Frequency shift $\Delta f_n/n$ (top) and half-bandwidth shift $\Delta\Gamma_n/n$ (bottom) against time, relative to air, for the first instrument (left: air, water, isopropanol; 45 sweeps) and the second (right: air, water, glucose 5, 7.5 and 10 \% w/v; 75 sweeps); phase-shifted Lorentzian. Lines join successive saved sweeps of each overtone as guides to the eye; shading marks the liquid plateaus.}
+\caption{$\Delta f_n/n$ (top) and $\Delta\Gamma_n/n$ (bottom) relative to air against time, first (a) and second (b) instrument, phase-shifted Lorentzian; shading marks the media. Lines are guides to the eye.}
 \end{figure}
 
 \begin{figure}[htbp]\centering
 \includegraphics[width=\linewidth]{figures/fig06_water_estimators.pdf}
-\caption{Water shifts of the two estimators, first instrument (a) and second instrument (b). Top: relative error against the Kanazawa--Gordon prediction for water at 25 \textdegree{}C of the frequency shift (blue) and of the half-bandwidth shift (brown). Bottom: $\Delta\Gamma_n/(-\Delta f_n)$; dashed line, unity. Open triangles and dashed lines: maximum of the conductance with half-height width (A); filled circles and solid lines: phase-shifted Lorentzian (P). Error bars: replica scatter. Grey band: the fundamental, excluded from the summary ranges.}
+\caption{Water, first (a) and second (b) instrument. Top: error against Kanazawa--Gordon of the frequency (blue) and half-bandwidth (brown) shifts. Bottom: $\Delta\Gamma_n/(-\Delta f_n)$; dashed line, unity. Open triangles, conductance maximum with half-height width (A); filled circles, phase-shifted Lorentzian (P). Error bars, replica scatter; grey band, the fundamental.}
 \end{figure}
 
 \subsection{Kanazawa--Gordon validation}
 
-With the fit, the three tests hold in all the liquids of both instruments (Fig. 7). The Newtonian ratio $\Delta\Gamma_n/(-\Delta f_n)$ stays between 0.86 and 1.02 on overtones 3--9 (KG-1, Fig. 7a,b). Its overtone pattern is the same for all the liquids of an instrument --- lowest at $n = 7$ on the first, a zig-zag common to water and the three glucose solutions within $\pm$0.02 on the second --- and is therefore a property of the instrument, not of the liquid. The shifts scale as $\sqrt n$ in every liquid, with log--log slopes between $-$0.45 and $-$0.62 against the expected $-$0.5 (KG-2; SI Table S5).
+With the fit, the three tests hold in all the liquids of both instruments (Fig. 7). KG-1: $\Delta\Gamma_n/(-\Delta f_n)$ lies between 0.86 and 1.02 (Fig. 7a,b), with an overtone pattern that is the same for all the liquids of an instrument and is therefore instrumental. KG-2: the log--log slopes of both shifts against $n$ lie between $-$0.45 and $-$0.62, against $-$0.5 (SI Table S5). KG-3: the ratios to water follow the tabulated $\sqrt{\rho\eta}$ (Fig. 7c). The ratio of isopropanol, 1.339, is reproduced within 4 \% in frequency and 5 \% in bandwidth, and the absolute shifts of both liquids are within $-$4\ldots{}+9 \% of Eq. (8). The glucose ratios follow the three concentrations on every overtone but lie below the prediction, on average by 3.0--4.0 \% in frequency and 1.7--2.0 \% in bandwidth (SI Table S12), with an overtone dependence common to the three solutions. Neither the reference, confirmed to 0.3 \% by an independent compilation \citep{Bredee1940, NBS1916}, nor the temperature of the liquid, to which this ratio is sensitive by about 0.1 \%/K, accounts for the deviation; since it does not depend on the liquid, we attribute it to the instrument (Section 4).
 
-The ratios to water reproduce the tabulated $\sqrt{\rho\eta}$ (KG-3, Fig. 7c). For isopropanol, whose $\sqrt{\rho\eta}$ is 1.339 times that of water, the measured ratio is 1.29--1.35 in frequency and 1.29--1.41 in bandwidth, i.e. within 4 \% and 5 \%; the absolute shifts of both liquids are within $-$4\ldots{}+9 \% of Eq. (8). The glucose series tests small steps of the liquid constants: both ratios grow with the concentration on every overtone and follow the prediction, but stay below it, on average over $n$ = 3--9 by 3.0--4.0 \% in frequency and 1.7--2.0 \% in bandwidth (SI Table S12). The deviation depends on the overtone and has the same form at the three concentrations: the bandwidth agrees within $\pm$2 \% on $n$ = 7 and 9 and is 3--5 \% low on $n$ = 3 and 5. Neither the reference, which an independent compilation confirms to 0.3 \% \citep{Bredee1940, NBS1916}, nor the temperature, to which this ratio is sensitive by about 0.1 \%/K, accounts for a deviation of this size; since it does not depend on the liquid, we attribute it to the instrument (Section 4).
-
-The concentration steps are resolved with a wide margin: each step of 2.5 \% w/v exceeds the replica scatter by at least 14 standard deviations on overtones 3--9, and the scatter within a plateau corresponds to a noise-equivalent resolution of 0.04--0.12 \% in relative $\sqrt{\rho\eta}$ per plateau of three sweeps (SI Table S10). The accuracy of a liquid property read through Kanazawa--Gordon is therefore set by the instrumental deviation above, not by the noise.
+The concentration steps of 2.5 \% w/v exceed the replica scatter by at least 14 standard deviations, and the noise-equivalent resolution is 0.04--0.12 \% in relative $\sqrt{\rho\eta}$ per plateau of three sweeps (SI Table S10). The accuracy of a liquid property read through Kanazawa--Gordon is therefore limited by the instrumental deviation, not by the noise.
 
 \begin{figure}[htbp]\centering
 \includegraphics[width=\linewidth]{figures/fig07_kg_validation.pdf}
-\caption{Kanazawa--Gordon tests, phase-shifted Lorentzian. (a, b) KG-1: $\Delta\Gamma_n/(-\Delta f_n)$ against the overtone order for the liquids of the first (a) and second (b) instrument; dashed line, unity; error bars, replica scatter; grey band, the fundamental. (c) KG-3: shift of each liquid divided by the water shift of the same instrument at the same overtone, $R_{f,n}$ (filled) and $R_{\Gamma,n}$ (open), $n$ = 3--9, against the tabulated $\sqrt{\rho\eta}/\sqrt{\rho\eta}_w$ (isopropanol at 25 \textdegree{}C; glucose from \citep{CRC84}); line, identity. Below, the deviation from the identity in percent.}
+\caption{Kanazawa--Gordon tests, phase-shifted Lorentzian. (a, b) KG-1 for the liquids of the first and of the second instrument; dashed line, unity; grey band, the fundamental. (c) KG-3: liquid-to-water shift ratio at the same overtone, $R_{f,n}$ (filled) and $R_{\Gamma,n}$ (open), $n$ = 3--9, against the tabulated $\sqrt{\rho\eta}/\sqrt{\rho\eta}_w$ (isopropanol at 25 \textdegree{}C; glucose \citep{CRC84}); line, identity. Below, the deviation in percent.}
 \end{figure}
 
 \subsection{Rotation angle}
 
-The fitted angle behaves as a property of the instrument (Fig. 8). It repeats to within 0.23\textdegree{} across the sweeps of a plateau (one sweep excepted, SI S5), it changes by at most 2\textdegree{} on overtones 3--9 when water is replaced by another liquid or the glucose concentration is changed, and on both instruments it grows in magnitude with frequency, from $-$7\ldots{}$-$8\textdegree{} at 5 MHz in air to $-$27\ldots{}$-$32\textdegree{} at 45 MHz. It is not, however, a constant of the instrument: between air and liquid it changes by 3--8\textdegree{} at the fundamental and by 4--5\textdegree{} on the 5th overtone, and it differs between the two boards by up to 5\textdegree{}. Because the angle is a free parameter of the fit on every sweep, these changes do not enter $f_\mathrm{res}$ and $\Gamma$ to first order; no calibration of $\varphi$ is needed, but no single value can be assumed either.
+The fitted angle is a property of the instrument (Fig. 8). It repeats within 0.23\textdegree{} over the sweeps of a plateau (one sweep excepted, SI S5), changes by at most 2\textdegree{} on overtones 3--9 from one liquid to another, and grows in magnitude with frequency, from $-$7\ldots{}$-$8\textdegree{} at 5 MHz to $-$27\ldots{}$-$32\textdegree{} at 45 MHz in air on both instruments. It is not a constant: between air and liquid it changes by 3--8\textdegree{} at the fundamental and by 4--5\textdegree{} on the 5th overtone, and it differs between the two boards by up to 5\textdegree{}. Since $\varphi$ is fitted on every sweep, these changes do not enter $f_\mathrm{res}$ and $\Gamma$ to first order: no calibration of $\varphi$ is needed, and no fixed value may be assumed.
 
 \begin{figure}[htbp]\centering
 \includegraphics[width=0.6\linewidth]{figures/fig08_phi.pdf}
-\caption{Rotation angle $\varphi$ of the fit against frequency, both instruments. Open symbols and dashed lines: air; filled symbols and solid lines: mean over the liquids of the instrument, with the range between liquids as bar.}
+\caption{Fitted rotation angle against frequency, both instruments: air (open symbols, dashed) and mean over the liquids (filled symbols, solid; bar, range between liquids).}
 \end{figure}
 
 \section{Discussion}
