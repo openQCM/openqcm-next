@@ -5,6 +5,15 @@ Conventional Commits. Versions are marked by Git tags.
 
 ## [Unreleased] — `impedance-analysis`
 
+### Research — manuscript v0.4: no em dash, SI review copy, software pointer (2026-12-21)
+
+`32eec1c`: no em dash in `manuscript.md` and the SI (SI empty cells read "n/a"). `6d12012`: `md2tex.py` also writes
+`arxiv/si_review.tex`, the line-numbered SI (`si_review.pdf`, 36 pp.). `d2082f3`: Methods 2.5 and the Data
+Availability Statement name the instrument software (`processors/impedanceChain.py`, `core/lorentzian.py`) as the
+implementation; SI S5 documents the agreement of the offline analysis with it (≤1e-5 Hz on 45 DS-2 sweeps) and four
+differences (300-point fit thinning, fold latch, DS-3 conversion, research-only M and statistics). Open: SI S12 bill
+of materials, back-matter placeholders.
+
 ### Removed — MERGE F/D (2026-12-21)
 
 `46e7859`. Marco tried the combined frequency/dissipation view and decided against it, so it is

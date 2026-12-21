@@ -629,7 +629,15 @@ MAG/PHASE signals (software post-processing; same firmware/protocol as the class
 - **Manuscript v0.4** (2026-12-21, `8279752` figures, `3035e3e` text): MDPI order (Introduction, Materials and
   Methods, Results, Discussion, Conclusions, back matter), eight figures (new Figs. 4, 6, 7, 8 approved by Marco from
   previews); prose tightened section by section to ≈3490 words (`8e75ea4`…`20e8490`), Table 1 in three columns.
-  Conclusions re-read. Still open: back-matter placeholders (authors, funding, conflicts), SI S12 BOM. v0.3 archived and zipped in
+  Conclusions re-read. No em dash in text or SI (`32eec1c`); line-numbered `arxiv/si_review.pdf` (`6d12012`); Methods 2.5,
+  Data Availability and SI S3/S5 point to the instrument software as the implementation (`impedanceChain.py`,
+  `lorentzian.py`; offline values agree to 1e-5 Hz, four documented differences; `d2082f3`). **Next sessions**:
+  (1) implement the SI S12 bill of materials as Table S11 with total cost (Marco supplies components and prices;
+  no BOM exists in the repo); (2) back-matter placeholders (authors, contributions, funding, conflicts; SI header
+  still "working group"); (3) optional DS-3 metadata (board, DDS clock, crystal, now "not recorded");
+  (4) Marco's step-by-step corrections from `main_review.pdf` / `si_review.pdf`; (5) `research/paper/REVISION_PLAN_v0.4.md`
+  (untracked, not written in the v0.4 session; proposes a major revision for v0.5): Marco decides whether to use it.
+  v0.3 archived and zipped in
   `~/Documents/openqcm-paper-backup_v0.3_2aa144d_2026-12-21.zip`. The v0.3 entry below still describes the pipeline.
 - **Manuscript v0.3** (2026-12-18, `f67d6dc`): `research/paper/` — main text for Sensors (MDPI, Communication), SI,
   compiled PDFs in `arxiv/` (`main.pdf`, line-numbered `main_review.pdf`, `si.pdf`), the v2 analysis pipeline
