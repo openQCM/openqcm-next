@@ -5,6 +5,14 @@ Conventional Commits. Versions are marked by Git tags.
 
 ## [Unreleased] — `impedance-analysis`
 
+### Removed — MERGE F/D (2026-12-21)
+
+`46e7859`. Marco tried the combined frequency/dissipation view and decided against it, so it is
+removed. The commit reverts `908a81a`, `0e27bc6`, `860d84d` and `8b5d23c` together. The UI
+files are again identical to the state before `908a81a`. The multiscan display defaults
+(`d17aa9b`) and the tick-label fix (`191f416`) stay. The MERGE F/D entries below are history.
+117 tests OK.
+
 ### Fixed — MERGE F/D: zoom and pan move both axes; one X authority (2026-12-21)
 
 Marco reported two problems in the merged view: the mouse moved the frequency curves only, and the X
