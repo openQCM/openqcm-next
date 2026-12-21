@@ -256,6 +256,12 @@ class MainWindow(QtGui.QMainWindow):
         self._auto_reference_done = set()
         self._nscale = False        # Plot Controls > N-SCALE
         self._diss_mode = "D"       # dissipation panel: "D" or "G" (Gamma)
+        # Plot Controls > MERGE F/D: copies of the dissipation curves on a
+        # second ViewBox behind the frequency panel, read by its right axis
+        self._merge_fd = False
+        self._mergeD_vb = None
+        self._mergeD_curves = {}    # overtone index -> PlotDataItem
+        self._mergeD_legend = {}    # overtone index -> legend name shown
         # _update_plot redraws the curves only when the
         # worker's data revision or the view state moved. _plot_dirty forces the
         # next tick to redraw (START, clear()); _plot_drawn_key is what the last
@@ -289,6 +295,8 @@ class MainWindow(QtGui.QMainWindow):
         # dissipation panel at launch (the combo is built on D, index 0)
         if Constants.diss_panel_default == "G":
             self.ui.cBox_DissMode.setCurrentIndex(1)
+        if Constants.plot_merge_freq_diss:
+            self.ui.pButton_MergeFD.setChecked(True)
 
         # Populate the port/overtone combos, then start in Peak Detection mode
         self._source_changed()
@@ -2097,6 +2105,18 @@ class MainWindow(QtGui.QMainWindow):
         # frequency and dissipation share the time axis
         self._pltD.setXLink(self._plt2)
 
+        # MERGE F/D: a second ViewBox over the frequency panel's area, read by
+        # its right axis. Below the frequency ViewBox in Z, so zoom, pan,
+        # right-click and the delta cursors stay with the frequency axis.
+        self._mergeD_vb = pg.ViewBox()
+        self._mergeD_vb.setZValue(-100)
+        self._mergeD_vb.setMouseEnabled(x=False, y=False)
+        self._plt2.scene().addItem(self._mergeD_vb)
+        self._plt2.getAxis('right').linkToView(self._mergeD_vb)
+        self._mergeD_vb.setXLink(self._plt2)
+        self._plt2.vb.sigResized.connect(self._merge_geometry)
+        self._mergeD_vb.setVisible(False)
+
         # ---------------------------------------------------------------------
         # TEMPERATURE (x = elapsed time)
         # ---------------------------------------------------------------------
@@ -2476,6 +2496,7 @@ class MainWindow(QtGui.QMainWindow):
         self.ui.pButton_Clear.clicked.connect(self.clear)
         self.ui.pButton_Autoscale.clicked.connect(self.autoscale)
         self.ui.pButton_NScale.toggled.connect(self._set_nscale)
+        self.ui.pButton_MergeFD.toggled.connect(self._set_merge_fd)
         # the dissipation panel's quantity, which also decides whether
         # N-SCALE divides that panel at all
         self.ui.cBox_DissMode.currentIndexChanged.connect(self._set_diss_mode)
@@ -3796,6 +3817,9 @@ class MainWindow(QtGui.QMainWindow):
 
                self._update_tec_current_view()
 
+        # MERGE F/D: the copies follow the dissipation curves just drawn
+        self._sync_merged_diss()
+
         # the redraw completed; an exception above leaves None, so the
         # next tick tries again, as every tick did before
         self._plot_drawn_key = plot_key
@@ -3837,6 +3861,7 @@ class MainWindow(QtGui.QMainWindow):
                 tuple(self.scan_selector),
                 self._nscale,
                 self._diss_mode,          # branch: D or Gamma in the dissipation panel
+                self._merge_fd,
                 self.ui.cBox_Speed.currentIndex(),
                 self._overtones_number_all,
                 self._theme,
@@ -4147,6 +4172,78 @@ class MainWindow(QtGui.QMainWindow):
         if card is not None:
             card.setTitle("Bandwidth \u0393 (Hz)" if self._diss_mode == "G"
                           else "Dissipation (ppm)")
+        if self._merge_fd:
+            self._plt2.setLabel("right", self._diss_axis_label(),
+                                units=self._diss_axis_units())
+
+    # MERGE F/D: dissipation on the frequency panel's right axis
+    # -------------------------------------------------------------------------
+    def _merge_geometry(self):
+        """Keep the merged ViewBox on the frequency ViewBox's area."""
+        self._mergeD_vb.setGeometry(self._plt2.vb.sceneBoundingRect())
+        self._mergeD_vb.linkedViewChanged(self._plt2.vb, self._mergeD_vb.XAxis)
+
+    def _set_merge_fd(self, on):
+        """Plot Controls > MERGE F/D: show the dissipation on the frequency
+        panel's right axis and hide the dissipation canvas, or undo it.
+        Display only; the dissipation readout card stays."""
+        self._merge_fd = bool(on)
+        self.ui.pltD.setVisible(not self._merge_fd)
+        self._plt2.showAxis('right', self._merge_fd)
+        self._mergeD_vb.setVisible(self._merge_fd)
+        if self._merge_fd:
+            self._merge_geometry()
+            self._mergeD_vb.enableAutoRange()
+        self._refresh_diss_labels()
+        self._sync_merged_diss()
+        print(TAG, "Frequency and dissipation {}".format(
+            "merged in one plot" if self._merge_fd else "in two plots"))
+
+    def _sync_merged_diss(self):
+        """Copy every visible dissipation curve (data and pen) to its twin on
+        the merged ViewBox, and keep the frequency legend's entries for them.
+        The copies hold exactly what the dissipation panel was handed --
+        reference, N-SCALE and D/Gamma already applied -- so the two views
+        cannot disagree. With MERGE F/D off the twins are hidden."""
+        if self._mergeD_vb is None:
+            return
+        lines = {}
+        if self._merge_fd:
+            if self._get_source() == SourceType.multiscan:
+                for idx, line in enumerate(self._pltD_multiline):
+                    if line is not None and self.scan_selector[idx]:
+                        lines[idx] = line
+            elif (self._get_source() == SourceType.serial
+                  and self._pltD_line is not None):
+                idx = self._overtones_number_all - self.ui.cBox_Speed.currentIndex() - 1
+                if 0 <= idx < len(Constants.name_legend):
+                    lines[idx] = self._pltD_line
+        symbol = "\u0393" if self._diss_mode == "G" else "D"
+        for idx in range(len(Constants.name_legend)):
+            twin = self._mergeD_curves.get(idx)
+            shown = self._mergeD_legend.get(idx)
+            if idx not in lines:
+                if twin is not None:
+                    twin.setVisible(False)
+                if shown is not None:
+                    self._legend_f.removeItem(shown)
+                    del self._mergeD_legend[idx]
+                continue
+            if twin is None:
+                twin = pg.PlotDataItem()
+                self._mergeD_vb.addItem(twin)
+                self._mergeD_curves[idx] = twin
+            x, y = lines[idx].getData()
+            if x is None or y is None:
+                x, y = [], []
+            twin.setData(x=x, y=y, pen=pg.mkPen(lines[idx].opts['pen']))
+            twin.setVisible(True)
+            name = "{} {}".format(symbol, Constants.name_legend[idx])
+            if shown != name:
+                if shown is not None:
+                    self._legend_f.removeItem(shown)
+                self._legend_f.addItem(twin, name)
+                self._mergeD_legend[idx] = name
 
     def _set_diss_mode(self, index):
         """Switch the dissipation panel between D and Gamma (display only)."""
@@ -4404,6 +4501,8 @@ class MainWindow(QtGui.QMainWindow):
        self._plt2.enableAutoRange(enable=boolean)
        self._pltD.enableAutoRange(enable=boolean)
        self._plt4.enableAutoRange(enable=boolean)
+       if self._mergeD_vb is not None:
+           self._mergeD_vb.enableAutoRange(enable=boolean)
 
     # ------------------------------------------------------------------
     # Plot interactions: custom right-click menu, grid toggle, delta
