@@ -121,6 +121,19 @@ class Constants:
     # stick. AUTO in Plot Controls brings the automatic framing back.
     plot_reassert_yrange_freq_diss = False
 
+    # Display defaults of a multiscan run (Marco, 2026-12-21). Display only:
+    # buffers and datalog are unaffected.
+    # - multiscan_auto_nscale: START in multiscan turns N-SCALE on.
+    # - multiscan_auto_reference: after the warm-up every overtone takes its
+    #   first finite F and D as the reference, as if SET REF had been pressed
+    #   (MainWindow._auto_reference_step). A NaN is never taken: an overtone
+    #   waits for its first valid sweep. Pressing SET/UNSET REF cancels it.
+    # - diss_panel_default: what the dissipation panel shows at launch,
+    #   "G" (bandwidth Gamma, Hz) or "D" (dissipation, ppm).
+    multiscan_auto_nscale = True
+    multiscan_auto_reference = True
+    diss_panel_default = "G"
+
     # curve width in px; widths above 1 px do not slow the GUI down
     plot_line_width = 2
 

@@ -250,6 +250,10 @@ class MainWindow(QtGui.QMainWindow):
 
         # Reference (zero) of the F/D plots, and plot display options
         self._reference_flag = False
+        # automatic reference of a multiscan run: pending until every overtone
+        # has taken its first finite F and D (_auto_reference_step)
+        self._auto_reference_pending = False
+        self._auto_reference_done = set()
         self._nscale = False        # Plot Controls > N-SCALE
         self._diss_mode = "D"       # dissipation panel: "D" or "G" (Gamma)
         # _update_plot redraws the curves only when the
@@ -282,6 +286,9 @@ class MainWindow(QtGui.QMainWindow):
         self._setup_plot_interactions()
         self._configure_timers()
         self._configure_signals()
+        # dissipation panel at launch (the combo is built on D, index 0)
+        if Constants.diss_panel_default == "G":
+            self.ui.cBox_DissMode.setCurrentIndex(1)
 
         # Populate the port/overtone combos, then start in Peak Detection mode
         self._source_changed()
@@ -458,6 +465,10 @@ class MainWindow(QtGui.QMainWindow):
             # per-overtone references (multiscan)
             self._reference_value_frequency_array = [0, 0, 0, 0, 0]
             self._reference_value_dissipation_array = [0, 0, 0, 0, 0]
+            self._auto_reference_pending = (
+                self._get_source() == SourceType.multiscan
+                and Constants.multiscan_auto_reference)
+            self._auto_reference_done = set()
 
             # warm-up progress bar and worker error flags
             self._completed = 0
@@ -540,6 +551,10 @@ class MainWindow(QtGui.QMainWindow):
                 self._update_scan_selector()
                 self._sync_overtone_buttons_from_radios()
                 self.clear()
+
+                # N-SCALE on by default in multiscan (its toggled slot relabels)
+                if Constants.multiscan_auto_nscale:
+                    self.ui.pButton_NScale.setChecked(True)
 
             # the elapsed-time axes latch their reference from the
             # first samples of this run: clear the previous one here, so a second
@@ -3439,10 +3454,16 @@ class MainWindow(QtGui.QMainWindow):
                     self._set_status("ok", labelstatus)
                     self._set_message(labelbar)
 
-        # Kept on every tick, where it always ran: it overwrites N-SCALE's
-        # "/ n" label (a known defect, see OPTIMIZATION_PLAN), left as it is.
+        # automatic SET REF of a multiscan run, before the redraw so that the
+        # first sample after the warm-up is already drawn relative to it
+        if (self._get_source() == SourceType.multiscan
+                and self._ser_control > Constants.environment):
+            self._auto_reference_step()
+
+        # Kept on every tick, where it always ran; it must keep N-SCALE's "/ n"
         if not self._reference_flag:
-            self._plt2.setLabel('left', 'Resonance Frequency', units='Hz')
+            self._plt2.setLabel('left', 'Resonance Frequency / n' if self._nscale
+                                else 'Resonance Frequency', units='Hz')
 
         # Everything below draws from the worker's buffers and the view
         # state, so it is skipped when neither moved since the last complete
@@ -4749,6 +4770,9 @@ class MainWindow(QtGui.QMainWindow):
         the reference subtracted from the curves. Nothing is cleared."""
         import numpy as np
 
+        # a manual reference replaces the automatic one still pending
+        self._auto_reference_pending = False
+
         # SINGLE: the newest valid sample
         # ---------------------------------------------------------------------
         if self._get_source() == SourceType.serial:
@@ -4775,6 +4799,43 @@ class MainWindow(QtGui.QMainWindow):
                 dissipation_reference = self.worker.get_D_values_buffer(idx)
                 self._reference_value_dissipation_array[idx] = dissipation_reference[0]
 
+    def _auto_reference_step(self):
+        """Automatic SET REF of a multiscan run (Constants.multiscan_auto_reference).
+
+        Called on every drawing tick after the warm-up while pending: each
+        overtone not yet referenced takes its newest F and D (buffer[0], the
+        same sample reference() takes) as soon as both are finite. A NaN is
+        never stored -- it would blank that overtone's curve for the whole run
+        -- so an overtone discarded by Peak Detection, or with no measurable
+        band on its first sweep, simply waits. Pending ends when every overtone
+        has one; SET REF or UNSET REF pressed meanwhile cancels it.
+        Observable: one System Log line per overtone referenced.
+        """
+        if not self._auto_reference_pending:
+            return
+        for idx in range(self._overtones_number_all):
+            if idx in self._auto_reference_done:
+                continue
+            f_buf = self.worker.get_F_values_buffer(idx)
+            d_buf = self.worker.get_D_values_buffer(idx)
+            if len(f_buf) == 0 or len(d_buf) == 0:
+                continue
+            f_ref, d_ref = float(f_buf[0]), float(d_buf[0])
+            if not (np.isfinite(f_ref) and np.isfinite(d_ref)):
+                continue
+            self._reference_value_frequency_array[idx] = f_ref
+            self._reference_value_dissipation_array[idx] = d_ref
+            self._auto_reference_done.add(idx)
+            self._reference_flag = True
+            message = ("Reference set automatically on {} at sweep {}: "
+                       "F = {:.1f} Hz, D = {:.3f} ppm".format(
+                           Constants.name_legend[idx], self._ser_control, f_ref, d_ref))
+            print(TAG, message)
+            Log.i(TAG, message)
+        if len(self._auto_reference_done) >= self._overtones_number_all:
+            self._auto_reference_pending = False
+        self._update_reference_button()
+
     def reference_not (self):
         """Unset the reference: the curves go back to absolute values.
 
@@ -4791,6 +4852,7 @@ class MainWindow(QtGui.QMainWindow):
         """
         print(TAG, "Reference reset!   ", end='\r')
         self._reference_flag = False
+        self._auto_reference_pending = False
 
         # what actually unsets the reference. Same values and same shapes as
         # start() uses, so a run that never had a reference and one that had it
