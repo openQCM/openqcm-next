@@ -50,6 +50,14 @@ Bench test on board 193300101 (`autoref_hw.py`, audit harness): Peak Detection, 
 150 s. All five overtones were referenced at sweep 9, the first after the warm-up of 8. The
 datalog holds absolute values. New `tests/test_auto_reference.py` (4 tests); 114 tests OK.
 
+### Research — manuscript v0.4: prose tightened to ≈3500 words (2026-12-21)
+
+Step B of the v0.4 revision, one section at a time after Marco's ok: Results `8e75ea4`, Materials and Methods
+`df1b366` (acquisition details moved to the SI introduction; KG-1/2/3 kept as a list), Discussion `142bed5`,
+Introduction `64ea648` (contributions as a list), abstract (186 words) and Table 1 reduced to three columns —
+complex admittance, quantitative multi-overtone KG test in liquid — `20e8490` (full table in SI S1; `md2tex.py`
+wraps tables from three columns up). Body ≈3490 words; `main.pdf` 15 pp.
+
 ### Research — manuscript v0.4: MDPI structure and new figures (2026-12-21)
 
 `8279752`: new Figs. 4 (displacement of the conductance maximum in units of Γ against tan(φ/2), residual panel),

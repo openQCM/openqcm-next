@@ -628,8 +628,8 @@ MAG/PHASE signals (software post-processing; same firmware/protocol as the class
   sweep it can be undone offline on the dumps.
 - **Manuscript v0.4** (2026-12-21, `8279752` figures, `3035e3e` text): MDPI order (Introduction, Materials and
   Methods, Results, Discussion, Conclusions, back matter), eight figures (new Figs. 4, 6, 7, 8 approved by Marco from
-  previews), body ≈4000 words; next step agreed with Marco: tighten the prose to ≈3500 words, section by section
-  (Results, Methods, Discussion, Introduction, Abstract), each after his ok. v0.3 archived and zipped in
+  previews); prose tightened section by section to ≈3490 words (`8e75ea4`…`20e8490`), Table 1 in three columns.
+  Still open: Conclusions not re-read in step B, back-matter placeholders (authors, funding, conflicts), SI S12 BOM. v0.3 archived and zipped in
   `~/Documents/openqcm-paper-backup_v0.3_2aa144d_2026-12-21.zip`. The v0.3 entry below still describes the pipeline.
 - **Manuscript v0.3** (2026-12-18, `f67d6dc`): `research/paper/` — main text for Sensors (MDPI, Communication), SI,
   compiled PDFs in `arxiv/` (`main.pdf`, line-numbered `main_review.pdf`, `si.pdf`), the v2 analysis pipeline
