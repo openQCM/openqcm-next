@@ -12,9 +12,13 @@ Model of the measurement (ALGORITHM.md §1–§5, AD8302 data sheet):
   Y_q = 1/(R1 + jωL1 + 1/(jωC1)) + jωC0,   f_s = 1/(2π√(L1C1)),  Γ = R1/(4πL1)
   H = R17/(Z_q + R17)
   reading r = |∠H + φ_b| − δ    (φ_b inside the modulus, δ outside)
-  V_PHS = 1.8 − 0.010 r ;  V_MAG = 0.9 + 0.6 log10|H| · k_mag   (k_mag = 1 ideal)
-  quantised on the ADC (3.3/4096 V, op-amp gains 2 and 1.5), 500-sample mean,
-  optional carry-over v_i = m_i + v_{i-1}/500, Gaussian noise on the counts.
+  V_PHS = 1.8 − 0.010 r
+  V_MAG,raw = 0.9 + 0.6 · k_mag · log10|K·H|  (the detector sees K·H, K = 10.4188 the INPB attenuator; k_mag = 1
+  ideal), and the software subtracts the NOMINAL 0.6·log10 K: V_MAG = V_MAG,raw − 0.610692 V. A slope error k_mag
+  therefore acts on log10|K·H| and leaves M_est/M = (K|H|)^(1 − k_mag).
+  Converted to ADC counts of the averaged reading (3.3/4096 V, op-amp gains 2 and 1.5), Gaussian noise added to
+  those averaged counts (not to the 500 single readings), optional carry-over v_i = m_i + v_{i-1}/500, rounded to
+  0.01 count as the firmware prints. ADC clipping and the quantisation of single readings are NOT modelled.
 """
 import os, json
 import numpy as np, pandas as pd
@@ -39,9 +43,9 @@ def synth(fs, gamma, R1, C0=5e-12, phi_b=0.0, delta=0.0, k_mag=1.0, noise_counts
     ang = np.degrees(np.angle(H)) + phi_b                       # board phase enters the measured phase
     r = np.abs(ang) - delta
     V_PHS = q.V_PHS_ZERO - q.PHS_SLOPE * r
-    V_MAG = q.V_CP + q.DECADE * np.log10(np.abs(H)) * k_mag
+    V_MAG_raw = q.V_CP + q.DECADE * k_mag * np.log10(q.K_ATT * np.abs(H))
     # ADC: counts = V/(LSB/gain); noise on the 500-sample mean; carry-over
-    cm = (V_MAG + q.V_ATT_OFFSET) / (q.ADC_LSB / q.GAIN_MAG) + rng.normal(0, noise_counts, f.size)
+    cm = V_MAG_raw / (q.ADC_LSB / q.GAIN_MAG) + rng.normal(0, noise_counts, f.size)
     cp = V_PHS / (q.ADC_LSB / q.GAIN_PHS) + rng.normal(0, noise_counts, f.size)
     if carry:
         for v in (cm, cp):
@@ -115,7 +119,7 @@ def main():
             f, vm, vp = synth(fs, gam, R1, C0, phi_b=-20.0, k_mag=k_mag, carry=carry)
             c, e, p, s, m = estimate(f, vm, vp)
             Hs = np.abs(q.R17 / (1.0 / bvd(np.array([fs]), fs, gam, R1, C0) + q.R17))[0]
-            Merr = 100 * (Hs ** (1 - k_mag) - 1)   # M_est/M = |H|^{1-k}
+            Merr = 100 * ((q.K_ATT * Hs) ** (1 - k_mag) - 1)   # M_est/M = (K|H|)^{1-k}
             Rm_est = 1.0 / (e["g_peak"] + e["baseline"])
             rows.append(dict(block="D", case=name, R1=R1, ratio=R1 / q.R17, phi_b=-20.0, delta=0.0, k_mag=k_mag, carry=carry, fold=c["fold"], fs=fs, gamma=gam,
                              err_argmax=e["f_max"] - fs, err_ghh=e["gamma_hh"] - gam, err_sym=s["fres"] - fs, err_psl=p["fres"] - fs, err_gpsl=p["gamma"] - gam, phi_fit=p["phi_deg"], rms=p["rms_rel"], err_mag=m["f_max"] - fs, Rm_ratio=Rm_est / R1))
