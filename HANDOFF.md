@@ -626,7 +626,7 @@ MAG/PHASE signals (software post-processing; same firmware/protocol as the class
   or earlier, whose sweep average carried 1/500 of the previous point (+0.2 % on the counts; §3,
   "Firmware 0.1.5d"). The numbers in those pages, `handoff-tables.md` included, contain it; within a
   sweep it can be undone offline on the dumps.
-- **Manuscript v0.4** (2026-12-21, `8279752` figures, `3035e3e` text): MDPI order (Introduction, Materials and
+- **Manuscript v0.5** (2026-12-21, `1ab55d5`; v0.4: `8279752` figures, `3035e3e` text): MDPI order (Introduction, Materials and
   Methods, Results, Discussion, Conclusions, back matter), eight figures (new Figs. 4, 6, 7, 8 approved by Marco from
   previews); prose tightened section by section to ≈3490 words (`8e75ea4`…`20e8490`), Table 1 in three columns.
   Conclusions re-read. No em dash in text or SI (`32eec1c`); line-numbered `arxiv/si_review.pdf` (`6d12012`); Methods 2.5,
@@ -639,8 +639,10 @@ MAG/PHASE signals (software post-processing; same firmware/protocol as the class
   (untracked independent review, fact-checked 2026-12-21: nearly all claims reproduce). Marco chose path A: retrospective
   scope, KG as a consistency check passed with very good agreement, title "…dissipation tested in Newtonian liquids",
   abstract word-level edits only ("exactly", "a property of the electronics", "common to all the liquids"). Order:
-  test bug `d3e2747` (done), R1 pipeline reproducibility `d5e79c1` (done: `analysis/reproduce.py`,
-  `compare_results.py`; archived results still v0.4), R2/R4/R5/R7 analyses, then text and SI (v0.5). Review versioned `47d0aba`.
+  test bug `d3e2747`, R1 pipeline `d5e79c1` (`analysis/reproduce.py`, `compare_results.py`), review analyses
+  `dc75e9b` `8b15843` (`notes/review_analyses_v0.5.md`), text **v0.5** `1ab55d5` and regenerated outputs `59f7c52`, all done
+  2026-12-21; review versioned `47d0aba`. v0.5 body ≈4150 words (target ~3500: Marco to decide cuts). Still open from the
+  review: SI S1 table inline, Table 1 per-entry sources, back matter, licence + release tag, S12 BOM, R9.3 figure items.
   v0.3 archived and zipped in
   `~/Documents/openqcm-paper-backup_v0.3_2aa144d_2026-12-21.zip`. The v0.3 entry below still describes the pipeline.
 - **Manuscript v0.3** (2026-12-18, `f67d6dc`): `research/paper/` — main text for Sensors (MDPI, Communication), SI,
