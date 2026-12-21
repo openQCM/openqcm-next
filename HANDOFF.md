@@ -641,7 +641,7 @@ MAG/PHASE signals (software post-processing; same firmware/protocol as the class
   abstract word-level edits only ("exactly", "a property of the electronics", "common to all the liquids"). Order:
   test bug `d3e2747`, R1 pipeline `d5e79c1` (`analysis/reproduce.py`, `compare_results.py`), review analyses
   `dc75e9b` `8b15843` (`notes/review_analyses_v0.5.md`), text **v0.5** `1ab55d5` and regenerated outputs `59f7c52`, all done
-  2026-12-21; review versioned `47d0aba`. v0.5 body ≈4150 words (target ~3500: Marco to decide cuts). Still open from the
+  2026-12-21; review versioned `47d0aba`. Main text then simplified (`782a189`, details to the SI, body ≈3140 words). Still open from the
   review: SI S1 table inline, Table 1 per-entry sources, back matter, licence + release tag, S12 BOM, R9.3 figure items.
   v0.3 archived and zipped in
   `~/Documents/openqcm-paper-backup_v0.3_2aa144d_2026-12-21.zip`. The v0.3 entry below still describes the pipeline.
