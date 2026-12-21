@@ -54,7 +54,7 @@ datalog holds absolute values. New `tests/test_auto_reference.py` (4 tests); 114
 
 Step B of the v0.4 revision, one section at a time after Marco's ok: Results `8e75ea4`, Materials and Methods
 `df1b366` (acquisition details moved to the SI introduction; KG-1/2/3 kept as a list), Discussion `142bed5`,
-Introduction `64ea648` (contributions as a list), abstract (186 words) and Table 1 reduced to three columns —
+Introduction `64ea648` (contributions as a list), Conclusions (no equivalence claim with an impedance analyser), abstract (186 words) and Table 1 reduced to three columns —
 complex admittance, quantitative multi-overtone KG test in liquid — `20e8490` (full table in SI S1; `md2tex.py`
 wraps tables from three columns up). Body ≈3490 words; `main.pdf` 15 pp.
 
