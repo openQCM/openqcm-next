@@ -22,3 +22,12 @@ Not done (need Marco or new work): SI S1 still points to the literature table in
 sources per entry and "not reported" wording, an updated prior-art search (R9.1–2); author list, affiliations, CRediT,
 funding, conflicts, licence and a tagged release for "raw data and analysis code are released" (R9.6); SI S12 bill of
 materials; Fig. 5 shading and set markers, Fig. 6–7 uncertainty bars on the references (R9.3); experiments E1–E5.
+
+## Simplification pass (2026-12-21, Marco)
+
+The first v0.5 text had absorbed the review's numbers into the main text and become dense with figures and SI
+pointers. On Marco's request the main text was rewritten for readability: concept first, one supporting number where it
+carries the argument, details and every number asked for by the review moved to the SI (S2–S5, S9), which keeps them
+all. Body 4145 → about 3140 words; SI pointers 28 (v0.4) → 22. No claim was strengthened: the main text keeps the
+retrospective scope, the consistency-check framing, the systematic glucose deficit and the robustness of the frequency
+gain, each stated once in words. `notes/number_check_v0.5.md` says where each number is now quoted.
