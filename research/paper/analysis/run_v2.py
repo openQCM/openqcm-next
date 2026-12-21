@@ -8,7 +8,8 @@ Inputs (all produced from the raw sweeps by run_estimators.py and run_glucose.es
 plus the datalogs of 2026-09-11 (DS-2) and 2026-09-10 (replicate, air → isopropanol → water), the five air sweeps of
 2026-09-03 and the frozen water reference sweep of 2026-07-28 (for the rotation angle only).
 
-Outputs: results/v2/<variant>/*.csv, results/v2/<variant>/tables.md, results/v2/<variant>/summary.json.
+Outputs: results/v2/<variant>/*.csv (glucose_ratios_to_water.csv included, the input of run_glucose_kg3.py),
+results/v2/<variant>/tables.md, results/v2/<variant>/summary.json.
 
 Definitions (identical in every experiment):
     shift          liquid plateau minus air plateau of the same dataset, same estimator, mean of three sweeps;
@@ -147,6 +148,26 @@ def fmt(x, nd=1, sign=False):
 
 
 # --------------------------------------------------------------------------- main
+def glucose_ratios(sh3, gl, est="psl"):
+    """The 20 solution-to-water shift ratios of DS-3 (four media × five overtones, P), input of run_glucose_kg3.py:
+    R_f = Δf_n/Δf_n,water and R_Γ = ΔΓ_n/ΔΓ_n,water, both shifts relative to the air of DS-3. Checked: unique keys,
+    water = 1, same numbers as x_df_n*, x_dG_n* of glucose_xrel.csv."""
+    s = sh3[sh3.estimator == est]
+    water = s[s.liquid == "water"].set_index("n")
+    xr = gl[gl.estimator == est].set_index("liquid")
+    rows = []
+    for liq in DS3_LIQ:
+        for r in s[s.liquid == liq].sort_values("n").itertuples():
+            rf = r.df / water.loc[r.n, "df"]; rg = r.dG / water.loc[r.n, "dG"]
+            assert np.isclose(rf, xr.loc[liq, "x_df_n%d" % r.n]) and np.isclose(rg, xr.loc[liq, "x_dG_n%d" % r.n])
+            rows.append(dict(liquid=liq, concentration_pct_wv=CONC[liq], n=int(r.n), df_solution=r.df, df_water=water.loc[r.n, "df"],
+                             dG_solution=r.dG, dG_water=water.loc[r.n, "dG"], R_f=rf, R_Gamma=rg))
+    out = pd.DataFrame(rows)
+    assert len(out) == 20 and not out.duplicated(["liquid", "n"]).any()
+    assert (out.loc[out.liquid == "water", ["R_f", "R_Gamma"]] == 1).all().all()
+    return out
+
+
 def run(variant):
     OUT = os.path.join(R, "v2", variant); os.makedirs(OUT, exist_ok=True)
     fix = variant == "fwfix"
@@ -238,6 +259,7 @@ def run(variant):
                                 x_both_n3_9=float(np.mean([xb[n] for n in sel])), x_both_sd_n=float(np.std([xb[n] for n in sel], ddof=1)),
                                 **{"x_df_n%d" % n: xf[n] for n in N}, **{"x_dG_n%d" % n: xG[n] for n in N}, **{"x_both_n%d" % n: xb[n] for n in N}))
     gl = pd.DataFrame(gl_rows); gl.to_csv(os.path.join(OUT, "glucose_xrel.csv"), index=False)
+    glucose_ratios(sh3, gl).to_csv(os.path.join(OUT, "glucose_ratios_to_water.csv"), index=False)
     # steps and resolution in x_rel: sensitivity d(−Δf_n)/dx = −Δf_n,water (KG, exact for the water point); noise = replica sd in the liquid plateaus
     res_rows = []
     for est in MAIN:

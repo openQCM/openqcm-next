@@ -2,7 +2,7 @@
 """
 run_glucose_kg3.py — KG-3 test of the glucose series against tabulated density and viscosity.
 
-    python run_glucose_kg3.py
+    python run_glucose_kg3.py [asis] [fwfix]          (default: both variants)
 
 Reference: CRC Handbook of Chemistry and Physics, 84th ed. (2003–2004), "Concentrative properties of aqueous
 solutions", p. 8-64, D-glucose at 20 °C (mass %, c in mol/L, ρ, η); water at 20 °C: ρ = 0.9982 g/cm³, η = 1.002 mPa s.
@@ -12,10 +12,12 @@ Cross-check: Bredee & de Booys, Kolloid-Z. 91, 39 (1940), relative viscosity at 
 formula of NBS Sci. Paper 293 (1916); both as reproduced in the Corn Refiners Association Critical Data Tables, pp. 99, 160.
 
 Under Kanazawa–Gordon (Eq. 4) the shift of a solution divided by the water shift at the same overtone is
-√(ρη)/√(ρη)_water for both Δf and ΔΓ. Input: results/v2/<variant>/glucose_ratios_to_water.csv (estimator P).
+√(ρη)/√(ρη)_water for both Δf and ΔΓ. Input: results/v2/<variant>/glucose_ratios_to_water.csv (estimator P,
+written by run_v2.py).
 Output: results/v2/<variant>/glucose_kg3_crc.csv and a printed summary.
 """
 import os
+import sys
 import numpy as np
 import pandas as pd
 
@@ -74,6 +76,6 @@ def run(variant="asis"):
 
 
 if __name__ == "__main__":
-    for v in ("asis",):
+    for v in (sys.argv[1:] or ("asis", "fwfix")):
         print("==", v)
         run(v)

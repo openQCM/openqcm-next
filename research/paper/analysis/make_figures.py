@@ -37,14 +37,21 @@ def save(fig, name, source, params):
 
 dumps, mt = data.dumps_0911()
 SW = pd.read_csv(os.path.join(R, "sweeps_asis.csv"))
-SH = pd.read_csv(os.path.join(R, "shifts_asis.csv"))
 FM = pd.read_csv(os.path.join(R, "forward_model.csv"))
-BT = json.load(open(os.path.join(R, "bias_theory.json")))
-GL = os.path.exists(os.path.join(R, "glucose_sweeps_asis.csv"))
-if GL:
-    GSW = pd.read_csv(os.path.join(R, "glucose_sweeps_asis.csv")); GSH = pd.read_csv(os.path.join(R, "glucose_shifts_asis.csv"))
-    GCC = pd.read_csv(os.path.join(R, "glucose_conc_asis.csv")); GPH = pd.read_csv(os.path.join(R, "glucose_phi_asis.csv"))
-    GPHS = pd.read_csv(os.path.join(R, "glucose_phases_asis.csv"))
+
+
+def load_v1_results():
+    """Inputs of the v0.1 figures only (run_shifts.py, run_bias_theory.py, run_glucose.py outputs). Not loaded on
+    import: make_figures_v2.py reuses fig_raw, fig_GB, fig_fits, fig_repeat and fig_forward, which need only the
+    sweeps, sweeps_asis.csv and forward_model.csv."""
+    global SH, BT, GL, GSW, GSH, GCC, GPH, GPHS
+    SH = pd.read_csv(os.path.join(R, "shifts_asis.csv"))
+    BT = json.load(open(os.path.join(R, "bias_theory.json")))
+    GL = os.path.exists(os.path.join(R, "glucose_sweeps_asis.csv"))
+    if GL:
+        GSW = pd.read_csv(os.path.join(R, "glucose_sweeps_asis.csv")); GSH = pd.read_csv(os.path.join(R, "glucose_shifts_asis.csv"))
+        GCC = pd.read_csv(os.path.join(R, "glucose_conc_asis.csv")); GPH = pd.read_csv(os.path.join(R, "glucose_phi_asis.csv"))
+        GPHS = pd.read_csv(os.path.join(R, "glucose_phases_asis.csv"))
 GLC = {"water": C[1], "gluc05": C[3], "gluc075": C[4], "gluc10": C[6]}
 GLL = {"air": "air (2024)", "water": "water (2024)", "gluc05": "glucose 5 %", "gluc075": "glucose 7.5 %", "gluc10": "glucose 10 %"}
 
@@ -345,6 +352,7 @@ def fig_collapse():
 
 
 if __name__ == "__main__":
+    load_v1_results()
     fig_raw(); fig_GB(); fig_fits(); fig_bias(); fig_phi(); fig_shifts(); fig_estimators(); fig_repeat(); fig_forward(); fig_datalog()
     if GL:
         fig_gluc_shifts(); fig_gluc_ratio(); fig_gluc_conc(); fig_collapse()

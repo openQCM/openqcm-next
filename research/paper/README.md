@@ -34,18 +34,33 @@ No dedicated air → water dataset exists; Experiment 1 uses the air → water s
 ## Reproducing everything
 
 ```bash
-pip install numpy scipy matplotlib pandas        # numpy 1.21 … 2.x
 cd research/paper/analysis
-python run_estimators.py      # DS-2: 45 sweeps × 7 estimators, as-is and firmware-corrected → results/sweeps_*.csv      (~40 s)
-python -c "import run_glucose, data; d, m = data.glucose_0529(); [run_glucose.estimators(d, m, v, v == 'fwfix') for v in ('asis', 'fwfix')]"   # DS-3 → results/glucose_sweeps_*.csv (~1 min)
-python run_v2.py              # shifts, KG-1/2/3, bias, φ, glucose, datalogs → results/v2/<variant>/              (~5 s)
-python run_bias_theory.py     # closed forms vs model curves, OSL delays → results/bias_theory.md
-python run_forward_model.py   # synthetic truth through the front end → results/forward_model.md
-python run_glucose_kg3.py     # glucose against the CRC table → results/v2/asis/glucose_kg3_crc.csv
-python make_figures_v2.py     # figures → ../figures_v2 (+ si/; Figs. 5–8 via make_figures_v2b.py), provenance → results/v2/figure_provenance_v2.md
-python make_si.py             # SI tables → ../manuscript/supporting_information.md
-python md2tex.py              # LaTeX → ../arxiv/main.tex, si.tex, figures/, references.bib
+python reproduce.py [--pdf] [--compare REF_RESULTS_DIR]     # ~1.5 min without --pdf
 ```
+
+`reproduce.py` runs, in this order: `run_estimators.py` (DS-2, 45 sweeps × 7 estimators, both variants),
+`run_glucose.py` (DS-3, 75 sweeps), `run_v2.py` (shifts, KG-1/2/3, bias, φ, glucose ratios to water and resolution,
+datalogs → `results/v2/<variant>/`), `run_bias_theory.py`, `run_forward_model.py`, `run_glucose_kg3.py` (glucose
+against the CRC table, both variants), `make_figures_v2.py` (Figs. 2–8 and SI figures; Figs. 5–8 via
+`make_figures_v2b.py`), `make_si.py`, `md2tex.py`; with `--pdf` also pdflatex/bibtex of the four documents in
+`arxiv/`. It stops at the first failing step and writes `results/reproduce_manifest.json` (interpreter and package
+versions, git commit, SHA-256 of every input). `compare_results.py NEW REF` compares two results trees file by file
+(numeric differences per column, changed classifications listed); `--compare` runs it at the end.
+
+Verified environment: Python 3.9.12, numpy 1.21.5, scipy 1.7.3, pandas 1.4.2, matplotlib 3.5.1
+(`openqcm-x86-64`). Inputs outside this folder: the raw data of `research/air-ipa-water-1920-2026-09-11/`,
+`-09-10/`, `board-125MHz-air-2026-09-03/`, `osl-125MHz-2026-09-03/`, `glucose-2024-05-29/` (or its copy in `data/`),
+`docs/impedance-analysis/reference-sweep/g1.txt`, `software/openQCM/sweep_data/fit_admittance.py` (BVD circle
+estimator) and `software/openQCM/core/constants.py` (plot palettes). Fig. 1 is drawn by hand
+(`figures_v2/fig01_measurement_circuit.svg`, exported with Inkscape). The full DS-3 datalog
+(`2024-May-29_14-21-38_multi_.csv`) is gitignored and absent: the only section that needs it (DS-3 production
+datalog in `results/glucose_tables_<variant>.md`) is reported as not regenerated; no number of the manuscript uses it.
+
+Checked on 2026-12-21: from a copy with `results/` empty the pipeline completes, and two clean runs give identical
+results. Against the archived v0.4 results, DS-2 agrees to 1.4e-4 Hz; on DS-3 two air sweeps at n = 3 (phase near
+the fold, depth 1.0615 vs 1.0625) move by one grid bin with A and 0.05 Hz with P, which changes four SI table
+entries at the last rounded digit (e.g. DS-3 water n = 3, P: −1318 → −1317 Hz). The archived results stay the v0.4
+reference until the v0.5 regeneration.
 
 `qcmchain.py` is an independent re-implementation of the chain written from the equations (it shares only the smoothing definition with the instrument); it reproduces `software/tests/data/psl_expected_2026-09-11.json` to all printed digits.
 

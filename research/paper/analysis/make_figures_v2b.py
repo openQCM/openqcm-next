@@ -9,7 +9,6 @@ and the two plot palettes of the instrument software (software/openQCM/core/cons
 Reads results only: no fit, no refit. Lines joining points are guides to the eye. All shifts are relative to the air of
 the same dataset. Fig. 7 (c) divides each liquid shift by the water shift of the same instrument at the SAME overtone
 and plots it against the tabulated sqrt(rho*eta) relative to water (CRC table for glucose, run_glucose_kg3.py); no regression.
-Side output: results/v2/asis/glucose_ratios_to_water.csv (the 40 glucose ratios, input of run_glucose_kg3.py).
 """
 from pathlib import Path
 import ast
@@ -28,7 +27,6 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
 DATA = HERE / 'results/v2/asis'
 OUT = (HERE / '../figures_v2').resolve()
-RATIOS_CSV = DATA / 'glucose_ratios_to_water.csv'
 N = [1, 3, 5, 7, 9]
 # Read literal palette assignments without importing the application or Qt.
 tree = ast.parse((ROOT / 'software/openQCM/core/constants.py').read_text())
@@ -190,24 +188,6 @@ def water_comparison():
     fig.tight_layout(rect=(0, 0, 1, .93))
     save(fig, 'fig06_water_estimators', 'water, both instruments; top: ε_f = Δf_n/Δf_KG − 1 and ε_Γ = ΔΓ_n/ΔΓ_KG − 1 in % (KG for water at 25 °C, measured air fundamental), estimators A = argmax_hh (open ▽, dashed) and P = psl (filled ○, solid); bottom: r_n = ΔΓ_n/(−Δf_n), dashed y = 1, error bars propagated replica sd; grey band: n = 1, excluded from the summary ranges')
 
-def write_glucose_ratios():
-    """Write the 40 solution-to-water ratios (DS-3, P) that run_glucose_kg3.py compares with the CRC table."""
-    water = sel('DS-3', 'water').set_index('n')
-    rows = []
-    for liq in ('water', 'gluc05', 'gluc075', 'gluc10'):
-        for r in sel('DS-3', liq).itertuples():
-            rf = r.df / water.loc[r.n, 'df']
-            rg = r.dG / water.loc[r.n, 'dG']
-            assert np.isclose(rf, XR.loc[liq, f'x_df_n{r.n}'])
-            assert np.isclose(rg, XR.loc[liq, f'x_dG_n{r.n}'])
-            rows.append(dict(liquid=liq, concentration_pct_wv=r.conc, n=r.n,
-                             df_solution=r.df, df_water=water.loc[r.n, 'df'],
-                             dG_solution=r.dG, dG_water=water.loc[r.n, 'dG'],
-                             R_f=rf, R_Gamma=rg))
-    ratios = pd.DataFrame(rows)
-    assert (ratios.loc[ratios.liquid == 'water', ['R_f', 'R_Gamma']] == 1).all().all()
-    ratios.to_csv(RATIOS_CSV, index=False)
-
 def kg_validation():
     crc = pd.read_csv(DATA / 'glucose_kg3_crc.csv')
     fig = plt.figure(figsize=(13, 4.8))
@@ -263,14 +243,14 @@ def phase():
     save(fig, 'fig08_phi', 'P fit; liquids: mean over the liquids of each instrument, bar = min–max range of the liquid means; air: mean of three sweeps, open / dashed; x = mean resonance frequency of the overtone')
 
 def main(out=None):
-    """Write the glucose ratios and draw the four figures into `out` (default ../figures_v2); return provenance rows for figure_provenance_v2.md."""
+    """Draw the four figures into `out` (default ../figures_v2); return provenance rows for figure_provenance_v2.md."""
     global OUT
     if out is not None:
         OUT = Path(out).resolve()
     OUT.mkdir(parents=True, exist_ok=True)
     CAPTIONS.clear(); CHECKS.clear()
     with plt.style.context(['default', STYLE]):      # independent of rcParams set by the caller
-        write_glucose_ratios(); time_traces(); water_comparison(); kg_validation(); phase()
+        time_traces(); water_comparison(); kg_validation(); phase()
     assert all(not c.get('text_outside_canvas', []) for c in CHECKS), 'Text outside canvas'
     return [dict(figure=name, source=SOURCES[name], script='research/paper/analysis/make_figures_v2b.py', params=CAPTIONS[name])
             for name in CAPTIONS]
