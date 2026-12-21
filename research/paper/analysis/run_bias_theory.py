@@ -31,7 +31,8 @@ def check_closed_forms():
             fres = 10e6; f = np.arange(fres - 12000, fres + 6001, 1.0)
             G = q.rotated_lorentzian(f, fres, gamma, phi, 1e-3, 1e-4)
             e = q.argmax_halfheight(f, G, n_base=100)
-            # the baseline here is taken far from resonance (the window is wide), so G_off is recovered
+            # the operational baseline (first 100 samples) lies on the tail of a wide resonance: at Γ = 1600 Hz it is
+            # well above G_off and the half-height columns deviate from the closed forms (run_bias_checks.py separates this)
             sym = q.fit_symmetric(f, G, e["f_max"], e["gamma_hh"]); syml = q.fit_symmetric(f, G, e["f_max"], e["gamma_hh"], linear=True)
             rows.append(dict(phi=phi, gamma=gamma, bias_argmax_num=e["f_max"] - fres, bias_argmax_th=float(q.argmax_bias(gamma, phi)),
                              hh_num=e["gamma_hh"] / gamma, hh_th=float(q.halfheight_width_factor(phi)),

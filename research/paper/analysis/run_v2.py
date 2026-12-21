@@ -18,7 +18,7 @@ Definitions (identical in every experiment):
     eps_f, eps_G   Δf/Δf_KG − 1 and ΔΓ/ΔΓ_KG − 1 (relative deviation from KG; water and isopropanol only)
     KG-1 ratio     r_n = ΔΓ_n / (−Δf_n)   (1 for a Newtonian liquid; independent of ρη and of n)
     KG-2 slope     b in log10(−Δf_n/n) = a + b log10 n (and for ΔΓ_n/n); KG: b = −1/2
-    KG-3           eps_f, eps_G for water / isopropanol; for the glucose solutions only relative quantities (no tabulated ρη)
+    KG-3           eps_f, eps_G for water / isopropanol; for the glucose solutions the ratios to water (tabulated CRC values in run_glucose_kg3.py)
     x_rel          √(ρη)/√(ρη)_water of a liquid estimated from the data: mean over n = 3–9 of
                    (−Δf_n + ΔΓ_n)/(−Δf_n,w + ΔΓ_n,w) (both channels); also the Δf-only and ΔΓ-only versions
 """

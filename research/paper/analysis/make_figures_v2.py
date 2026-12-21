@@ -87,7 +87,7 @@ def fig3_psl_fit(out="fig03_psl_fit"):
         idx = p["idx"]; F = c["f"][idx]; x = (F - p["fres"]) / 1e3; k = lambda v: (v - p["fres"]) / 1e3
         at = fig.add_subplot(gs[0, j]); ar = fig.add_subplot(gs[1, j], sharex=at)
         at.plot(x, 1e3 * c["G"][idx], ".", ms=1.5, color=TXT2, label="reconstructed $G$")
-        at.plot(x, 1e3 * q.rotated_lorentzian(F, p["fres"], p["gamma"], p["phi_deg"], p["gmax"], p["g_off"]), color=C[2], lw=1.2, label="fit, Eq. (7)")
+        at.plot(x, 1e3 * q.rotated_lorentzian(F, p["fres"], p["gamma"], p["phi_deg"], p["gmax"], p["g_off"]), color=C[2], lw=1.2, label="fit, Eq. (4)")
         at.axvline(0, color=C[2], lw=0.8); at.axvline(k(e["f_max"]), color=TXT, lw=0.9, ls=":", label="maximum of $G$")
         fe = np.array([p["fres"] - p["gamma"], p["fres"] + p["gamma"]])       # f_res ± Γ, marked on the fitted curve
         ge = 1e3 * q.rotated_lorentzian(fe, p["fres"], p["gamma"], p["phi_deg"], p["gmax"], p["g_off"])
@@ -109,7 +109,7 @@ def fig3_psl_fit(out="fig03_psl_fit"):
         if j == 0:
             at.set_ylabel("$G$ [mS]"); ar.set_ylabel("residual [%]")
     save(fig, out, "sweep_dumps_2026-09-11.npz (air_1/g5, wat_1/g5)",
-         "fit of Eq. (7) on ±3 Γ_hh around max G; residual in % of the range of G; circles = f_res ± Γ on the fitted curve, arrow = 2Γ; dashed = half-height crossings of G (baseline = first samples)")
+         "fit of Eq. (4) on ±3 Γ_hh around max G; residual in % of the range of G; circles = f_res ± Γ on the fitted curve, arrow = 2Γ; dashed = half-height crossings of G (baseline = first samples)")
 
 
 def fig4_psl_bias():
@@ -130,7 +130,7 @@ def fig4_psl_bias():
     ab.legend(fontsize=6.2, loc="lower right", borderaxespad=0.3, handlelength=1)
     fig.tight_layout()
     save(fig, "fig04_psl_bias", "results/sweeps_asis.csv, results/glucose_sweeps_asis.csv (psl rows)",
-         "y = (f_Gmax − f_res(P))/Γ_P against x = tan(φ_P/2), identity = Eq. 8; residual y − x below; one point per sweep")
+         "y = (f_Gmax − f_res(P))/Γ_P against x = tan(φ_P/2), identity = Eq. (5); residual y − x below; one point per sweep")
 
 
 # Figs. 5-8: make_figures_v2b.py

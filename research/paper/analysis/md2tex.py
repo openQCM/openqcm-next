@@ -84,7 +84,8 @@ def inline(t):
             for j, s in enumerate(segs):
                 if j % 2 == 1:
                     if s.startswith("`"):
-                        out.append("\\texttt{" + esc_text(s[1:-1]).replace("\\_", "\\_") + "}")
+                        # paths and file names may break after "/" and "_" (no hyphen), or long ones overrun the margin
+                        out.append("\\texttt{" + esc_text(s[1:-1]).replace("/", "/\\allowbreak{}").replace("\\_", "\\_\\allowbreak{}") + "}")
                     else:
                         out.append(s)
                 else:
