@@ -5,6 +5,14 @@ Conventional Commits. Versions are marked by Git tags.
 
 ## [Unreleased] — `main`
 
+### Fixed — frequency-axis ticks below 1 Hz no longer all read "0" (2026-12-21)
+
+`29aa8b3`. `NonScientificAxis` truncated every tick label to an integer. With a reference set, shifts
+are often below 1 Hz, so every tick read "0". On the bench the range was −0.65…0.13 Hz and all eight
+ticks were labelled 0. Labels are now fixed-point, with as many decimals as the tick spacing needs
+(at most 6). There are none from a spacing of 1 upward, so absolute frequencies read as before. No
+"-0". New `tests/test_axis_ticks.py`; 42 tests OK.
+
 ### Carried from `impedance-analysis` — Datalog View unit note (2026-12-18)
 
 `83f5b82` (the branch's `b60da2b`): the branch's `_amplitude` files hold ppm since 2026-12-18 too.
