@@ -5,6 +5,17 @@ Conventional Commits. Versions are marked by Git tags.
 
 ## [Unreleased] — `impedance-analysis`
 
+### Research — paper pipeline reproducible from an empty results/ (review R1, 2026-12-21)
+
+`47d0aba`: the independent review `research/paper/REVISION_PLAN_v0.4.md` is versioned. `d5e79c1`: the glucose ratios to
+water are written by `run_v2.py` (both variants) instead of the figure script that ran after their consumer;
+`make_figures.py` no longer loads v0.1 results on import; `run_glucose.py` skips the DS-3 production-datalog section
+when the gitignored full datalog is absent (no manuscript number uses it) and no longer raises on NaN in numpy 1.21;
+`reproduce.py` runs the nine steps (optionally LaTeX) and writes a manifest with versions and input SHA-256;
+`compare_results.py` compares two results trees. Measured: clean run 82 s, two clean runs identical, DS-2 equal to
+the archive to 1.4e-4 Hz, two DS-3 air n = 3 sweeps move by one bin (A) / 0.05 Hz (P), four SI entries change at the
+last digit. Archived results kept as the v0.4 reference until the v0.5 regeneration.
+
 ### Fixed — full-grid PSL fit in the tests; v0.4 independent review checked (2026-12-21)
 
 `d3e2747`: `fit_phase_shifted_lorentzian(max_points=None)` fits `Constants.PSL_MAX_POINTS` (300) points, as the

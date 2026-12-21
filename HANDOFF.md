@@ -639,7 +639,8 @@ MAG/PHASE signals (software post-processing; same firmware/protocol as the class
   (untracked independent review, fact-checked 2026-12-21: nearly all claims reproduce). Marco chose path A: retrospective
   scope, KG as a consistency check passed with very good agreement, title "…dissipation tested in Newtonian liquids",
   abstract word-level edits only ("exactly", "a property of the electronics", "common to all the liquids"). Order:
-  test bug `d3e2747` (done), R1 pipeline reproducibility, R2/R4/R5/R7 analyses, then text and SI (v0.5).
+  test bug `d3e2747` (done), R1 pipeline reproducibility `d5e79c1` (done: `analysis/reproduce.py`,
+  `compare_results.py`; archived results still v0.4), R2/R4/R5/R7 analyses, then text and SI (v0.5). Review versioned `47d0aba`.
   v0.3 archived and zipped in
   `~/Documents/openqcm-paper-backup_v0.3_2aa144d_2026-12-21.zip`. The v0.3 entry below still describes the pipeline.
 - **Manuscript v0.3** (2026-12-18, `f67d6dc`): `research/paper/` — main text for Sensors (MDPI, Communication), SI,
