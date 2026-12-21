@@ -89,5 +89,44 @@ class MergeTests(unittest.TestCase):
         self.assertIs(host._legend_f.items[0][0].item, host._plt2_multiline[0])
 
 
+class _FollowHost(object):
+    _merge_follow_y = MainWindow._merge_follow_y
+
+    def __init__(self):
+        self._plt2 = pg.PlotItem()
+        self._mergeD_vb = pg.ViewBox()
+        self._plt2.vb.setYRange(0.0, 10.0, padding=0)
+        self._mergeD_vb.setYRange(100.0, 200.0, padding=0)
+        self._merge_fd = True
+        self._merge_prev_y = (0.0, 10.0)
+        self._plt2.vb.sigYRangeChanged.connect(self._merge_follow_y)
+
+
+class FollowYTests(unittest.TestCase):
+
+    def test_pan_moves_both_axes_by_the_same_fraction(self):
+        host = _FollowHost()
+        host._plt2.vb.setYRange(2.0, 12.0, padding=0)       # manual: autorange off
+        np.testing.assert_allclose(host._mergeD_vb.viewRange()[1], [120.0, 220.0])
+
+    def test_zoom_scales_both_axes(self):
+        host = _FollowHost()
+        host._plt2.vb.setYRange(0.0, 5.0, padding=0)
+        np.testing.assert_allclose(host._mergeD_vb.viewRange()[1], [100.0, 150.0])
+
+    def test_autorange_is_not_followed(self):
+        host = _FollowHost()
+        host._plt2.vb.enableAutoRange(axis="y", enable=True)
+        host._plt2.plot([0, 1], [50.0, 60.0])
+        host._plt2.vb.updateAutoRange()
+        np.testing.assert_allclose(host._mergeD_vb.viewRange()[1], [100.0, 200.0])
+
+    def test_merge_off_is_not_followed(self):
+        host = _FollowHost()
+        host._merge_fd = False
+        host._plt2.vb.setYRange(2.0, 12.0, padding=0)
+        np.testing.assert_allclose(host._mergeD_vb.viewRange()[1], [100.0, 200.0])
+
+
 if __name__ == "__main__":
     unittest.main()

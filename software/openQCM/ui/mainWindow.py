@@ -291,6 +291,7 @@ class MainWindow(QtGui.QMainWindow):
         self._merge_fd = False
         self._mergeD_vb = None
         self._mergeD_curves = {}    # overtone index -> PlotDataItem
+        self._merge_prev_y = None   # frequency Y range before its last change
         # _update_plot redraws the curves only when the
         # worker's data revision or the view state moved. _plot_dirty forces the
         # next tick to redraw (START, clear()); _plot_drawn_key is what the last
@@ -2135,8 +2136,9 @@ class MainWindow(QtGui.QMainWindow):
         self._pltD.setXLink(self._plt2)
 
         # MERGE F/D: a second ViewBox over the frequency panel's area, read by
-        # its right axis. Below the frequency ViewBox in Z, so zoom, pan,
-        # right-click and the delta cursors stay with the frequency axis.
+        # its right axis. Below the frequency ViewBox in Z, so the mouse always
+        # reaches the frequency ViewBox; _merge_follow_y carries every manual
+        # zoom or pan of its Y axis over to this one, X is linked.
         self._mergeD_vb = pg.ViewBox()
         self._mergeD_vb.setZValue(-100)
         self._mergeD_vb.setMouseEnabled(x=False, y=False)
@@ -2144,6 +2146,7 @@ class MainWindow(QtGui.QMainWindow):
         self._plt2.getAxis('right').linkToView(self._mergeD_vb)
         self._mergeD_vb.setXLink(self._plt2)
         self._plt2.vb.sigResized.connect(self._merge_geometry)
+        self._plt2.vb.sigYRangeChanged.connect(self._merge_follow_y)
         self._mergeD_vb.setVisible(False)
 
         # ---------------------------------------------------------------------
@@ -4223,10 +4226,36 @@ class MainWindow(QtGui.QMainWindow):
         if self._merge_fd:
             self._merge_geometry()
             self._mergeD_vb.enableAutoRange()
+            self._merge_prev_y = tuple(self._plt2.vb.viewRange()[1])
         self._refresh_diss_labels()
         self._sync_merged_diss()
         print(TAG, "Frequency and dissipation {}".format(
             "merged in one plot" if self._merge_fd else "in two plots"))
+
+    def _merge_follow_y(self, viewbox, y_range):
+        """A manual zoom or pan of the frequency Y axis, applied to the merged
+        dissipation axis too (Marco, 2026-12-21: the mouse moved the frequency
+        curves only).
+
+        The same affine change, not the same range: the frequency range
+        old -> new maps the dissipation range proportionally, so a wheel zoom
+        about the mouse keeps that point fixed on both axes and a pan moves both
+        by the same fraction of the plot. Automatic framing (autorange on) is
+        not followed: there each axis frames its own data. AUTO re-enables both.
+        """
+        prev = self._merge_prev_y
+        self._merge_prev_y = (float(y_range[0]), float(y_range[1]))
+        if not self._merge_fd or prev is None:
+            return
+        if self._plt2.vb.state['autoRange'][1]:
+            return
+        span = prev[1] - prev[0]
+        if span == 0:
+            return
+        lo, hi = self._mergeD_vb.viewRange()[1]
+        k = (hi - lo) / span
+        self._mergeD_vb.setYRange(lo + (y_range[0] - prev[0]) * k,
+                                  lo + (y_range[1] - prev[0]) * k, padding=0)
 
     def _sync_merged_diss(self):
         """Copy every visible dissipation curve (data and pen) to its twin on
