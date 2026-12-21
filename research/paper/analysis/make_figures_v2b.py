@@ -1,15 +1,15 @@
 # -*- coding: utf-8 -*-
 """
-make_figures_v2b.py — Figs. 5-9 of manuscript v0.3 (time traces, water estimators, water and isopropanol, glucose,
+make_figures_v2b.py — Figs. 5-8 of manuscript v0.4 (time traces, estimators in water, Kanazawa–Gordon validation,
 rotation angle; Python 3.9.12, numpy 1.21.5, pandas 1.4.2, matplotlib 3.5.1).
 Called by make_figures_v2.py, which draws Figs. 2-4 and the SI; can also be run alone:
     python make_figures_v2b.py [--out DIR]          (default ../figures_v2)
-Inputs: results/v2/asis/{shifts,t4_sweep_points,t4_ds2_datalog,phi_all,glucose_xrel}.csv, summary.json, and the two
-plot palettes of the instrument software (software/openQCM/core/constants.py, read as literals, no Qt import).
+Inputs: results/v2/asis/{shifts,t4_sweep_points,t4_ds2_datalog,phi_all,glucose_xrel,glucose_kg3_crc}.csv, summary.json,
+and the two plot palettes of the instrument software (software/openQCM/core/constants.py, read as literals, no Qt import).
 Reads results only: no fit, no refit. Lines joining points are guides to the eye. All shifts are relative to the air of
-the same dataset. Fig. 8 (b, c) divides each solution shift by the water shift at the SAME overtone; water is (0 %, 1)
-by definition; the line is sqrt(rho*eta) relative to water from the CRC table (run_glucose_kg3.py); no regression.
-Side output: results/v2/asis/glucose_ratios_to_water.csv (the 40 ratios of Fig. 8 b, c).
+the same dataset. Fig. 7 (c) divides each liquid shift by the water shift of the same instrument at the SAME overtone
+and plots it against the tabulated sqrt(rho*eta) relative to water (CRC table for glucose, run_glucose_kg3.py); no regression.
+Side output: results/v2/asis/glucose_ratios_to_water.csv (the 40 glucose ratios, input of run_glucose_kg3.py).
 """
 from pathlib import Path
 import ast
@@ -61,10 +61,9 @@ CAPTIONS = {}
 CHECKS = []
 SOURCES = {
     'fig05_time_traces': 'results/v2/asis/t4_sweep_points.csv (PSL, 45 sweeps DS-2 + 75 DS-3); t4_ds2_datalog.csv (time origin of DS-2 only)',
-    'fig06_water_estimators': 'results/v2/asis/shifts.csv (DS-2 and DS-3, water, estimators argmax_hh and psl)',
-    'fig07_water_ipa': 'results/v2/asis/shifts.csv (DS-2, water and isopropanol, psl); summary.json (tabulated sqrt(rho*eta), KG coefficient)',
-    'fig08_glucose': 'results/v2/asis/shifts.csv (DS-3, water and glucose, psl); glucose_xrel.csv (cross-check of the ratios); writes glucose_ratios_to_water.csv; KG curve from run_glucose_kg3.py (CRC 84th ed.)',
-    'fig09_phi_all_media': 'results/v2/asis/phi_all.csv',
+    'fig06_water_estimators': 'results/v2/asis/shifts.csv (DS-2 and DS-3, water, estimators argmax_hh and psl; eps_f, eps_G, r_KG1)',
+    'fig07_kg_validation': 'results/v2/asis/shifts.csv (DS-2 water and isopropanol, DS-3 water and glucose, psl); summary.json (tabulated sqrt(rho*eta)); glucose_kg3_crc.csv (glucose ratios and CRC reference)',
+    'fig08_phi': 'results/v2/asis/phi_all.csv',
 }
 
 def sel(ds, liq, est='psl'):
@@ -158,85 +157,44 @@ def time_traces():
     fig.text(.785, .893, '(b) second instrument', ha='center', fontweight='semibold', fontsize=12)
     save(fig, 'fig05_time_traces', 'PSL only; Δf_n/n and ΔΓ_n/n relative to the mean of the three air sweeps of the same dataset; DS-2 time origin = start of its datalog; lines join successive sweeps of one overtone (guide to the eye); shaded bands: plateau convention of v0.2 (DS-2 fixed at 37.25 / 61.05 min; DS-3 1.5 min before the first sweep of each phase), not a liquid-change time estimate; palettes plot_color_multi (Δf) and plot_color_multi_diss (ΔΓ) of the instrument software')
 
+EST = (('argmax_hh', 'v', False, '--'), ('psl', 'o', True, '-'))
+
+def series(ax, x, y, color, marker, filled, ls, err=None, size=7):
+    ax.plot(x, y, color=color, lw=.8, alpha=.6, ls=ls, zorder=3)
+    point(ax, x, y, color, marker, filled, err, size)
+
+def overtone_axis(ax):
+    # The fundamental is shown but excluded from the summary ranges: grey band.
+    ax.set_xticks(N); ax.set_xlim(.5, 9.5); ax.axvspan(.5, 2, color='#f1f1f1', lw=0, zorder=0)
+
 def water_comparison():
-    fig, ax = plt.subplots(2, 2, figsize=(11.8, 8.8), sharex=True, sharey='row',
-                           gridspec_kw={'height_ratios': [1.65, 1]})
-    fig.subplots_adjust(left=.105, right=.98, top=.79, bottom=.09, hspace=.15, wspace=.13)
-    fig.legend(handles=[handle('#555555', 'A: maximum of G + half-height', 'v', False),
-                        handle('#555555', 'P: phase-shifted Lorentzian'),
-                        Line2D([], [], color='#555555', label='Kanazawa–Gordon · water at 25 °C')],
-               loc='upper center', bbox_to_anchor=(.5,.955), ncol=3, fontsize=9.5)
-    for col, ds in enumerate(('DS-2', 'DS-3')):
-        s0 = sel(ds, 'water')
-        for sign in (1, -1):
-            ax[0,col].plot(s0.n, sign*s0.df_KG/s0.n, color='#555555', zorder=2)
-        ax[1,col].axhline(1, color='#555555', ls='--')
-        for est, mk, filled, size in [('argmax_hh','v',False,11), ('psl','o',True,8)]:
-            for r in sel(ds,'water',est).itertuples():
-                for row,y,err,colors in [(0,r.df_over_n,r.df_sd/r.n,FC), (0,r.dG_over_n,r.dG_sd/r.n,GC), (1,r.r_KG1,r.r_KG1_sd,FC)]:
-                    point(ax[row,col], r.n, y, colors[r.n], mk, filled, err, size)
-        ax[0,col].set_title(f'({chr(97+col)})  ' + ('first instrument' if col == 0 else 'second instrument'), pad=14)
-        ax[1,col].set_xlabel('Overtone order $n$')
-        for a in ax[:,col]: a.set_xticks(N); a.set_xlim(.5,9.5)
-    for row,label in enumerate([r'$\Delta f_n/n,\ \Delta\Gamma_n/n$ [Hz]',r'KG-1: $\Delta\Gamma_n/(-\Delta f_n)$']): ax[row,0].set_ylabel(label)
-    ax[1,0].set_ylim(.65,1.35)
-    for y,colors,lab in [(.917,FC,'Frequency / KG-1'),(.885,GC,'Half-bandwidth')]:
-        fig.legend(handles=[Line2D([],[],ls='none',label=lab)] + [handle(colors[n],f'$n={n}$') for n in N], loc='upper center', bbox_to_anchor=(.5,y), ncol=6, fontsize=9)
-    save(fig,'fig06_water_estimators','top: signed Δf_n/n and ΔΓ_n/n with ±KG for water at 25 °C (Eq. 4, measured air fundamental); bottom: r_n = ΔΓ_n/(−Δf_n), dashed y = 1; A = argmax_hh (open ▽), P = psl (filled ○); error bars: quadrature sd of the two plateaus (÷n), ratio sd propagated')
+    fig, ax = plt.subplots(2, 2, figsize=(10, 5.6), sharex=True, sharey='row', gridspec_kw={'height_ratios': [1.7, 1]})
+    for c, ds in enumerate(('DS-2', 'DS-3')):
+        a = ax[0, c]; a.axhline(0, color='#555555', lw=.9); overtone_axis(a)
+        for field, color in (('eps_f', FC[3]), ('eps_G', GC[3])):
+            for est, mk, filled, ls in EST:
+                s = sel(ds, 'water', est)
+                series(a, s.n, 100 * s[field], color, mk, filled, ls)
+        a.set_title(f'({chr(97 + c)})  ' + ('first instrument' if c == 0 else 'second instrument'), loc='left')
+        b = ax[1, c]; b.axhline(1, color='#555555', ls='--', lw=.9); overtone_axis(b)
+        for est, mk, filled, ls in EST:
+            s = sel(ds, 'water', est)
+            series(b, s.n, s.r_KG1, '#444444', mk, filled, ls, s.r_KG1_sd, 6)
+        b.set_xlabel('Overtone order $n$')
+    ax[0, 0].set_ylabel('error vs Kanazawa–Gordon [%]'); ax[1, 0].set_ylabel(r'$\Delta\Gamma_n/(-\Delta f_n)$')
+    ax[1, 0].set_ylim(.65, 1.35)
+    fig.legend(handles=[handle('#555555', 'A: maximum of G + half-height width', 'v', False), handle('#555555', 'P: phase-shifted Lorentzian'),
+                        Line2D([], [], color=FC[3], lw=2, label=r'frequency shift $\Delta f_n$'),
+                        Line2D([], [], color=GC[3], lw=2, label=r'half-bandwidth shift $\Delta\Gamma_n$')],
+               loc='upper center', ncol=4, bbox_to_anchor=(.5, 1.0))
+    fig.tight_layout(rect=(0, 0, 1, .93))
+    save(fig, 'fig06_water_estimators', 'water, both instruments; top: ε_f = Δf_n/Δf_KG − 1 and ε_Γ = ΔΓ_n/ΔΓ_KG − 1 in % (KG for water at 25 °C, measured air fundamental), estimators A = argmax_hh (open ▽, dashed) and P = psl (filled ○, solid); bottom: r_n = ΔΓ_n/(−Δf_n), dashed y = 1, error bars propagated replica sd; grey band: n = 1, excluded from the summary ranges')
 
-def kg_panel(ax, ds, liqs, relative=False):
-    coords=[]
-    for liq in liqs:
-        x = float(XR.loc[liq,'x_both_n3_9']) if relative else SUMMARY['sqrt_rhoeta'][liq]
-        for r in sel(ds,liq).itertuples(): coords.append((x,r.n,-r.df_over_sqrtn,r.dG_over_sqrtn))
-    water=sel(ds,'water')
-    slope = float(np.mean(-water[water.n>=3].df_over_sqrtn)) if relative else SUMMARY['kg_coef']['DS2']
-    xmin=min(c[0] for c in coords); xmax=max(c[0] for c in coords)
-    yvals=[v for c in coords for v in c[2:]]
-    xpad=.035 if relative else .07
-    limits=(xmin-xpad,xmax+xpad,min(yvals)-35,max(yvals)+35)
-    xx=np.linspace(0,xmax+xpad,200)
-    def draw(a, small=False):
-        a.plot(xx,slope*xx,color='#555555',lw=1.1,zorder=2)
-        for x,n,f,g in coords:
-            point(a,x,f,FC[n],size=3 if small else 5.8)
-            point(a,x,g,GC[n],filled=False,size=3 if small else 6.7)
-    draw(ax)
-    ax.set_xlim(limits[:2]); ax.set_ylim(limits[2:])
-    ax.set_ylabel(r'$-\Delta f_n/\sqrt{n},\ \Delta\Gamma_n/\sqrt{n}$ [Hz]')
-    ax.set_xlabel(r'$x_{\rm rel}=\sqrt{\rho\eta}/\sqrt{\rho\eta}_{\rm water}$' if relative else r'$\sqrt{\rho\eta}$ [kg m$^{-2}$ s$^{-1/2}$]')
-    CHECKS.append({'kg_dataset':ds,'points_in_zoom':all(limits[0]<=x<=limits[1] and limits[2]<=f<=limits[3] and limits[2]<=g<=limits[3] for x,n,f,g in coords),'observations':2*len(coords)})
-
-def kg_legends(fig, y):
-    # Separate rows retain the two application palettes and identify the physical channel.
-    for offset,colors,label,filled in [(0,FC,r'$-\Delta f_n/\sqrt{n}$',True),(-.036,GC,r'$\Delta\Gamma_n/\sqrt{n}$',False)]:
-        handles=[Line2D([],[],ls='none',label=label)] + [handle(colors[n],f'$n={n}$',filled=filled) for n in N]
-        fig.legend(handles=handles,loc='upper center',bbox_to_anchor=(.5,y+offset),ncol=6,fontsize=9,handletextpad=.3,columnspacing=1.0)
-
-def water_ipa():
-    fig,ax=plt.subplots(1,3,figsize=(15,6.3),gridspec_kw={'width_ratios':[1,1,1.4]})
-    fig.subplots_adjust(left=.058,right=.985,top=.79,bottom=.27,wspace=.31)
-    for liq in ['water','ipa']:
-        s=sel('DS-2',liq); c=MED[liq]; mk=MK[liq]
-        ax[0].plot(s.n,-s.df_KG/s.n,color=c,alpha=.6)
-        point(ax[0],s.n,-s.df_over_n,c,mk,True,s.df_sd/s.n)
-        point(ax[0],s.n,s.dG_over_n,c,mk,False,s.dG_sd/s.n,size=7)
-        ax[1].plot(s.n,s.r_KG1,color=c,lw=1)
-        point(ax[1],s.n,s.r_KG1,c,mk,True,s.r_KG1_sd)
-    ax[0].set_ylabel(r'$-\Delta f_n/n,\ \Delta\Gamma_n/n$ [Hz]')
-    ax[1].set_ylabel(r'$\Delta\Gamma_n/(-\Delta f_n)$'); ax[1].axhline(1,color='#555555'); ax[1].set_ylim(.85,1.36)
-    for a in ax[:2]: a.set_xticks(N); a.set_xlabel('Overtone order $n$'); a.set_xlim(.5,9.5)
-    kg_panel(ax[2],'DS-2',['water','ipa'])
-    for a,l,t in zip(ax,'abc',['KG-2 · normalised shifts','KG-1 · Newtonian ratio','KG-3 · liquid constants']): panel(a,l,t)
-    fig.legend(handles=[handle(MED[l],ML[l],MK[l]) for l in ['water','ipa']],loc='upper center',bbox_to_anchor=(.5,.943),ncol=2,fontsize=10)
-    kg_legends(fig,.19)
-    save(fig,'fig07_water_ipa','(a) −Δf_n/n (filled), ΔΓ_n/n (open) with KG; (b) r_n, line y = 1; (c) −Δf_n/√n and ΔΓ_n/√n against tabulated √(ρη) (water 997.05 kg/m³ · 0.890 mPa s, isopropanol 781.0 · 2.038, 25 °C) with the KG line of slope summary.json kg_coef DS2; main axes zoomed on the data, inset to the model origin (0, 0), which is not a measurement')
-
-def glucose_ratios(axes, liqs):
-    from run_glucose_kg3 import crc_reference
+def write_glucose_ratios():
+    """Write the 40 solution-to-water ratios (DS-3, P) that run_glucose_kg3.py compares with the CRC table."""
     water = sel('DS-3', 'water').set_index('n')
     rows = []
-    for liq in liqs:
+    for liq in ('water', 'gluc05', 'gluc075', 'gluc10'):
         for r in sel('DS-3', liq).itertuples():
             rf = r.df / water.loc[r.n, 'df']
             rg = r.dG / water.loc[r.n, 'dG']
@@ -248,79 +206,72 @@ def glucose_ratios(axes, liqs):
                              R_f=rf, R_Gamma=rg))
     ratios = pd.DataFrame(rows)
     assert (ratios.loc[ratios.liquid == 'water', ['R_f', 'R_Gamma']] == 1).all().all()
-    assert (ratios.loc[ratios.liquid == 'water', 'concentration_pct_wv'] == 0).all()
     ratios.to_csv(RATIOS_CSV, index=False)
-    cc = np.linspace(0, 10.4, 105)
-    kg = np.array([crc_reference(c)[3] for c in cc])
-    for ax, field, colors, filled, label in [
-            (axes[0], 'R_f', FC, True, r'$R_{f,n}=\Delta f_{n,\rm sol}/\Delta f_{n,\rm water}$'),
-            (axes[1], 'R_Gamma', GC, False, r'$R_{\Gamma,n}=\Delta\Gamma_{n,\rm sol}/\Delta\Gamma_{n,\rm water}$')]:
-        ax.plot(cc, kg, color='#555555', lw=1.6, zorder=1)
-        for n in N:
-            s = ratios[ratios.n == n].sort_values('concentration_pct_wv')
-            ax.plot(s.concentration_pct_wv, s[field], color=colors[n], lw=.8, alpha=.7, zorder=2)
-            point(ax, s.concentration_pct_wv, s[field], colors[n], filled=filled, size=7 if filled else 8)
-        ax.set_xlim(-.4, 10.4); ax.set_ylim(.985, 1.21)
-        ax.set_xticks([0, 5, 7.5, 10]); ax.set_yticks([1, 1.05, 1.10, 1.15, 1.20])
-        ax.set_xlabel('Glucose concentration [% w/v]')
-        ax.set_ylabel(label)
-        nlegend(ax, colors)
-    CHECKS.append({'figure': 'fig08_glucose', 'ratio_values_match_existing_analysis': True,
-                   'water_at_0_percent_1': True, 'ratios': 2*len(ratios), 'kg_curve': 'CRC 84th ed. p. 8-64, 20 C',
-                   'kg_curve_at_5_7.5_10': [round(float(crc_reference(c)[3]), 4) for c in (5, 7.5, 10)],
-                   'x_is_sample_concentration_pct_wv': True, 'same_y_limits_for_both_channels': True,
-                   'all_ratios_visible': bool(ratios[['R_f', 'R_Gamma']].ge(.985).all().all()
-                                             and ratios[['R_f', 'R_Gamma']].le(1.21).all().all())})
 
-def glucose():
-    fig, ax = plt.subplots(1, 3, figsize=(15, 5.6))
-    fig.subplots_adjust(left=.06, right=.985, top=.78, bottom=.13, wspace=.32)
-    liqs = ['water', 'gluc05', 'gluc075', 'gluc10']
-    for liq in liqs:
-        s = sel('DS-3', liq); c = MED[liq]; mk = MK[liq]
-        ax[0].plot(s.n, s.r_KG1, color=c, lw=1)
-        point(ax[0], s.n, s.r_KG1, c, mk, True, s.r_KG1_sd, size=7)
-    ax[0].set_ylabel(r'$\Delta\Gamma_n/(-\Delta f_n)$'); ax[0].axhline(1, color='#555555', ls='--'); ax[0].set_ylim(.8, 1.10)
-    ax[0].set_xticks(N); ax[0].set_xlim(.5, 9.5); ax[0].set_xlabel('Overtone order $n$')
-    ax[0].legend(handles=[handle(MED[l], ML[l], MK[l]) for l in liqs], loc='lower left',
-                 bbox_to_anchor=(0, 1.015), ncol=2, borderaxespad=0, fontsize=9, columnspacing=1.5)
-    glucose_ratios(ax[1:], liqs)
-    for a, l in zip(ax, 'abc'):
-        a.set_title(f'({l})', loc='left', pad=46, fontweight='semibold')
-    save(fig, 'fig08_glucose', '(a) r_n = ΔΓ_n/(−Δf_n) for water and glucose 5, 7.5, 10 % w/v, dashed y = 1; (b) R_f,n, (c) R_Γ,n = solution shift / water shift at the same n against nominal concentration (% w/v), with √(ρη)/√(ρη)_water from CRC 84th ed. p. 8-64 (20 °C; 7.5 % = 1:1 mix of 5 and 10 %; run_glucose_kg3.crc_reference); thin lines join points, no error bars on the ratios')
+def kg_validation():
+    crc = pd.read_csv(DATA / 'glucose_kg3_crc.csv')
+    fig = plt.figure(figsize=(13, 4.8))
+    gs = fig.add_gridspec(2, 3, width_ratios=[1, 1, 1.25], height_ratios=[2.3, 1], wspace=.3, hspace=.08,
+                          left=.06, right=.99, top=.92, bottom=.14)
+    a1 = fig.add_subplot(gs[:, 0]); a2 = fig.add_subplot(gs[:, 1], sharey=a1)
+    for a, ds, liqs, title in ((a1, 'DS-2', ['water', 'ipa'], '(a)  KG-1, first instrument'),
+                               (a2, 'DS-3', ['water', 'gluc05', 'gluc075', 'gluc10'], '(b)  KG-1, second instrument')):
+        a.axhline(1, color='#555555', ls='--', lw=.9); overtone_axis(a)
+        for liq in liqs:
+            s = sel(ds, liq)
+            a.plot(s.n, s.r_KG1, color=MED[liq], lw=1)
+            point(a, s.n, s.r_KG1, MED[liq], MK[liq], True, s.r_KG1_sd, size=6)
+        a.set_xlabel('Overtone order $n$'); a.set_title(title, loc='left')
+        a.legend(handles=[handle(MED[l], ML[l], MK[l]) for l in liqs], fontsize=8, loc='upper right', ncol=2)
+    a1.set_ylabel(r'$\Delta\Gamma_n/(-\Delta f_n)$'); a1.set_ylim(.8, 1.35)
+    p = fig.add_subplot(gs[0, 2]); d = fig.add_subplot(gs[1, 2], sharex=p)
+    water = sel('DS-2', 'water').set_index('n'); ipa = sel('DS-2', 'ipa').set_index('n')
+    x_ipa = SUMMARY['sqrt_rhoeta']['ipa'] / SUMMARY['sqrt_rhoeta']['water']
+    rows = [(x_ipa, n, ipa.loc[n, 'df'] / water.loc[n, 'df'], ipa.loc[n, 'dG'] / water.loc[n, 'dG']) for n in (3, 5, 7, 9)]
+    rows += [(r.x_crc, r.n, r.R_f, r.R_Gamma) for r in crc[crc.n >= 3].itertuples()]
+    xx = np.array([.98, 1.37])
+    p.plot(xx, xx, color='#555555', lw=.9); d.axhline(0, color='#555555', lw=.9)
+    for x, n, rf, rg in rows:
+        for a, yf, yg in ((p, rf, rg), (d, 100 * (rf / x - 1), 100 * (rg / x - 1))):
+            a.plot(x, yf, 'o', color=FC[n], mec='#414141', mew=.4, ms=5.5, zorder=4)
+            a.plot(x, yg, 'o', mfc='none', color=GC[n], mew=1.1, ms=6.5, zorder=4)
+    p.plot(1, 1, 'o', color=MED['water'], ms=6, zorder=4)
+    p.annotate('water', (1, 1), xytext=(1.0, 1.05), fontsize=8, ha='center')
+    p.annotate('glucose\n5, 7.5, 10 % w/v', (1.12, 1.12), xytext=(1.12, 1.22), fontsize=8, ha='center')
+    p.annotate('isopropanol', (x_ipa, x_ipa), xytext=(x_ipa - .075, 1.385), fontsize=8, ha='center')
+    p.set_xlim(*xx); p.set_ylim(.97, 1.43); plt.setp(p.get_xticklabels(), visible=False)
+    p.set_ylabel('shift ratio to water'); p.set_title(r'(c)  KG-3, $n$ = 3–9', loc='left')
+    d.set_ylim(-8, 8); d.set_ylabel('deviation [%]'); d.set_xlabel(r'tabulated $\sqrt{\rho\eta}/\sqrt{\rho\eta}_{\rm water}$')
+    handles = [Line2D([], [], ls='none', label=r'$\Delta f_n$ filled, $\Delta\Gamma_n$ open')] + [handle(FC[n], f'$n={n}$') for n in (3, 5, 7, 9)]
+    p.legend(handles=handles, fontsize=7.5, loc='upper left')
+    CHECKS.append({'figure': 'fig07_kg_validation', 'kg3_points': 2 * len(rows),
+                   'kg3_x_glucose': sorted({round(float(r[0]), 4) for r in rows[4:]}), 'kg3_x_ipa': round(x_ipa, 4)})
+    save(fig, 'fig07_kg_validation', '(a, b) r_n = ΔΓ_n/(−Δf_n) per liquid, P, dashed y = 1, grey band n = 1; (c) solution shift / water shift at the same n (P, n = 3–9; isopropanol on the first instrument, glucose on the second) against tabulated √(ρη) relative to water (isopropanol: summary.json, 25 °C; glucose: CRC 84th ed. p. 8-64, 20 °C, glucose_kg3_crc.csv), identity line = KG-3; below, deviation 100·(ratio/x − 1)')
 
 def phase():
-    fig, ax = plt.subplots(1, 2, figsize=(13, 5.6), sharey=True)
-    fig.subplots_adjust(left=.075, right=.985, top=.80, bottom=.13, wspace=.08)
-    mk = dict(air='o', water='s', ipa='^', gluc05='D', gluc075='v', gluc10='^')
-    for a, ds, media, title in [(ax[0], 'DS-2', ['air', 'water', 'ipa'], '(a)  first instrument'),
-                                (ax[1], 'DS-3', ['air', 'water', 'gluc05', 'gluc075', 'gluc10'], '(b)  second instrument')]:
-        for med in media:
-            s = PHI[(PHI.dataset == ds) & (PHI.medium == med)].sort_values('n')
-            air = med == 'air'
-            a.plot(s.n, s.phi, color=MED[med], ls='--' if air else '-', lw=1.6 if air else 1.0, zorder=2)
-            point(a, s.n, s.phi, MED[med], mk[med], not air, s.phi_sd.fillna(0), size=7)
-        a.axhline(0, color='#777777', lw=.8); a.set_xticks(N); a.set_xlim(.5, 9.5); a.set_ylim(-35, 5)
-        a.set_xlabel('Overtone order $n$')
-        a.set_title(title, loc='left', pad=46, fontweight='semibold')
-        a.legend(handles=[handle(MED[m], ML[m], mk[m], m != 'air') for m in media], loc='lower left',
-                 bbox_to_anchor=(0, 1.015), ncol=3, borderaxespad=0, fontsize=9, columnspacing=1.5)
-    ax[0].set_ylabel(r'Rotation angle $\varphi_n$ [°]')
-    CHECKS.append({'phase_markers_at_exact_n': all(np.isin(line.get_xdata(), N).all() for a in ax for line in a.lines
-                                                   if line.get_marker() not in ('None', 'none', '', None) and len(line.get_xdata()) > 0)})
-    save(fig, 'fig09_phi_all_media', 'P fit on every sweep; mean ± sd over the three replicas per medium; one panel per instrument; air open / dashed, liquids filled / solid; the 2026-09-03 and 2026-07-28 single sweeps are in the SI only')
+    fig, a = plt.subplots(figsize=(5.2, 3.8))
+    for ds, mk, lab, color in (('DS-2', 'o', 'first instrument', MED['water']), ('DS-3', 's', 'second instrument', MED['gluc075'])):
+        t = PHI[PHI.dataset == ds]
+        air = t[t.medium == 'air'].sort_values('n')
+        liq = t[t.medium != 'air'].groupby('n').agg(f=('f_MHz', 'mean'), lo=('phi', 'min'), hi=('phi', 'max'), m=('phi', 'mean')).reset_index()
+        a.errorbar(liq.f, liq.m, yerr=[liq.m - liq.lo, liq.hi - liq.m], fmt=mk, color=color, ms=6, capsize=2.5, ls='-', lw=1, label=f'{lab}, liquids')
+        a.plot(air.f_MHz, air.phi, mk, mfc='none', color=color, ls='--', lw=1, ms=6, label=f'{lab}, air')
+    a.axhline(0, color='#777777', lw=.8)
+    a.set_xlabel('Frequency [MHz]'); a.set_ylabel(r'Rotation angle $\varphi$ [°]'); a.set_xticks([5, 15, 25, 35, 45])
+    a.legend(fontsize=8, loc='lower left')
+    fig.tight_layout()
+    save(fig, 'fig08_phi', 'P fit; liquids: mean over the liquids of each instrument, bar = min–max range of the liquid means; air: mean of three sweeps, open / dashed; x = mean resonance frequency of the overtone')
 
 def main(out=None):
-    """Draw the five figures into `out` (default ../figures_v2); return provenance rows for figure_provenance_v2.md."""
+    """Write the glucose ratios and draw the four figures into `out` (default ../figures_v2); return provenance rows for figure_provenance_v2.md."""
     global OUT
     if out is not None:
         OUT = Path(out).resolve()
     OUT.mkdir(parents=True, exist_ok=True)
     CAPTIONS.clear(); CHECKS.clear()
     with plt.style.context(['default', STYLE]):      # independent of rcParams set by the caller
-        time_traces(); water_comparison(); water_ipa(); glucose(); phase()
+        write_glucose_ratios(); time_traces(); water_comparison(); kg_validation(); phase()
     assert all(not c.get('text_outside_canvas', []) for c in CHECKS), 'Text outside canvas'
-    assert all(c.get('all_ratios_visible', True) for c in CHECKS), 'Clipped ratios'
     return [dict(figure=name, source=SOURCES[name], script='research/paper/analysis/make_figures_v2b.py', params=CAPTIONS[name])
             for name in CAPTIONS]
 

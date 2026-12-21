@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """
 make_figures_v2.py — figures of manuscript v2 (main text: ../figures_v2/figN_*.png|pdf; SI: ../figures_v2/si/figSN_*).
-Main text v0.3: Figs. 2-4 here, Figs. 5-9 by make_figures_v2b.py (called from __main__ below); Fig. 1 is drawn in Inkscape.
+Main text v0.4: Figs. 2-4 here, Figs. 5-8 by make_figures_v2b.py (called from __main__ below); Fig. 1 is drawn in Inkscape.
 Inputs: results/v2/asis/*.csv (run_v2.py), results/sweeps_asis.csv, results/glucose_sweeps_asis.csv, the raw dumps,
 the datalogs, results/forward_model.csv. Provenance: results/v2/figure_provenance_v2.md.
 Templates: T4 = time traces, two stacked panels, Δf_n/n (top) and ΔΓ_n/n (bottom), one curve per overtone;
@@ -113,25 +113,27 @@ def fig3_psl_fit(out="fig03_psl_fit"):
 
 
 def fig4_psl_bias():
-    fig, ab = plt.subplots(figsize=(3.6, 3.3))
+    fig, (ab, ar) = plt.subplots(2, 1, figsize=(3.6, 4.2), sharex=True, gridspec_kw={"height_ratios": [2.4, 1]})
     pp = pd.concat([SW2.assign(dataset="DS-2"), SW3.assign(dataset="DS-3")]); pp = pp[pp.estimator == "psl"]
     for ds, mk in (("DS-2", "o"), ("DS-3", "s")):
         for ph in ("air", "water", "ipa", "gluc05", "gluc075", "gluc10"):
             t = pp[(pp.dataset == ds) & (pp.phase == ph)]
             if t.empty: continue
             kw = dict(ms=4.5, color=MED[ph], mec="white", mew=0.5) if ds == "DS-2" else dict(ms=4.3, color=MED[ph], mfc="none", mew=0.8)
-            ab.plot(t.bias_pred, t.bias_meas, mk, **kw)
-    lim = [-760, 60]; ab.plot(lim, lim, color=TXT2, lw=0.8); ab.set_xlim(lim); ab.set_ylim(lim)
-    ab.set_xlabel("predicted, $\\Gamma\\tan(\\varphi/2)$ [Hz]"); ab.set_ylabel("measured, $f_{G\\max} - f_\\mathrm{res}$ [Hz]")
+            x = np.tan(np.radians(t.phi_deg) / 2); y = t.bias_meas / t.gamma
+            ab.plot(x, y, mk, **kw); ar.plot(x, y - x, mk, **kw)
+    lim = [-0.32, 0.08]; ab.plot(lim, lim, color=TXT2, lw=0.8); ab.set_xlim(lim); ab.set_ylim(lim)
+    ar.axhline(0, color=TXT2, lw=0.8); ar.set_ylim(-0.15, 0.15)
+    ab.set_ylabel("$(f_{G\\max} - f_\\mathrm{res})/\\Gamma$"); ar.set_ylabel("residual$/\\Gamma$"); ar.set_xlabel("$\\tan(\\varphi/2)$")
     for ph in ("air", "water", "ipa", "gluc05", "gluc075", "gluc10"): ab.plot([], [], "s", color=MED[ph], label=MEDL[ph])
     ab.plot([], [], "o", color=TXT, label="first instrument"); ab.plot([], [], "s", mfc="none", color=TXT, label="second instrument")
-    ab.legend(fontsize=6.5, loc="lower right")
+    ab.legend(fontsize=6.2, loc="lower right", borderaxespad=0.3, handlelength=1)
     fig.tight_layout()
     save(fig, "fig04_psl_bias", "results/sweeps_asis.csv, results/glucose_sweeps_asis.csv (psl rows)",
-         "bias_meas = f_Gmax − f_res(P), bias_pred = Γ_P tan(φ_P/2); one point per sweep")
+         "y = (f_Gmax − f_res(P))/Γ_P against x = tan(φ_P/2), identity = Eq. 8; residual y − x below; one point per sweep")
 
 
-# Figs. 5-9: make_figures_v2b.py
+# Figs. 5-8: make_figures_v2b.py
 
 
 # ------------------------------------------------------------------ SI figures
