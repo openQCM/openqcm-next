@@ -205,6 +205,9 @@ What is specific to this branch:
   onto `_mergeD_vb`, a ViewBox behind the frequency panel that the right axis reads. The copy happens in
   `_sync_merged_diss` at the end of every redraw, so the draw sites are untouched. ⚠️ Anything new that
   changes the dissipation curves without a redraw must call `_sync_merged_diss`.
+  Legend (layout B, chosen by Marco): one row per overtone with a `PairedSample` (frequency line beside
+  its twin). `_sync_merged_legend` rebuilds the legend only when it differs from what it should hold,
+  because other code adds plain entries by name at any time.
 
 - **Six plot targets over five scenes**, against `main`'s four over three: `_pltG` and `_pltGB`, the
   impedance dock's two views, join `_plot_menu_targets` and their canvases join the right-click

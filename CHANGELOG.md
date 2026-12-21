@@ -5,6 +5,18 @@ Conventional Commits. Versions are marked by Git tags.
 
 ## [Unreleased] — `impedance-analysis`
 
+### Changed — MERGE F/D legend: one row per overtone (2026-12-21)
+
+`0e27bc6`. Marco chose layout B from four mock-ups taken on the bench. With MERGE F/D on, each row of
+the frequency legend shows the frequency line beside its dissipation line, on a semi-opaque
+background (`PairedSample`). The separate `Γ <n>` entries are gone, so the legend drops from 10
+rows to 5.
+
+The sample is 40 px wide. The legend grid sizes a column from the sample's size hint, so a wider
+`boundingRect` alone drew over the label. `_sync_merged_legend` rebuilds the legend in overtone order
+only when it differs from what it should hold, because `_update_legend`, START and Clear add and
+remove entries by name. 120 tests OK.
+
 ### Carried from `main` — frequency-axis ticks below 1 Hz (2026-12-21)
 
 `191f416`, which is `main`'s `29aa8b3`. `NonScientificAxis` truncated every tick label to an integer.
