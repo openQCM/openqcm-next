@@ -24,6 +24,7 @@ ui/theme.py; every tunable number lives in core/constants.py.
 from openQCM.ui.mainWindow_ui import Ui_MainWindow
 
 import pyqtgraph as pg
+from pyqtgraph.graphicsItems.LegendItem import ItemSample
 
 # PyQt5 is the supported binding; PySide2 is a best-effort fallback.
 try:
@@ -73,6 +74,35 @@ from time import sleep
 # build has no sweep_data/*.txt to read and must not depend on that package
 # existing, nor pay matplotlib's import at start-up for a menu entry it hides.
 # Nothing under sweep_data/ is imported at module level from code that ships.
+
+
+class PairedSample(ItemSample):
+    """Legend sample of MERGE F/D: the frequency line and its dissipation twin
+    side by side, so one legend row names one overtone (Marco, 2026-12-21,
+    layout B). ``item`` stays the frequency line, so code that finds or
+    removes entries by item or by name keeps working."""
+
+    def __init__(self, item, twin):
+        """item: frequency PlotDataItem; twin: its dissipation twin."""
+        ItemSample.__init__(self, item)
+        self.twin = twin
+        # ⚠️ the legend's grid sizes a column from the sample's size hint, not
+        # from boundingRect: a plain ItemSample gets a 0-wide column and draws
+        # into the 25 px spacing before the label. Forty pixels would cover the
+        # label's first letters (bench screenshot, 2026-12-21), so say it.
+        self.setMinimumWidth(40)
+        self.setMaximumWidth(40)
+
+    def boundingRect(self):
+        """Twice the width of a plain sample: two short lines."""
+        return QtCore.QRectF(0, 0, 40, 20)
+
+    def paint(self, p, *args):
+        """Frequency pen on the left half, dissipation pen on the right."""
+        p.setPen(pg.mkPen(self.item.opts['pen']))
+        p.drawLine(0, 11, 18, 11)
+        p.setPen(pg.mkPen(self.twin.opts['pen']))
+        p.drawLine(22, 11, 40, 11)
 
 
 # the identification number as the board reports it: one compact
@@ -261,7 +291,6 @@ class MainWindow(QtGui.QMainWindow):
         self._merge_fd = False
         self._mergeD_vb = None
         self._mergeD_curves = {}    # overtone index -> PlotDataItem
-        self._mergeD_legend = {}    # overtone index -> legend name shown
         # _update_plot redraws the curves only when the
         # worker's data revision or the view state moved. _plot_dirty forces the
         # next tick to redraw (START, clear()); _plot_drawn_key is what the last
@@ -4201,49 +4230,80 @@ class MainWindow(QtGui.QMainWindow):
 
     def _sync_merged_diss(self):
         """Copy every visible dissipation curve (data and pen) to its twin on
-        the merged ViewBox, and keep the frequency legend's entries for them.
+        the merged ViewBox, and keep the frequency legend in step.
         The copies hold exactly what the dissipation panel was handed --
         reference, N-SCALE and D/Gamma already applied -- so the two views
         cannot disagree. With MERGE F/D off the twins are hidden."""
         if self._mergeD_vb is None:
             return
-        lines = {}
+        lines = {}      # overtone index -> (frequency line, dissipation line)
         if self._merge_fd:
             if self._get_source() == SourceType.multiscan:
                 for idx, line in enumerate(self._pltD_multiline):
-                    if line is not None and self.scan_selector[idx]:
-                        lines[idx] = line
+                    if (line is not None and self.scan_selector[idx]
+                            and self._plt2_multiline[idx] is not None):
+                        lines[idx] = (self._plt2_multiline[idx], line)
             elif (self._get_source() == SourceType.serial
-                  and self._pltD_line is not None):
+                  and self._pltD_line is not None and self._plt2_line is not None):
                 idx = self._overtones_number_all - self.ui.cBox_Speed.currentIndex() - 1
                 if 0 <= idx < len(Constants.name_legend):
-                    lines[idx] = self._pltD_line
-        symbol = "\u0393" if self._diss_mode == "G" else "D"
+                    lines[idx] = (self._plt2_line, self._pltD_line)
         for idx in range(len(Constants.name_legend)):
             twin = self._mergeD_curves.get(idx)
-            shown = self._mergeD_legend.get(idx)
             if idx not in lines:
                 if twin is not None:
                     twin.setVisible(False)
-                if shown is not None:
-                    self._legend_f.removeItem(shown)
-                    del self._mergeD_legend[idx]
                 continue
             if twin is None:
                 twin = pg.PlotDataItem()
                 self._mergeD_vb.addItem(twin)
                 self._mergeD_curves[idx] = twin
-            x, y = lines[idx].getData()
+            x, y = lines[idx][1].getData()
             if x is None or y is None:
                 x, y = [], []
-            twin.setData(x=x, y=y, pen=pg.mkPen(lines[idx].opts['pen']))
+            twin.setData(x=x, y=y, pen=pg.mkPen(lines[idx][1].opts['pen']))
             twin.setVisible(True)
-            name = "{} {}".format(symbol, Constants.name_legend[idx])
-            if shown != name:
-                if shown is not None:
-                    self._legend_f.removeItem(shown)
-                self._legend_f.addItem(twin, name)
-                self._mergeD_legend[idx] = name
+        self._sync_merged_legend(lines)
+
+    def _sync_merged_legend(self, lines):
+        """Frequency legend, layout B: with MERGE F/D on, one row per overtone
+        whose sample is the frequency line beside its dissipation twin
+        (PairedSample), on a semi-opaque background; off, the plain samples.
+
+        The other legend code (_update_legend, START, Clear) adds and removes
+        plain entries by name at any time, so this compares what the legend
+        holds with what it should hold and rebuilds it in overtone order
+        only when they differ."""
+        legend = self._legend_f
+        wanted = []
+        for sample, label in legend.items:
+            idx = (Constants.name_legend.index(label.text)
+                   if label.text in Constants.name_legend else None)
+            if idx in lines:
+                wanted.append((idx, label.text, lines[idx][0], self._mergeD_curves[idx]))
+            else:
+                wanted.append((idx, label.text, sample.item, None))
+        # with MERGE on, every merged overtone is listed even if nothing else added it
+        listed = {w[0] for w in wanted}
+        for idx in sorted(lines):
+            if idx not in listed:
+                wanted.append((idx, Constants.name_legend[idx], lines[idx][0],
+                               self._mergeD_curves[idx]))
+        wanted.sort(key=lambda w: (w[0] is None, w[0]))
+        have = [(label.text, sample.item, getattr(sample, "twin", None))
+                for sample, label in legend.items]
+        if have != [(w[1], w[2], w[3]) for w in wanted]:
+            for name in [label.text for _, label in legend.items]:
+                legend.removeItem(name)
+            for _, name, item, twin in wanted:
+                legend.addItem(PairedSample(item, twin) if twin is not None else item, name)
+        if self._merge_fd:
+            bg = self.ui.pltB.backgroundBrush().color()
+            bg.setAlpha(210)
+            legend.opts['brush'] = pg.mkBrush(bg)
+        else:
+            legend.opts['brush'] = pg.mkBrush(None)
+        legend.update()
 
     def _set_diss_mode(self, index):
         """Switch the dissipation panel between D and Gamma (display only)."""

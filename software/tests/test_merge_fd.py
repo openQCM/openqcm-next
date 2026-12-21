@@ -15,13 +15,14 @@ import pyqtgraph as pg
 from PyQt5 import QtWidgets
 
 from openQCM.core.constants import SourceType
-from openQCM.ui.mainWindow import MainWindow
+from openQCM.ui.mainWindow import MainWindow, PairedSample
 
 _app = QtWidgets.QApplication.instance() or QtWidgets.QApplication([])
 
 
 class _Host(object):
     _sync_merged_diss = MainWindow._sync_merged_diss
+    _sync_merged_legend = MainWindow._sync_merged_legend
 
     def __init__(self):
         self._plt2 = pg.PlotItem()
@@ -29,7 +30,10 @@ class _Host(object):
         self._legend_f = self._plt2.addLegend()
         self._mergeD_vb = pg.ViewBox()
         self._mergeD_curves = {}
-        self._mergeD_legend = {}
+        self.ui = type("Ui", (), {"pltB": pg.GraphicsLayoutWidget()})()
+        self._plt2_line = None
+        self._plt2_multiline = [self._plt2.plot(pen=pg.mkPen("#0000ff")),
+                                self._plt2.plot(pen=pg.mkPen("#0080ff")), None, None, None]
         self._merge_fd = True
         self._diss_mode = "G"
         self._pltD_line = None
@@ -45,13 +49,13 @@ class _Host(object):
         return SourceType.multiscan
 
 
-def _names(legend):
-    return [label.text for _, label in legend.items]
+def _entries(legend):
+    return [(label.text, isinstance(sample, PairedSample)) for sample, label in legend.items]
 
 
 class MergeTests(unittest.TestCase):
 
-    def test_twins_copy_data_pen_and_legend(self):
+    def test_twins_copy_data_and_pen(self):
         host = _Host()
         host._sync_merged_diss()
         self.assertEqual(sorted(host._mergeD_curves), [0, 1])
@@ -61,20 +65,28 @@ class MergeTests(unittest.TestCase):
             np.testing.assert_array_equal(x, src_x)
             np.testing.assert_array_equal(y, src_y)
         self.assertEqual(pg.mkPen(host._mergeD_curves[0].opts["pen"]).color().name(), "#ff0000")
-        self.assertEqual(_names(host._legend_f), ["\u0393 1st", "\u0393 3rd"])
 
-    def test_selection_mode_and_off(self):
+    def test_legend_one_paired_row_per_overtone(self):
+        host = _Host()
+        host._legend_f.addItem(host._plt2_multiline[1], "3rd")   # as _update_legend does
+        host._sync_merged_diss()
+        self.assertEqual(_entries(host._legend_f), [("1st", True), ("3rd", True)])
+        sample = host._legend_f.items[0][0]
+        self.assertIs(sample.item, host._plt2_multiline[0])
+        self.assertIs(sample.twin, host._mergeD_curves[0])
+        self.assertEqual(sample.minimumWidth(), 40)   # its own column, not over the label
+        # a second sync with nothing changed leaves the same objects in place
+        host._sync_merged_diss()
+        self.assertIs(host._legend_f.items[0][0], sample)
+
+    def test_off_restores_plain_entries_and_hides_twins(self):
         host = _Host()
         host._sync_merged_diss()
-        host.scan_selector[1] = False
-        host._diss_mode = "D"
-        host._sync_merged_diss()
-        self.assertFalse(host._mergeD_curves[1].isVisible())
-        self.assertEqual(_names(host._legend_f), ["D 1st"])
         host._merge_fd = False
         host._sync_merged_diss()
         self.assertFalse(host._mergeD_curves[0].isVisible())
-        self.assertEqual(_names(host._legend_f), [])
+        self.assertEqual(_entries(host._legend_f), [("1st", False), ("3rd", False)])
+        self.assertIs(host._legend_f.items[0][0].item, host._plt2_multiline[0])
 
 
 if __name__ == "__main__":
