@@ -808,13 +808,33 @@ class ElapsedTimeAxis(AxisItem):
 
 
 class NonScientificAxis(AxisItem):
-    """Axis that labels ticks as plain integers instead of pyqtgraph's
-    scientific (SI-prefixed) notation."""
+    """Axis that labels ticks in plain fixed-point notation instead of
+    pyqtgraph's scientific (SI-prefixed) notation."""
+
+    # decimals never go past this, whatever the zoom
+    MAX_DECIMALS = 6
 
     def __init__(self, *args, **kwargs):
         """Same arguments as pyqtgraph.AxisItem."""
         super(NonScientificAxis, self).__init__(*args, **kwargs)
 
     def tickStrings(self, values, scale, spacing):
-        """pyqtgraph hook: each tick value truncated to int."""
-        return [int(value*1) for value in values]
+        """pyqtgraph hook: fixed-point labels with as many decimals as the
+        tick spacing needs -- none from a spacing of 1 up, so absolute
+        frequencies read as before.
+
+        ⚠️ It used to truncate every tick to int: with a reference set the
+        frequency shifts are often below 1 Hz, and every tick read "0"
+        (bench, 2026-12-21: range -0.65..0.13 Hz, eight ticks labelled 0).
+        """
+        step = abs(spacing * scale)
+        places = 0
+        if 0 < step < 1:
+            places = min(self.MAX_DECIMALS, int(np.ceil(-np.log10(step) - 1e-9)))
+        labels = []
+        for value in values:
+            text = "{:.{}f}".format(value * scale, places)
+            if float(text) == 0:
+                text = text.lstrip("-")       # no "-0" / "-0.0"
+            labels.append(text)
+        return labels
