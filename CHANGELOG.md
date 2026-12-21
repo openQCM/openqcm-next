@@ -5,6 +5,21 @@ Conventional Commits. Versions are marked by Git tags.
 
 ## [Unreleased] — `impedance-analysis`
 
+### Fixed — full-grid PSL fit in the tests; v0.4 independent review checked (2026-12-21)
+
+`d3e2747`: `fit_phase_shifted_lorentzian(max_points=None)` fits `Constants.PSL_MAX_POINTS` (300) points, as the
+code always did; the docstring said "None = all" and the tests used None for the full grid, so the DS-2 regression
+bounded the 300-point fit against the full-grid research values and the decimation test compared the 300-point fit
+with itself. The full grid is `max_points=0`; the regression now holds it to 1e-3 Hz (measured 3.7e-6 / 8.1e-6 Hz on
+f / Γ), the decimation test bounds full vs 300 at 0.2 % of Γ (measured 3.4 Hz on a 2.1 kHz synthetic with 0.2 % white
+noise). Production unchanged. Measured full vs 300 on the 120 research sweeps: < 0.6 Hz.
+`research/paper/REVISION_PLAN_v0.4.md` (untracked independent review, proposes a major revision) was fact-checked
+claim by claim: nearly everything reproduces; two slips (R6 Γ minimum at n = 7, not 9; R3 "by construction" not in
+the text); three findings it missed (this test bug, line 99 temperature claim, Data Availability calibration
+folders). Marco's decision: path A (retrospective scope, KG as a consistency check that the data pass with very
+good agreement), title "…dissipation tested in Newtonian liquids", abstract with word-level edits only. Order: this
+fix, then pipeline reproducibility (R1), sensitivity and covariance analyses (R2, R4, R5, R7), then the text.
+
 ### Research — manuscript v0.4: no em dash, SI review copy, software pointer (2026-12-21)
 
 `32eec1c`: no em dash in `manuscript.md` and the SI (SI empty cells read "n/a"). `6d12012`: `md2tex.py` also writes

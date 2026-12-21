@@ -636,7 +636,10 @@ MAG/PHASE signals (software post-processing; same firmware/protocol as the class
   no BOM exists in the repo); (2) back-matter placeholders (authors, contributions, funding, conflicts; SI header
   still "working group"); (3) optional DS-3 metadata (board, DDS clock, crystal, now "not recorded");
   (4) Marco's step-by-step corrections from `main_review.pdf` / `si_review.pdf`; (5) `research/paper/REVISION_PLAN_v0.4.md`
-  (untracked, not written in the v0.4 session; proposes a major revision for v0.5): Marco decides whether to use it.
+  (untracked independent review, fact-checked 2026-12-21: nearly all claims reproduce). Marco chose path A: retrospective
+  scope, KG as a consistency check passed with very good agreement, title "…dissipation tested in Newtonian liquids",
+  abstract word-level edits only ("exactly", "a property of the electronics", "common to all the liquids"). Order:
+  test bug `d3e2747` (done), R1 pipeline reproducibility, R2/R4/R5/R7 analyses, then text and SI (v0.5).
   v0.3 archived and zipped in
   `~/Documents/openqcm-paper-backup_v0.3_2aa144d_2026-12-21.zip`. The v0.3 entry below still describes the pipeline.
 - **Manuscript v0.3** (2026-12-18, `f67d6dc`): `research/paper/` — main text for Sensors (MDPI, Communication), SI,
