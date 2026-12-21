@@ -17,7 +17,7 @@ LIQ = {"water": "water", "ipa": "isopropanol", "gluc05": "glucose 5 %", "gluc075
 
 def f(x, nd=1, sign=False):
     if x is None or (isinstance(x, float) and not np.isfinite(x)):
-        return "—"
+        return "n/a"
     return ("%+." + str(nd) + "f") % x if sign else ("%." + str(nd) + "f") % x
 
 
@@ -38,7 +38,7 @@ def t_phases():
 def t_shifts(ests):
     sh = pd.read_csv(os.path.join(R, "shifts.csv")); rows = []
     for _, r in sh[sh.estimator.isin(ests)].iterrows():
-        rows.append([r.dataset, LIQ[r.liquid], str(int(r.n)), LAB[r.estimator], "%.0f ± %.0f" % (r.df, r.df_sd), f(r.df_over_n, 0), ("%.0f ± %.0f" % (r.dG, r.dG_sd)) if np.isfinite(r.dG) else "—", f(r.dG_over_n, 0),
+        rows.append([r.dataset, LIQ[r.liquid], str(int(r.n)), LAB[r.estimator], "%.0f ± %.0f" % (r.df, r.df_sd), f(r.df_over_n, 0), ("%.0f ± %.0f" % (r.dG, r.dG_sd)) if np.isfinite(r.dG) else "n/a", f(r.dG_over_n, 0),
                      f(r.df_KG, 0), f(100 * r.eps_f, 1, True), f(100 * r.eps_G, 1, True), f(r.r_KG1, 3), f(r.dD_ppm, 1)])
     return table(["dataset", "liquid", "n", "est.", "Δf [Hz]", "Δf/n", "ΔΓ [Hz]", "ΔΓ/n", "Δf_KG", "ε_f [%]", "ε_Γ [%]", "r = ΔΓ/(−Δf)", "ΔD [10⁻⁶]"], rows)
 

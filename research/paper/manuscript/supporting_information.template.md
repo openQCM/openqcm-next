@@ -1,8 +1,8 @@
 ---
-title: "Supporting Information — QCM impedance analysis with a DDS and a gain–phase detector: admittance reconstruction, overtone frequency and dissipation validated in Newtonian liquids"
+title: "Supporting Information: QCM impedance analysis with a DDS and a gain–phase detector: admittance reconstruction, overtone frequency and dissipation validated in Newtonian liquids"
 author:
   - "openQCM NEXT impedance-analysis working group"
-date: "Draft v0.4 — 2026-12-21"
+date: "Draft v0.4, 2026-12-21"
 bibliography: ../literature/references.bib
 ---
 

@@ -216,7 +216,7 @@ REVIEW = "\\usepackage[displaymath,mathlines]{lineno}\n\\renewcommand\\linenumbe
 def write(md, tex, figprefix="figures/", si=False, review=False):
     meta, body = convert(md, figprefix, si)
     title = inline(meta.get("title", ""))
-    date = meta.get("date", "") + (" — review copy with line numbers" if review else "")
+    date = meta.get("date", "") + (", review copy with line numbers" if review else "")
     head = PREAMBLE % (os.path.basename(md), title, esc_text(date))
     if review:
         head = head.replace("\\usepackage{hyperref}\n", REVIEW + "\\usepackage{hyperref}\n").replace("\\begin{document}\n", "\\begin{document}\n\\linenumbers\n")
