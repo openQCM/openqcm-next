@@ -5,6 +5,27 @@ Conventional Commits. Versions are marked by Git tags.
 
 ## [Unreleased] — `impedance-analysis`
 
+### Fixed — MERGE F/D: zoom and pan move both axes; one X authority (2026-12-21)
+
+Marco reported two problems in the merged view: the mouse moved the frequency curves only, and the X
+scale did not update correctly.
+
+- **Zoom and pan** (`860d84d`). `_merge_follow_y` applies every manual change of the frequency Y range
+  to the dissipation axis as the same affine change. A wheel zoom keeps the point under the mouse fixed
+  on both axes, and a pan moves both by the same fraction of the plot. Automatic framing is not
+  followed. Bench, scripted: a zoom of 0.5 halved the span of the dissipation axis (0.190 → 0.095), and
+  a +20 % pan moved it by +20 % of its span.
+- **X scale** (`8b5d23c`). The dissipation ViewBox and the hidden dissipation plot both drove the X
+  axis. The hidden plot's range was about 2 s off because its geometry differs. Linked ViewBoxes push
+  their range to each other, and each push turns the receiver's X autorange off. After AUTO the
+  frequency X autorange stayed OFF, and the axis moved only because the dissipation ViewBox pushed it.
+  Now the dissipation ViewBox autoranges Y only, and the hidden plot is unlinked while the view is
+  merged. Same run after the fix: the frequency X autorange stays on after AUTO.
+- The "3 s past the data" seen on the X axis is pyqtgraph's normal autorange padding, 4.4 % of the span
+  before and after the fix. It is not a defect.
+
+124 tests OK.
+
 ### Changed — MERGE F/D legend: one row per overtone (2026-12-21)
 
 `0e27bc6`. Marco chose layout B from four mock-ups taken on the bench. With MERGE F/D on, each row of

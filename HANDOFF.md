@@ -208,6 +208,10 @@ What is specific to this branch:
   Legend (layout B, chosen by Marco): one row per overtone with a `PairedSample` (frequency line beside
   its twin). `_sync_merged_legend` rebuilds the legend only when it differs from what it should hold,
   because other code adds plain entries by name at any time.
+  ⚠️ In the merged view the frequency ViewBox is the only X authority (`8b5d23c`). The dissipation
+  ViewBox autoranges Y only, and the hidden dissipation plot is unlinked. Linked ViewBoxes push ranges
+  aligned by screen geometry, and each push turns the receiver's X autorange off. A manual Y zoom or
+  pan reaches the right axis through `_merge_follow_y`.
 
 - **Six plot targets over five scenes**, against `main`'s four over three: `_pltG` and `_pltGB`, the
   impedance dock's two views, join `_plot_menu_targets` and their canvases join the right-click
