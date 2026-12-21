@@ -2,7 +2,7 @@
 
 > Technical starting point to continue development of the software and of the
 > `impedance-analysis` branch. Working language: Italian in chat, English in the repo.
-> Last updated: 2026-12-17.
+> Last updated: 2026-12-21.
 >
 > Starting a new session: paste [`docs/SESSION_PROMPT.md`](docs/SESSION_PROMPT.md)
 > as the first message. It is a shortcut into this file, not a replacement for it. On this branch the
@@ -195,6 +195,12 @@ What is specific to this branch:
   branches are meant to behave differently. Specified, not drift; do not reconcile it in either
   direction. `main`'s HANDOFF §3 carries the rest of the control's rules, and the shared gate reads
   which contract to assert from the environment so it runs on both worktrees.
+
+- **Multiscan display defaults** (2026-12-21, `d17aa9b`, Marco). At launch the dissipation panel shows Γ,
+  and START in multiscan turns N-SCALE on. After the warm-up `_auto_reference_step` sets the reference
+  of each overtone from its first finite F and D. It is called before the redraw, outside the
+  reference-set branch: a first version placed it inside that branch, where it could never run while
+  the flag was still False, and the bench run caught it. Three `Constants` switches turn each one off.
 
 - **Six plot targets over five scenes**, against `main`'s four over three: `_pltG` and `_pltGB`, the
   impedance dock's two views, join `_plot_menu_targets` and their canvases join the right-click

@@ -5,6 +5,27 @@ Conventional Commits. Versions are marked by Git tags.
 
 ## [Unreleased] — `impedance-analysis`
 
+### Changed — multiscan display defaults: N-SCALE, Γ panel, automatic SET REF (2026-12-21)
+
+`d17aa9b`, Marco's request. Display only: buffers and datalog are unchanged.
+
+- **Γ at launch.** The dissipation panel shows the bandwidth Γ in Hz when the program starts. The
+  `diss_panel_default` constant sets this.
+- **N-SCALE on.** START in multiscan turns N-SCALE on. The `multiscan_auto_nscale` constant sets
+  this.
+- **Automatic SET REF.** After the warm-up, each overtone takes its first finite F and D as its
+  reference. The `multiscan_auto_reference` constant sets this, and the code is
+  `MainWindow._auto_reference_step`.
+  - A NaN is never stored. An overtone discarded by Peak Detection, or with no measurable band on its
+    first sweep, waits for a valid sweep.
+  - Pressing SET/UNSET REF meanwhile cancels what is still pending.
+  - The System Log gets one "Reference set automatically on <n> at sweep k" line per overtone.
+- **Axis label.** The per-tick reset of the frequency-axis label now keeps N-SCALE's "/ n".
+
+Bench test on board 193300101 (`autoref_hw.py`, audit harness): Peak Detection, then multiscan for
+150 s. All five overtones were referenced at sweep 9, the first after the warm-up of 8. The
+datalog holds absolute values. New `tests/test_auto_reference.py` (4 tests); 114 tests OK.
+
 ### Research — manuscript v0.4: MDPI structure and new figures (2026-12-21)
 
 `8279752`: new Figs. 4 (displacement of the conductance maximum in units of Γ against tan(φ/2), residual panel),
