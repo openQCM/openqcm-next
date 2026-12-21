@@ -4,7 +4,7 @@ md2tex.py — converts the manuscript and the Supporting Information (the constr
 manuscript/*.md) to LaTeX for arXiv, without pandoc.
 
     python md2tex.py            → arxiv/main.tex, arxiv/si.tex, arxiv/figures/*.pdf|png, arxiv/references.bib
-                                  + arxiv/main_review.tex: the same main text with continuous line numbers
+                                  + arxiv/main_review.tex and si_review.tex: main text and SI with continuous line numbers
                                   (lineno, numbers also on display equations), for annotating the PDF in review; not for submission.
 
 Supported: YAML front matter (title, date, abstract); # / ## headings; paragraphs; **bold**, *italic*; $...$ and $$...$$
@@ -241,3 +241,4 @@ if __name__ == "__main__":
     write(os.path.join(MS, "manuscript.md"), os.path.join(AX, "main.tex"))
     write(os.path.join(MS, "manuscript.md"), os.path.join(AX, "main_review.tex"), review=True)
     write(os.path.join(MS, "supporting_information.md"), os.path.join(AX, "si.tex"), si=True)
+    write(os.path.join(MS, "supporting_information.md"), os.path.join(AX, "si_review.tex"), si=True, review=True)
