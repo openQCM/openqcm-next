@@ -5,6 +5,23 @@ Conventional Commits. Versions are marked by Git tags.
 
 ## [Unreleased] — `impedance-analysis`
 
+### Added — MERGE F/D: dissipation on the frequency panel's right axis, a trial (2026-12-21)
+
+`908a81a`, Marco's request. This is a first trial and is off by default (`Constants.plot_merge_freq_diss`).
+
+- **Button.** MERGE F/D is a checkable button in Plot Controls, styled like N-SCALE.
+- **Plot.** A second ViewBox behind the frequency panel holds a copy of every visible dissipation
+  curve. The right axis reads it. `_sync_merged_diss` copies the data and the pen after each redraw,
+  so the reference, N-SCALE and the D/Γ choice are already applied.
+- **Legend.** The frequency legend lists the copies as `Γ <n>` or `D <n>`.
+- **Layout.** The dissipation canvas is hidden; its readout card and the D/Γ selector stay.
+- **Mouse.** Zoom, pan, the right-click menu and the Δ cursors act on the frequency axis only.
+  AUTO also rescales the right axis.
+
+Display only. Bench test on board 193300101: multiscan for 200 s with the view merged. All five
+copies were visible, with the same data as the dissipation panel. New `tests/test_merge_fd.py`;
+116 tests OK.
+
 ### Changed — multiscan display defaults: N-SCALE, Γ panel, automatic SET REF (2026-12-21)
 
 `d17aa9b`, Marco's request. Display only: buffers and datalog are unchanged.

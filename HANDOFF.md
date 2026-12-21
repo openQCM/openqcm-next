@@ -201,6 +201,10 @@ What is specific to this branch:
   of each overtone from its first finite F and D. It is called before the redraw, outside the
   reference-set branch: a first version placed it inside that branch, where it could never run while
   the flag was still False, and the bench run caught it. Three `Constants` switches turn each one off.
+- **MERGE F/D** (2026-12-21, `908a81a`, a trial, off by default). The dissipation curves are copied
+  onto `_mergeD_vb`, a ViewBox behind the frequency panel that the right axis reads. The copy happens in
+  `_sync_merged_diss` at the end of every redraw, so the draw sites are untouched. ⚠️ Anything new that
+  changes the dissipation curves without a redraw must call `_sync_merged_diss`.
 
 - **Six plot targets over five scenes**, against `main`'s four over three: `_pltG` and `_pltGB`, the
   impedance dock's two views, join `_plot_menu_targets` and their canvases join the right-click
