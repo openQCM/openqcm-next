@@ -98,9 +98,10 @@ def fit_phase_shifted_lorentzian(freq, G, f_seed, gamma_seed, band=None,
     `f_seed` and `gamma_seed` are the maximum of G and the half-height width the
     process already has; they define the window (±band·gamma_seed, or `mask`
     when given) and start the solver. The window is decimated uniformly to at
-    most `max_points` samples (Constants.PSL_MAX_POINTS; None = all): measured
-    on real sweeps, 300 points give the same f_res, Γ and φ as the full 1 Hz grid
-    to the hertz at a fifth of the cost.
+    most `max_points` samples (None = Constants.PSL_MAX_POINTS, 0 = the full
+    grid): on the 120 research sweeps of 2026-09-11 and 2024-05-29, 300 points
+    stay within 0.6 Hz of the full 1 Hz grid on f_res and Γ at a fifth of the
+    cost.
 
     Returns a PSLFit; never raises on bad data — a failed fit comes back with
     converged=False and NaNs, and `accept()` rejects it with a reason.

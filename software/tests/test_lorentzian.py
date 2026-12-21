@@ -85,11 +85,16 @@ class RotatedLorentzianTests(unittest.TestCase):
         fres, gamma, phi, gmax, off = 44940700.0, 2100.0, -28.0, 0.25e-3, 0.7e-3
         f, g = _synthetic(fres, gamma, phi, gmax, off)
         f_seed, gam_seed = _seeds(f, g)
-        full = L.fit_phase_shifted_lorentzian(f, g, f_seed, gam_seed, max_points=None)
+        full = L.fit_phase_shifted_lorentzian(f, g, f_seed, gam_seed, max_points=0)
         dec = L.fit_phase_shifted_lorentzian(f, g, f_seed, gam_seed, max_points=300)
+        self.assertGreater(full.n_fit, 300)                # the full grid is really not decimated
         self.assertLessEqual(dec.n_fit, 300)
-        self.assertLess(abs(full.fres - dec.fres), 2.0)
-        self.assertLess(abs(full.gamma - dec.gamma), 3.0)
+        # Thinning to 300 points only adds statistical scatter: on this unsmoothed
+        # sweep (0.2 % white noise) up to ~3 Hz over seeds 1-8, i.e. 0.15 % of Γ.
+        self.assertLess(abs(full.fres - fres), 1.0)
+        self.assertLess(abs(full.gamma - gamma), 1.0)
+        self.assertLess(abs(full.fres - dec.fres), 0.002 * gamma)
+        self.assertLess(abs(full.gamma - dec.gamma), 0.002 * gamma)
         self.assertLess(abs(full.phi_deg - dec.phi_deg), 0.2)
 
     def test_sign_ambiguity_is_resolved_to_positive_gmax(self):
@@ -188,10 +193,10 @@ class DumpRegressionTests(unittest.TestCase):
             fr, G = c["fr"], c["G"]
             f_arg, gam0, _ = self.lib.argmax_and_halfwidth(fr, G)
             self.assertAlmostEqual(f_arg, exp["f_argmax"], places=3, msg=key)
-            full = L.fit_phase_shifted_lorentzian(fr, G, f_arg, gam0, max_points=None)
-            self.assertLess(abs(full.fres - exp["fres"]), 0.5, key)
-            self.assertLess(abs(full.gamma - exp["gamma"]), 0.5, key)
-            self.assertLess(abs(full.phi_deg - exp["phi_deg"]), 0.05, key)
+            full = L.fit_phase_shifted_lorentzian(fr, G, f_arg, gam0, max_points=0)
+            self.assertLess(abs(full.fres - exp["fres"]), 1e-3, key)
+            self.assertLess(abs(full.gamma - exp["gamma"]), 1e-3, key)
+            self.assertLess(abs(full.phi_deg - exp["phi_deg"]), 1e-4, key)
             pub, fit = L.publish(fr, G, f_arg, gam0, estimator="lorentzian")   # the experimental mode
             self.assertEqual(pub.source, L.SOURCE_FIT, "%s: %s" % (key, pub.reason))
             self.assertLess(abs(pub.fres - exp["fres"]), 2.0, key)
