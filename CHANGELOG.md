@@ -5,6 +5,11 @@ Conventional Commits. Versions are marked by Git tags.
 
 ## [Unreleased] — `main`
 
+### Carried from `impedance-analysis` — one session per worktree (2026-12-22)
+
+`09eae33` (the branch's `931162a`), `CLAUDE.md` only: two sessions in one worktree share the git index, so each session has its own.
+The article has a branch, `paper`, that starts from `impedance-analysis` and is never merged with `main`.
+
 ### Docs — licences (2026-12-22)
 
 `2e6af3f` (cherry-pick of the branch's `1a8f458`), `d44271c`. Marco's decision: code and firmware GPL-3.0 (or later, as the

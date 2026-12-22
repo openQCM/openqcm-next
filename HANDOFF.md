@@ -1548,6 +1548,8 @@ selectable).
 
 ## 6. Conventions and gotchas
 
+- **One session per worktree** (2026-12-22): two sessions in the same one share files and git index. Table of worktrees and rules
+  in `CLAUDE.md`; commit by path, `git commit -- <files>`.
 - **Licences** (Marco, 2026-12-22): code and firmware GPL-3.0-or-later (`LICENSE`), data and texts CC BY 4.0, schematic
   CC BY-SA 4.0 (`LICENSES/`). `LICENSING.md` is the same file on both branches: a new third-party library or data sheet
   goes in its table, with the licence its authors gave it.
