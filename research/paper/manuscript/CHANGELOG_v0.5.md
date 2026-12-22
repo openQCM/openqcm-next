@@ -108,3 +108,12 @@ All twelve SI figures redrawn with the colours of the main text, now defined in 
 - **Fig. S7, defect corrected.** The points of the second instrument were drawn with a white edge and no fill, hence invisible; the values
   were already in the tables. The caption now names the six estimators and says that five widths of M lie outside the axes.
 - Legends moved off the data (S2, S3, S8, S10); S10 and S11 printed smaller; captions of S2, S11 and S12 completed.
+
+## Symbols and legends in the SI (2026-12-22)
+
+No result changed: pipeline run again from an empty results folder, every file it writes identical to the committed one.
+
+- **Subscripts.** Γ_hh, Δf_KG, ε_f, f_res and the like were printed with the underscore in the text of the SI, in the headers of its tables and
+  on the axes of Figs. S1–S3, S5, S7, S8, S10 and S12. Now set as subscripts (`md2tex.py` for the headers).
+- **Table S5.** The header "max |ε_f| [%]" was cut at its vertical bars and spread over three columns; one column now.
+- **Figs. S9 and S12.** Legends below the panels, at the size of the axis labels; in S12 each entry shows marker, line and slope.

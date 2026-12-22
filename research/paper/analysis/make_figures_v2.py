@@ -136,20 +136,24 @@ def fig4_psl_bias():
 
 # ------------------------------------------------------------------ SI figures
 def si_kg2():
-    fig, ax = plt.subplots(1, 3, figsize=(7.4, 2.9))
+    fig, ax = plt.subplots(1, 3, figsize=(7.4, 4.2))
     panels = (("DS-2", "water", "DS-2 water"), ("DS-2", "ipa", "DS-2 isopropanol"), ("DS-3", "water", "DS-3 water"))
     for k, (ds, liq, title) in enumerate(panels):
-        a = ax[k]
+        a = ax[k]; keys = []
         for est, mk, mfc in (("argmax_hh", "v", "none"), ("psl", "o", None)):
             s = sel(ds, liq, est)
             a.plot(s.n, -s.df_over_n, mk, color=BLUE, mfc=mfc if mfc else BLUE, ms=4.5, mew=0.9); a.plot(s.n, s.dG_over_n, mk, color=BROWN, mfc=mfc if mfc else BROWN, ms=4.5, mew=0.9)
             r = K2[(K2.dataset == ds) & (K2.liquid == liq) & (K2.estimator == est) & (K2.fit == "n=3-9")].iloc[0]
             nn = np.array([2.5, 10.0])
-            a.plot(nn, 10 ** (r.b_df * np.log10(nn) + (np.log10(-s[s.n == 3].df_over_n.iloc[0]) - r.b_df * np.log10(3))), ls=("--" if est == "psl" else ":"), color=BLUE, lw=0.8, label="b(Δf) = %.2f (%s)" % (r.b_df, "P" if est == "psl" else "A"))
-            a.plot(nn, 10 ** (r.b_dG * np.log10(nn) + (np.log10(s[s.n == 3].dG_over_n.iloc[0]) - r.b_dG * np.log10(3))), ls=("--" if est == "psl" else ":"), color=BROWN, lw=0.8, label="b(ΔΓ) = %.2f (%s)" % (r.b_dG, "P" if est == "psl" else "A"))
-        s0 = sel(ds, liq, "psl"); a.plot(s0.n, -s0.df_KG / s0.n, color=TXT, lw=0.9, label="KG: b = −0.5")
-        a.set_xscale("log"); a.set_yscale("log"); a.set_xticks(N); a.set_xticklabels([str(n) for n in N]); a.set_xlabel("overtone order n"); a.set_title(title, fontsize=8.5); a.legend(fontsize=5.3)
-    ax[0].set_ylabel("−Δf_n/n (blue), ΔΓ_n/n (brown) [Hz]")
+            a.plot(nn, 10 ** (r.b_df * np.log10(nn) + (np.log10(-s[s.n == 3].df_over_n.iloc[0]) - r.b_df * np.log10(3))), ls=("--" if est == "psl" else ":"), color=BLUE, lw=0.8)
+            a.plot(nn, 10 ** (r.b_dG * np.log10(nn) + (np.log10(s[s.n == 3].dG_over_n.iloc[0]) - r.b_dG * np.log10(3))), ls=("--" if est == "psl" else ":"), color=BROWN, lw=0.8)
+            for col, sym, b in ((BLUE, "−Δf", r.b_df), (BROWN, "ΔΓ", r.b_dG)):
+                keys.append(plt.Line2D([], [], color=col, marker=mk, mfc=mfc if mfc else col, ms=4.5, mew=0.9, lw=0.8, ls=("--" if est == "psl" else ":"),
+                                       label=("%s, %s:  %.2f" % ("P" if est == "psl" else "A", sym, b)).replace("-", "−")))
+        s0 = sel(ds, liq, "psl"); a.plot(s0.n, -s0.df_KG / s0.n, color=TXT, lw=0.9); keys.append(plt.Line2D([], [], color=TXT, lw=0.9, label="KG:  −0.50"))
+        a.set_xscale("log"); a.set_yscale("log"); a.set_xticks(N); a.set_xticklabels([str(n) for n in N]); a.set_xlabel("overtone order n"); a.set_title(title, fontsize=8.5)
+        a.legend(handles=keys, fontsize=8.5, title="slope, n = 3–9", title_fontsize=8.5, loc="upper center", bbox_to_anchor=(0.5, -0.17), handlelength=2.6, labelspacing=0.3)
+    ax[0].set_ylabel("−Δf$_n$/n (blue), ΔΓ$_n$/n (brown) [Hz]")
     fig.tight_layout()
     save(fig, "figS_kg2_loglog", "results/v2/asis/shifts.csv, kg2_slopes.csv", "log–log OLS on n = 3–9; lines drawn through the n = 3 point", si=True)
 
@@ -158,7 +162,7 @@ def si_estimator_errors():
     ests = ["mag_argmax", "argmax_hh", "midpoint", "sym_lin", "circle", "psl"]
     labs = {"mag_argmax": "M", "argmax_hh": "A", "midpoint": "MP", "sym_lin": "S+", "circle": "C", "psl": "P"}
     fig, ax = plt.subplots(1, 3, figsize=(7.4, 3.0))
-    for k, (col, lab, ref) in enumerate((("eps_f", "Δf / Δf_KG − 1 (water, isopropanol)", 0), ("eps_G", "ΔΓ / ΔΓ_KG − 1", 0), ("r_KG1", "ΔΓ / (−Δf), all liquids", 1))):
+    for k, (col, lab, ref) in enumerate((("eps_f", "Δf / Δf$_\\mathrm{KG}$ − 1 (water, isopropanol)", 0), ("eps_G", "ΔΓ / ΔΓ$_\\mathrm{KG}$ − 1", 0), ("r_KG1", "ΔΓ / (−Δf), all liquids", 1))):
         a = ax[k]; a.axhline(ref, color=TXT2, lw=0.8)
         for i, est in enumerate(ests):
             for ds, mk, off in (("DS-2", "o", -0.15), ("DS-3", "s", 0.15)):
@@ -179,7 +183,7 @@ def si_hh_width():
             s = BIAS[(BIAS.dataset == ds) & (BIAS.phase == ph)]
             if s.empty: continue
             ax.plot(s.hh_pred, s.hh_meas, mk, ms=5, color=MED[ph], mfc=(MED[ph] if ds == "DS-2" else "none"), mew=0.9, label="%s %s" % (ds, MEDL[ph]))
-    ax.plot([0.99, 1.09], [0.99, 1.09], color=TXT2, lw=0.8); ax.set_xlabel("√(1 + 2 tan²(φ/2))"); ax.set_ylabel("Γ_hh / Γ_P"); ax.legend(fontsize=7, loc="center left", bbox_to_anchor=(1.0, 0.5))
+    ax.plot([0.99, 1.09], [0.99, 1.09], color=TXT2, lw=0.8); ax.set_xlabel("√(1 + 2 tan²(φ/2))"); ax.set_ylabel("Γ$_\\mathrm{hh}$ / Γ$_P$"); ax.legend(fontsize=7, loc="center left", bbox_to_anchor=(1.0, 0.5))
     fig.tight_layout()
     save(fig, "figS_halfheight_width", "results/v2/asis/bias_per_overtone.csv", "mean of three sweeps per medium and overtone", si=True)
 
@@ -197,7 +201,7 @@ def si_datalogs():
     for x0, x1, ph in ((0, 37.2, "air"), (37.3, 61.0, "water"), (61.1, 75.3, "ipa")):
         for a in ax.flat: a.axvspan(x0, x1, color=MED[ph], alpha=0.08, lw=0)
     ax[0, 0].set_title("impedance chain (this work): A live", fontsize=8.5); ax[0, 1].set_title("production magnitude chain, same instants", fontsize=8.5)
-    ax[0, 0].set_ylabel("(f_n − f_n,air)/n [Hz]"); ax[1, 0].set_ylabel("D [10⁻⁶]"); ax[1, 1].set_ylabel("width at −0.3 dB [Hz]"); ax[1, 0].set_xlabel("time [min]"); ax[1, 1].set_xlabel("time [min]")
+    ax[0, 0].set_ylabel("(f$_n$ − f$_{n,\\mathrm{air}}$)/n [Hz]"); ax[1, 0].set_ylabel("D [10⁻⁶]"); ax[1, 1].set_ylabel("width at −0.3 dB [Hz]"); ax[1, 0].set_xlabel("time [min]"); ax[1, 1].set_xlabel("time [min]")
     ax[0, 0].legend(fontsize=7, loc="lower left", markerscale=4); ax[1, 0].legend(fontsize=7, loc="upper left", markerscale=4); ax[1, 1].set_yscale("log")
     fig.tight_layout()
     save(fig, "figS_datalogs_0911", "2026-09-11_12-14-42_multi.csv and _multi_amplitude.csv", "as logged; f_air = mean over 27–37 min", si=True)
@@ -205,7 +209,7 @@ def si_datalogs():
 
 def si_glucose_lines():
     g = PH[(PH.dataset == "DS-3")]
-    fig, ax = plt.subplots(1, 3, figsize=(7.4, 2.8))
+    fig, ax = plt.subplots(1, 3, figsize=(7.4, 4.0))
     conc = {"water": 0.0, "gluc05": 5.0, "gluc075": 7.5, "gluc10": 10.0}
     for n in N:
         w = g[(g.phase == "water") & (g.n == n) & (g.estimator == "psl")].iloc[0]
@@ -214,9 +218,10 @@ def si_glucose_lines():
             for liq, c in conc.items():
                 r = g[(g.phase == liq) & (g.n == n) & (g.estimator == "psl")].iloc[0]; x.append(c); y.append(r[col] - w[col])
             x = np.array(x); y = np.array(y); A = np.column_stack([x, np.ones_like(x)]); sol, *_ = np.linalg.lstsq(A, y, rcond=None)
-            shade = (FC if col == "fres" else GC)[n]; ax[j].plot(x, y, "o", ms=4, color=shade, mec="#414141", mew=0.4, zorder=3, label="n = %d: %.1f per %%" % (n, sol[0])); xx = np.array([0, 10.5]); ax[j].plot(xx, sol[0] * xx + sol[1], color=shade, lw=1.1)
+            shade = (FC if col == "fres" else GC)[n]; ax[j].plot(x, y, "o", ms=4, color=shade, mec="#414141", mew=0.4, zorder=3, label=("n = %d:  %+.1f" % (n, sol[0])).replace("-", "−")); xx = np.array([0, 10.5]); ax[j].plot(xx, sol[0] * xx + sol[1], color=shade, lw=1.1)
             ax[j].set_xlabel("glucose [% w/v]"); ax[j].set_ylabel(lab)
-    for a in ax: a.legend(fontsize=6)
+    for a, unit in zip(ax, ("Hz", "Hz", "10⁻⁶")):
+        a.legend(fontsize=8.5, title="slope [%s per %% w/v]" % unit, title_fontsize=8.5, loc="upper center", bbox_to_anchor=(0.5, -0.2), handletextpad=0.3, labelspacing=0.3)
     fig.tight_layout()
     save(fig, "figS_glucose_lines", "results/v2/asis/phases.csv (DS-3, P)", "shifts relative to the water plateau; OLS with intercept on 0, 5, 7.5, 10 % w/v", si=True)
 

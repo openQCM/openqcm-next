@@ -9,7 +9,7 @@ manuscript/*.md) to LaTeX for arXiv, without pandoc.
 
 Supported: YAML front matter (title, date, abstract); # / ## headings; paragraphs; **bold**, *italic*; $...$ and $$...$$
 with \tag{n}; [@key; @key2] and [@key, Eq. 13] citations (natbib \citep); ![caption](path) figures (one per paragraph);
-pipe tables (converted to tabularx / small longtable); numbered and bulleted lists; `code`; Unicode symbols mapped to
+pipe tables (converted to tabularx / small longtable); plain-text subscripts of symbols ("Δf_KG", in table headers); numbered and bulleted lists; `code`; Unicode symbols mapped to
 LaTeX where pdflatex needs it. Everything else is passed through.
 Cross-references: "Fig. 2a", "Eqs. (2)–(3)", "Table 1", "Section 4" (and a bare "S5" in the SI) link to the labels of the
 same document; references from the main text to the SI and back stay plain text, the two PDFs being separate files.
@@ -25,6 +25,15 @@ UNI = {"−": "$-$", "…": "\\ldots{}", "→": "$\\rightarrow$", "≈": "$\\app
 
 
 SUP = {"⁻": "-", "⁰": "0", "¹": "1", "²": "2", "³": "3", "⁴": "4", "⁵": "5", "⁶": "6", "⁷": "7", "⁸": "8", "⁹": "9", "ᐟ": "/"}
+
+
+SYM = re.compile(r"(?<!\w)(\w{1,3}\)?)_([A-Za-zΓ]+)(?!\w|\.\w)")          # "Γ_hh", "Δf_KG", "(ρη)_water": a symbol, not a file name
+
+
+def subscript(m):
+    """The subscript of a symbol written in plain text (table headers), set as in the equations."""
+    s = m.group(1)
+    return "$_{%s}$" % ("\\Gamma" if "Gamma" in s else "G\\max" if s == "Gmax" else s if len(s) == 1 else "\\mathrm{%s}" % s)
 
 
 def esc_text(t):
@@ -120,7 +129,7 @@ def inline(t):
                     else:
                         out.append(s)
                 else:
-                    s = esc_text(s)
+                    s = re.sub("\x03(.+?)\x04", subscript, esc_text(SYM.sub("\\1\x03\\2\x04", s)))
                     s = re.sub(r"\*\*(.+?)\*\*", r"\\textbf{\1}", s)
                     s = re.sub(r"(?<![\w\\])\*(?!\s)(.+?)(?<!\s)\*(?!\w)", r"\\emph{\1}", s)
                     out.append(linkrefs(s))

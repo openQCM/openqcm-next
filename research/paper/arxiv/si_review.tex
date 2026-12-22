@@ -105,7 +105,7 @@ The derivation of main-text Eqs.~(6)--(8) is written out in \texttt{notes/\allow
 
 \section{Closed-form biases of the simple estimators for a rotated Lorentzian}\label{sec:S4}
 
-With $\Delta = f_\mathrm{res} - f$ and $G - G_\mathrm{off} = A(\Gamma\cos\varphi - \Delta\sin\varphi)/(\Delta^2 + \Gamma^2)$, $dG/d\Delta = 0 \iff \sin\varphi\,\Delta^2 - 2\Gamma\cos\varphi\,\Delta - \Gamma^2\sin\varphi = 0$, whose maximum is $\Delta_\mathrm{max} = \Gamma(\cos\varphi - 1)/\sin\varphi = -\Gamma\tan(\varphi/2)$, hence $f_{G\max} = f_\mathrm{res} + \Gamma\tan(\varphi/2)$. The peak height above $G_\mathrm{off}$ is $(A/\Gamma)\cos^2(\varphi/2)$ and the curve has a negative lobe $-(A/\Gamma)\sin^2(\varphi/2)$ at $\Delta = \Gamma/\tan(\varphi/2)$. The half-height crossings (level $G_\mathrm{off}$ + half the peak height, $c = \cos^2(\varphi/2)$) solve $c\Delta^2 + 2\Gamma\sin\varphi\,\Delta + \Gamma^2(c - 2\cos\varphi) = 0$, $\Delta_\pm = \Gamma[-\sin\varphi \pm \sqrt{c(2-c)}]/c$, so $\Gamma_\mathrm{hh} = (\Delta_+ - \Delta_-)/2 = \Gamma\sqrt{(2-c)/c} = \Gamma\sqrt{1 + 2\tan^2(\varphi/2)}$ and $f_\mathrm{mid} = f_\mathrm{res} + 2\Gamma\tan(\varphi/2)$. Checked on noise-free model curves ($A$ = 1 mS, $G_\mathrm{off}$ = 0.1 mS, window $-$12\ldots{}+6 kHz; \texttt{results/\allowbreak{}v2/\allowbreak{}review/\allowbreak{}bias\_\allowbreak{}checks.md}): with the half level referred to the true $G_\mathrm{off}$, $\Gamma$\_hh/$\Gamma$ matches $\sqrt{1 + 2\tan^2(\varphi/2)}$ within 7.4 $\times$ 10$^{-5}$ and the midpoint matches $2\Gamma\tan(\varphi/2)$ within 0.002 Hz on the 1 Hz grid, for $\varphi$ = 0\ldots{}$-$40\textdegree{} and $\Gamma$ = 65 and 1600 Hz, with both crossings inside the window and convergence on finer grids. The operational estimator A takes the baseline from the first 100 samples, and on a wide resonance these lie on the dispersive tail $(A/\Delta)\sin\varphi$ and on the Lorentzian skirt: at $\Gamma$ = 1600 Hz the estimated baseline is 0.118--0.198 mS instead of 0.100, and $\Gamma$\_hh/$\Gamma$ is 0.965--0.995 for every $\varphi$, $\varphi$ = 0 included (0.983), against 1.000--1.125 in theory; at $\Gamma$ = 65 Hz the baseline is within 3.5 \% and the closed forms hold to 0.005. On the data, the widening predicted by Eq.~(5) with the fitted angles is +1.4\ldots{}+7.9 \% on the liquid sweeps ($n$ = 3--9); the narrowing of the half-height width in liquid (\hyperref[fig:S10]{Fig.~S10}) is this baseline effect, not a crossing cut by the window, which does not occur. The argmax bias does not depend on the baseline ($-$3.0/$-$2.8 Hz at $\varphi$ = $-$5\textdegree{}, $\Gamma$ = 65 Hz \ldots{} $-$582/$-$582 Hz at $-$40\textdegree{}, 1600 Hz; \texttt{results/\allowbreak{}closed\_\allowbreak{}forms\_\allowbreak{}check.csv}). A symmetric Lorentzian with constant background fitted to a rotated one is biased by 1.9--2.1 $\Gamma$ tan($\varphi$/2) in frequency and over-estimates $\Gamma$ by 2--35 \% between $-$8\textdegree{} and $-$28\textdegree{}; with a linear background $\Gamma$ is right to 0.2 \% and the frequency bias is $\approx$1.25 $\Gamma$ tan($\varphi$/2).
+With $\Delta = f_\mathrm{res} - f$ and $G - G_\mathrm{off} = A(\Gamma\cos\varphi - \Delta\sin\varphi)/(\Delta^2 + \Gamma^2)$, $dG/d\Delta = 0 \iff \sin\varphi\,\Delta^2 - 2\Gamma\cos\varphi\,\Delta - \Gamma^2\sin\varphi = 0$, whose maximum is $\Delta_\mathrm{max} = \Gamma(\cos\varphi - 1)/\sin\varphi = -\Gamma\tan(\varphi/2)$, hence $f_{G\max} = f_\mathrm{res} + \Gamma\tan(\varphi/2)$. The peak height above $G_\mathrm{off}$ is $(A/\Gamma)\cos^2(\varphi/2)$ and the curve has a negative lobe $-(A/\Gamma)\sin^2(\varphi/2)$ at $\Delta = \Gamma/\tan(\varphi/2)$. The half-height crossings (level $G_\mathrm{off}$ + half the peak height, $c = \cos^2(\varphi/2)$) solve $c\Delta^2 + 2\Gamma\sin\varphi\,\Delta + \Gamma^2(c - 2\cos\varphi) = 0$, $\Delta_\pm = \Gamma[-\sin\varphi \pm \sqrt{c(2-c)}]/c$, so $\Gamma_\mathrm{hh} = (\Delta_+ - \Delta_-)/2 = \Gamma\sqrt{(2-c)/c} = \Gamma\sqrt{1 + 2\tan^2(\varphi/2)}$ and $f_\mathrm{mid} = f_\mathrm{res} + 2\Gamma\tan(\varphi/2)$. Checked on noise-free model curves ($A$ = 1 mS, $G_\mathrm{off}$ = 0.1 mS, window $-$12\ldots{}+6 kHz; \texttt{results/\allowbreak{}v2/\allowbreak{}review/\allowbreak{}bias\_\allowbreak{}checks.md}): with the half level referred to the true $G_\mathrm{off}$, $\Gamma_\mathrm{hh}/\Gamma$ matches $\sqrt{1 + 2\tan^2(\varphi/2)}$ within 7.4 $\times$ 10$^{-5}$ and the midpoint matches $2\Gamma\tan(\varphi/2)$ within 0.002 Hz on the 1 Hz grid, for $\varphi$ = 0\ldots{}$-$40\textdegree{} and $\Gamma$ = 65 and 1600 Hz, with both crossings inside the window and convergence on finer grids. The operational estimator A takes the baseline from the first 100 samples, and on a wide resonance these lie on the dispersive tail $(A/\Delta)\sin\varphi$ and on the Lorentzian skirt: at $\Gamma$ = 1600 Hz the estimated baseline is 0.118--0.198 mS instead of 0.100, and $\Gamma_\mathrm{hh}/\Gamma$ is 0.965--0.995 for every $\varphi$, $\varphi$ = 0 included (0.983), against 1.000--1.125 in theory; at $\Gamma$ = 65 Hz the baseline is within 3.5 \% and the closed forms hold to 0.005. On the data, the widening predicted by Eq.~(5) with the fitted angles is +1.4\ldots{}+7.9 \% on the liquid sweeps ($n$ = 3--9); the narrowing of the half-height width in liquid (\hyperref[fig:S10]{Fig.~S10}) is this baseline effect, not a crossing cut by the window, which does not occur. The argmax bias does not depend on the baseline ($-$3.0/$-$2.8 Hz at $\varphi$ = $-$5\textdegree{}, $\Gamma$ = 65 Hz \ldots{} $-$582/$-$582 Hz at $-$40\textdegree{}, 1600 Hz; \texttt{results/\allowbreak{}closed\_\allowbreak{}forms\_\allowbreak{}check.csv}). A symmetric Lorentzian with constant background fitted to a rotated one is biased by 1.9--2.1 $\Gamma$ tan($\varphi$/2) in frequency and over-estimates $\Gamma$ by 2--35 \% between $-$8\textdegree{} and $-$28\textdegree{}; with a linear background $\Gamma$ is right to 0.2 \% and the frequency bias is $\approx$1.25 $\Gamma$ tan($\varphi$/2).
 
 \textbf{Sign convention.} Johannsmann et al. print Eq.~13 with $+\Delta\sin\varphi$ in $G$ and $+\Delta\cos\varphi$ in $B$; with one $\varphi$ in both lines that is not a single rotation (the lines correspond to $\varphi$ and $-\varphi$). Fitting $G$ alone, the two conventions are observationally identical and differ only in the sign quoted for $\varphi$; the main text uses the rotation form, in which the fitted angle is negative on both boards and the maximum of $G$ lies below $f_\mathrm{res}$. On the data the measured $f_{G\max} - f_\mathrm{res}$ is negative on every liquid sweep and on every air sweep with $n \ge 3$ (\hyperref[tab:S9]{Table~S9}), as the convention requires. Two exceptions to the sign of the closed form: on the fundamental of the second instrument in liquid the fitted $\varphi$ is slightly positive (+0.7\ldots{}+1.2\textdegree{}) while the maximum still lies 6--9 Hz below $f_\mathrm{res}$ (under 0.05 $\Gamma$), and on three air sweeps at $n$ = 1 of the first instrument the maximum lies 2--3 Hz above it.
 
@@ -113,7 +113,7 @@ With $\Delta = f_\mathrm{res} - f$ and $G - G_\mathrm{off} = A(\Gamma\cos\varphi
 
 \begin{figure}[htbp]\phantomsection\label{fig:S3}\centering
 \includegraphics[width=\linewidth]{figures/si/fig04_fits_residuals.pdf}
-\caption{Conductance (dots) with the phase-shifted Lorentzian (solid) and the symmetric Lorentzian with linear background (dashed) on $\pm$3 $\Gamma$\_hh for three sweeps of DS-2; below, the residuals in percent of the range of $G$.}
+\caption{Conductance (dots) with the phase-shifted Lorentzian (solid) and the symmetric Lorentzian with linear background (dashed) on $\pm$3 $\Gamma_\mathrm{hh}$ for three sweeps of DS-2; below, the residuals in percent of the range of $G$.}
 \end{figure}
 
 \section{Fitting: window, initialisation, acceptance gate, fallback rate, residuals, repeatability}\label{sec:S5}
@@ -122,7 +122,7 @@ Window $|f - f_{G\max}| \le 3\Gamma_\mathrm{hh}$, clipped by the sweep edge on t
 
 \textbf{Instrument software and offline analysis.} The reconstruction, the smoothing, the fold rule, the estimator A, the phase-shifted fit and its gate are the algorithm of the instrument software (\texttt{software/\allowbreak{}openQCM/\allowbreak{}processors/\allowbreak{}impedanceChain.py}, \texttt{software/\allowbreak{}openQCM/\allowbreak{}core/\allowbreak{}lorentzian.py}). The values of this work were computed offline by \texttt{research/\allowbreak{}paper/\allowbreak{}analysis/\allowbreak{}qcmchain.py}, a re-implementation written from the equations; on the 45 sweeps of DS-2 it agrees with the reference values produced by the instrument code (\texttt{software/\allowbreak{}tests/\allowbreak{}data/\allowbreak{}psl\_\allowbreak{}expected\_\allowbreak{}2026-09-11.json}, checked by the software's regression test) to 4 $\times$ 10$^{-6}$ Hz on $f_\mathrm{res}$, 8 $\times$ 10$^{-6}$ Hz on $\Gamma$ and 7 $\times$ 10$^{-7}$ \textdegree{} on $\varphi$. Four differences: (i) during acquisition the instrument thins the fit window to 300 points after the reconstruction, while the offline analysis fits every point of the sweep; on the 120 sweeps the thinned fit differs from the full one by at most 0.29 Hz (DS-2) and 0.41 Hz (DS-3) on $f_\mathrm{res}$ and 0.47 and 0.53 Hz on $\Gamma$ (this is not a simulation of the live acquisition, whose samples are the same; the software regression test checks the full-grid fit against the reference values to 10$^{-3}$ Hz); (ii) the instrument latches the fold decision over two sweeps, the offline analysis decides per sweep, which matters only for the threshold sweep of \hyperref[sec:S3]{S3}; (iii) the files of DS-3, written by an earlier software version that removed the attenuator with 0.600 V instead of 0.6107 V, are converted by \texttt{data.py} before entering the same chain, and no software test covers them; (iv) the magnitude estimator M, the firmware carry-over correction (\hyperref[sec:S7]{S7}) and all plateau, shift and Kanazawa--Gordon statistics exist only in \texttt{research/\allowbreak{}paper/\allowbreak{}analysis/\allowbreak{}}.
 
-\textbf{Sensitivity to the analysis choices.} The choices of this analysis have no physical reference, and the analysis is retrospective: it was designed on the same data. Thirteen scenarios rerun A and P on all 120 sweeps, one change at a time (\texttt{run\_\allowbreak{}sensitivity.py}, \texttt{results/\allowbreak{}v2/\allowbreak{}review/\allowbreak{}sensitivity.md}): fold threshold 0.87 and 0.89, windows $\pm$2 and $\pm$2.5 $\Gamma$\_hh and a symmetric window limited by the sweep edge, baseline from 50 or 200 samples, no smoothing, firmware correction, the instrument's 300-point thinning, and, as diagnostic extremes, the fold forced on every sweep or on none. Nothing was tuned on Kanazawa--Gordon. In water the fit is closer to the theory than the conductance maximum on all eight overtone--instrument pairs in every scenario, forced ones included (mean $|\epsilon_f|$ 7.5--8.0 \% against 26--27 \% in the alternative settings; 9.7 \% against 57 \% with every sweep folded). For the bandwidth the two estimators are comparable: the fit is the better one on three to six of the eight pairs, with mean $|\epsilon_\Gamma|$ 3.6--5.4 \% against 3.9--5.8 \%. Only DS-2 water at $n$ = 3 is on the fold threshold; the alternative settings change one or two of its three decisions and no other, and move its $\Delta$f by up to 24 Hz and $\Delta$$\Gamma$ by up to 45 Hz ($\epsilon_\Gamma$ +7.3\ldots{}+13.2 \%, KG-1 1.002--1.027). The window width is the largest effect elsewhere: $\pm$2 $\Gamma$\_hh moves $\Delta$$\Gamma$ by up to 59 Hz (4.7 \%) and lowers the smallest KG-1 ratio to 0.82; the edge-limited symmetric window moves $\Delta$f and $\Delta$$\Gamma$ by up to 25 and 29 Hz, all at $n$ = 9. Baseline length and thinning move nothing above 0.5 Hz. The gate rejects no fit in any alternative setting. The KG-3 deviations keep their sign and order in every scenario (isopropanol $-$1.4\ldots{}$-$0.7 \% in frequency and +0.7\ldots{}+2.1 \% in bandwidth on average; glucose $-$3.6\ldots{}$-$3.5 \% and $-$2.0\ldots{}$-$1.7 \%). Not reconstructible from the dumps: the live fold latch over consecutive sweeps and the transient of the sweep (\hyperref[sec:S11]{S11}).
+\textbf{Sensitivity to the analysis choices.} The choices of this analysis have no physical reference, and the analysis is retrospective: it was designed on the same data. Thirteen scenarios rerun A and P on all 120 sweeps, one change at a time (\texttt{run\_\allowbreak{}sensitivity.py}, \texttt{results/\allowbreak{}v2/\allowbreak{}review/\allowbreak{}sensitivity.md}): fold threshold 0.87 and 0.89, windows $\pm$2 and $\pm$2.5 $\Gamma_\mathrm{hh}$ and a symmetric window limited by the sweep edge, baseline from 50 or 200 samples, no smoothing, firmware correction, the instrument's 300-point thinning, and, as diagnostic extremes, the fold forced on every sweep or on none. Nothing was tuned on Kanazawa--Gordon. In water the fit is closer to the theory than the conductance maximum on all eight overtone--instrument pairs in every scenario, forced ones included (mean $|\epsilon_f|$ 7.5--8.0 \% against 26--27 \% in the alternative settings; 9.7 \% against 57 \% with every sweep folded). For the bandwidth the two estimators are comparable: the fit is the better one on three to six of the eight pairs, with mean $|\epsilon_\Gamma|$ 3.6--5.4 \% against 3.9--5.8 \%. Only DS-2 water at $n$ = 3 is on the fold threshold; the alternative settings change one or two of its three decisions and no other, and move its $\Delta$f by up to 24 Hz and $\Delta$$\Gamma$ by up to 45 Hz ($\epsilon_\Gamma$ +7.3\ldots{}+13.2 \%, KG-1 1.002--1.027). The window width is the largest effect elsewhere: $\pm$2 $\Gamma_\mathrm{hh}$ moves $\Delta$$\Gamma$ by up to 59 Hz (4.7 \%) and lowers the smallest KG-1 ratio to 0.82; the edge-limited symmetric window moves $\Delta$f and $\Delta$$\Gamma$ by up to 25 and 29 Hz, all at $n$ = 9. Baseline length and thinning move nothing above 0.5 Hz. The gate rejects no fit in any alternative setting. The KG-3 deviations keep their sign and order in every scenario (isopropanol $-$1.4\ldots{}$-$0.7 \% in frequency and +0.7\ldots{}+2.1 \% in bandwidth on average; glucose $-$3.6\ldots{}$-$3.5 \% and $-$2.0\ldots{}$-$1.7 \%). Not reconstructible from the dumps: the live fold latch over consecutive sweeps and the transient of the sweep (\hyperref[sec:S11]{S11}).
 
 \textbf{Uncertainty of the Kanazawa--Gordon comparisons.} With three sweeps per plateau, standard uncertainties are indicative (\texttt{run\_\allowbreak{}kg\_\allowbreak{}uncertainty.py}, \texttt{results/\allowbreak{}v2/\allowbreak{}review/\allowbreak{}kg\_\allowbreak{}uncertainty.md}). For KG-3, $R = (L - A_0)/(W - A_0)$ depends on the air value $A_0$ through $\partial R/\partial A_0 = (R - 1)/(W - A_0)$, so the air reference does not cancel; propagating the standard errors of the three plateau means, it contributes up to 28 \% of $u(R)$. The glucose deviations are $-$4.40 $\pm$ 0.12 \% (5 \%, $n$ = 3, frequency) and in frequency lie 10 to 44 standard uncertainties from zero: they are systematic. For KG-1, $u$ is 0.0002--0.019 (largest for the fold-threshold group), and including the covariance of $f$ and $\Gamma$ from the same fit changes it by a factor 0.76--3.5. For KG-2 the slopes of $\log(\mathrm{shift}/n)$ of the fit have standard errors of 0.006--0.055 with two degrees of freedom; on the first instrument they are steeper than $-$0.5 (up to 8 standard errors for $\Gamma$ in water), on the second within 1.3; leaving out one overtone moves a slope by up to 0.12. Plateau scatter is quoted as the quadrature sum of replica standard deviations, a descriptive measure.
 
@@ -256,10 +256,10 @@ DS-3 & glucose 10 \% & 9 & 44906553 $\pm$ 2 & 44907196 $\pm$ 3 & 2398.9 $\pm$ 2.
 \begin{longtable}{@{}lllllllllllll@{}}
 \caption{Air-to-liquid shifts for A and P, all datasets and liquids, with the three tests. $\epsilon$ only where $\rho$$\eta$ is tabulated (water, isopropanol).}\label{tab:S3}\\
 \toprule
-dataset & liquid & n & est. & $\Delta$f [Hz] & $\Delta$f/n & $\Delta$$\Gamma$ [Hz] & $\Delta$$\Gamma$/n & $\Delta$f\_KG & $\epsilon$\_f [\%] & $\epsilon$\_$\Gamma$ [\%] & r = $\Delta$$\Gamma$/($-$$\Delta$f) & $\Delta$D [10$^{-6}$] \\\midrule\endfirsthead
+dataset & liquid & n & est. & $\Delta$f [Hz] & $\Delta$f/n & $\Delta$$\Gamma$ [Hz] & $\Delta$$\Gamma$/n & $\Delta$f$_{\mathrm{KG}}$ & $\epsilon$$_{f}$ [\%] & $\epsilon$$_{\Gamma}$ [\%] & r = $\Delta$$\Gamma$/($-$$\Delta$f) & $\Delta$D [10$^{-6}$] \\\midrule\endfirsthead
 \caption[]{Air-to-liquid shifts for A and P, all datasets and liquids, with the three tests. $\epsilon$ only where $\rho$$\eta$ is tabulated (water, isopropanol).}\\
 \toprule
-dataset & liquid & n & est. & $\Delta$f [Hz] & $\Delta$f/n & $\Delta$$\Gamma$ [Hz] & $\Delta$$\Gamma$/n & $\Delta$f\_KG & $\epsilon$\_f [\%] & $\epsilon$\_$\Gamma$ [\%] & r = $\Delta$$\Gamma$/($-$$\Delta$f) & $\Delta$D [10$^{-6}$] \\\midrule\endhead
+dataset & liquid & n & est. & $\Delta$f [Hz] & $\Delta$f/n & $\Delta$$\Gamma$ [Hz] & $\Delta$$\Gamma$/n & $\Delta$f$_{\mathrm{KG}}$ & $\epsilon$$_{f}$ [\%] & $\epsilon$$_{\Gamma}$ [\%] & r = $\Delta$$\Gamma$/($-$$\Delta$f) & $\Delta$D [10$^{-6}$] \\\midrule\endhead
 DS-2 & water & 1 & A & -772 $\pm$ 3 & -772 & 872 $\pm$ 3 & 872 & -674 & +14.7 & +29.4 & 1.129 & 348.4 \\
 DS-2 & water & 3 & A & -1451 $\pm$ 52 & -484 & 1240 $\pm$ 33 & 413 & -1167 & +24.3 & +6.3 & 0.855 & 165.5 \\
 DS-2 & water & 5 & A & -1951 $\pm$ 28 & -390 & 1474 $\pm$ 2 & 295 & -1506 & +29.5 & -2.1 & 0.756 & 118.1 \\
@@ -327,10 +327,10 @@ DS-3 & glucose 10 \% & 9 & P & -2530 $\pm$ 4 & -281 & 2369 $\pm$ 1 & 263 & n/a &
 \begin{longtable}{@{}lllllllllllll@{}}
 \caption{The same for the other estimators: M (magnitude maximum, $\Gamma$ = half of the $-$3 dB width where defined), MP (midpoint of the half-height crossings), S (symmetric Lorentzian, constant background), S+ (symmetric + linear background), C (BVD admittance circle of the repository).}\label{tab:S4}\\
 \toprule
-dataset & liquid & n & est. & $\Delta$f [Hz] & $\Delta$f/n & $\Delta$$\Gamma$ [Hz] & $\Delta$$\Gamma$/n & $\Delta$f\_KG & $\epsilon$\_f [\%] & $\epsilon$\_$\Gamma$ [\%] & r = $\Delta$$\Gamma$/($-$$\Delta$f) & $\Delta$D [10$^{-6}$] \\\midrule\endfirsthead
+dataset & liquid & n & est. & $\Delta$f [Hz] & $\Delta$f/n & $\Delta$$\Gamma$ [Hz] & $\Delta$$\Gamma$/n & $\Delta$f$_{\mathrm{KG}}$ & $\epsilon$$_{f}$ [\%] & $\epsilon$$_{\Gamma}$ [\%] & r = $\Delta$$\Gamma$/($-$$\Delta$f) & $\Delta$D [10$^{-6}$] \\\midrule\endfirsthead
 \caption[]{The same for the other estimators: M (magnitude maximum, $\Gamma$ = half of the $-$3 dB width where defined), MP (midpoint of the half-height crossings), S (symmetric Lorentzian, constant background), S+ (symmetric + linear background), C (BVD admittance circle of the repository).}\\
 \toprule
-dataset & liquid & n & est. & $\Delta$f [Hz] & $\Delta$f/n & $\Delta$$\Gamma$ [Hz] & $\Delta$$\Gamma$/n & $\Delta$f\_KG & $\epsilon$\_f [\%] & $\epsilon$\_$\Gamma$ [\%] & r = $\Delta$$\Gamma$/($-$$\Delta$f) & $\Delta$D [10$^{-6}$] \\\midrule\endhead
+dataset & liquid & n & est. & $\Delta$f [Hz] & $\Delta$f/n & $\Delta$$\Gamma$ [Hz] & $\Delta$$\Gamma$/n & $\Delta$f$_{\mathrm{KG}}$ & $\epsilon$$_{f}$ [\%] & $\epsilon$$_{\Gamma}$ [\%] & r = $\Delta$$\Gamma$/($-$$\Delta$f) & $\Delta$D [10$^{-6}$] \\\midrule\endhead
 DS-2 & water & 1 & M & -788 $\pm$ 4 & -788 & 779 $\pm$ 1 & 779 & -674 & +17.0 & +15.6 & 0.988 & 311.2 \\
 DS-2 & water & 3 & M & -1771 $\pm$ 10 & -590 & 1636 $\pm$ 1 & 545 & -1167 & +51.8 & +40.3 & 0.924 & 218.4 \\
 DS-2 & water & 5 & M & -2567 $\pm$ 26 & -513 & 6163 $\pm$ 71 & 1233 & -1506 & +70.4 & +309.2 & 2.401 & 493.6 \\
@@ -484,39 +484,35 @@ DS-3 & glucose 10 \% & 9 & C & -2460 $\pm$ 3 & -273 & 2368 $\pm$ 1 & 263 & n/a &
 \bottomrule
 \end{longtable}}\end{landscape}
 
-\begin{landscape}{\scriptsize\setlength{\tabcolsep}{2pt}
-\begin{longtable}{@{}lllllllll@{}}
-\caption{Summary on overtones 3--9 (range over $n$; over water and isopropanol for $\epsilon$; over all liquids for $r_n$), every estimator and dataset.}\label{tab:S5}\\
-\toprule
-dataset & estimator & $\epsilon$\_f [\%] & $\epsilon$\_$\Gamma$ [\%] & r\_n (water) & r\_n (all liquids) & max & $\epsilon$\_f & [\%] \\\midrule\endfirsthead
-\caption[]{Summary on overtones 3--9 (range over $n$; over water and isopropanol for $\epsilon$; over all liquids for $r_n$), every estimator and dataset.}\\
-\toprule
-dataset & estimator & $\epsilon$\_f [\%] & $\epsilon$\_$\Gamma$ [\%] & r\_n (water) & r\_n (all liquids) & max & $\epsilon$\_f & [\%] \\\midrule\endhead
-DS-2 & M & +51.8 \ldots{} +91.9 & +40.3 \ldots{} +309.2 & 0.92 \ldots{} 2.40 & 0.92 \ldots{} 2.40 & 91.9 &  &  \\
-DS-2 & A & +19.5 \ldots{} +29.5 & -7.4 \ldots{} +6.3 & 0.76 \ldots{} 0.85 & 0.75 \ldots{} 0.85 & 29.5 &  &  \\
-DS-2 & MP & +33.0 \ldots{} +47.4 & -7.4 \ldots{} +6.3 & 0.65 \ldots{} 0.79 & 0.65 \ldots{} 0.79 & 47.4 &  &  \\
-DS-2 & S & +33.4 \ldots{} +51.8 & +8.1 \ldots{} +30.2 & 0.81 \ldots{} 0.87 & 0.75 \ldots{} 0.87 & 51.8 &  &  \\
-DS-2 & S+ & +24.5 \ldots{} +34.4 & -3.0 \ldots{} +11.3 & 0.75 \ldots{} 0.86 & 0.75 \ldots{} 0.88 & 34.4 &  &  \\
-DS-2 & C & -2.5 \ldots{} +37.9 & -9.6 \ldots{} +25.7 & 0.88 \ldots{} 0.93 & 0.88 \ldots{} 0.99 & 37.9 &  &  \\
-DS-2 & P & -1.4 \ldots{} +8.2 & -3.9 \ldots{} +9.3 & 0.92 \ldots{} 1.01 & 0.92 \ldots{} 1.02 & 8.2 &  &  \\
-DS-3 & M & +49.5 \ldots{} +115.8 & +16.4 \ldots{} +299.7 & 0.78 \ldots{} 2.38 & 0.78 \ldots{} 2.38 & 115.8 &  &  \\
-DS-3 & A & +20.2 \ldots{} +36.4 & -4.5 \ldots{} -0.2 & 0.71 \ldots{} 0.83 & 0.71 \ldots{} 0.83 & 36.4 &  &  \\
-DS-3 & MP & +30.4 \ldots{} +63.5 & -4.5 \ldots{} -0.2 & 0.59 \ldots{} 0.77 & 0.59 \ldots{} 0.77 & 63.5 &  &  \\
-DS-3 & S & +31.3 \ldots{} +73.0 & +10.7 \ldots{} +51.0 & 0.77 \ldots{} 0.87 & 0.77 \ldots{} 0.87 & 73.0 &  &  \\
-DS-3 & S+ & +22.4 \ldots{} +45.8 & -2.8 \ldots{} +4.3 & 0.68 \ldots{} 0.85 & 0.68 \ldots{} 0.85 & 45.8 &  &  \\
-DS-3 & C & +6.0 \ldots{} +12.8 & -2.7 \ldots{} +18.1 & 0.86 \ldots{} 1.07 & 0.86 \ldots{} 1.12 & 12.8 &  &  \\
-DS-3 & P & +6.1 \ldots{} +13.1 & -4.4 \ldots{} +4.6 & 0.86 \ldots{} 0.99 & 0.86 \ldots{} 0.99 & 13.1 &  &  \\
+\begin{table}[htbp]\centering\scriptsize\setlength{\tabcolsep}{2.5pt}
+\caption{Summary on overtones 3--9 (range over $n$; over water and isopropanol for $\epsilon$; over all liquids for $r_n$), every estimator and dataset.}\label{tab:S5}
+\begin{tabularx}{\linewidth}{>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X}\toprule
+dataset & estimator & $\epsilon$$_{f}$ [\%] & $\epsilon$$_{\Gamma}$ [\%] & r$_{n}$ (water) & r$_{n}$ (all liquids) & $\max\lvert\epsilon_f\rvert$ [\%] \\\midrule
+DS-2 & M & +51.8 \ldots{} +91.9 & +40.3 \ldots{} +309.2 & 0.92 \ldots{} 2.40 & 0.92 \ldots{} 2.40 & 91.9 \\
+DS-2 & A & +19.5 \ldots{} +29.5 & -7.4 \ldots{} +6.3 & 0.76 \ldots{} 0.85 & 0.75 \ldots{} 0.85 & 29.5 \\
+DS-2 & MP & +33.0 \ldots{} +47.4 & -7.4 \ldots{} +6.3 & 0.65 \ldots{} 0.79 & 0.65 \ldots{} 0.79 & 47.4 \\
+DS-2 & S & +33.4 \ldots{} +51.8 & +8.1 \ldots{} +30.2 & 0.81 \ldots{} 0.87 & 0.75 \ldots{} 0.87 & 51.8 \\
+DS-2 & S+ & +24.5 \ldots{} +34.4 & -3.0 \ldots{} +11.3 & 0.75 \ldots{} 0.86 & 0.75 \ldots{} 0.88 & 34.4 \\
+DS-2 & C & -2.5 \ldots{} +37.9 & -9.6 \ldots{} +25.7 & 0.88 \ldots{} 0.93 & 0.88 \ldots{} 0.99 & 37.9 \\
+DS-2 & P & -1.4 \ldots{} +8.2 & -3.9 \ldots{} +9.3 & 0.92 \ldots{} 1.01 & 0.92 \ldots{} 1.02 & 8.2 \\
+DS-3 & M & +49.5 \ldots{} +115.8 & +16.4 \ldots{} +299.7 & 0.78 \ldots{} 2.38 & 0.78 \ldots{} 2.38 & 115.8 \\
+DS-3 & A & +20.2 \ldots{} +36.4 & -4.5 \ldots{} -0.2 & 0.71 \ldots{} 0.83 & 0.71 \ldots{} 0.83 & 36.4 \\
+DS-3 & MP & +30.4 \ldots{} +63.5 & -4.5 \ldots{} -0.2 & 0.59 \ldots{} 0.77 & 0.59 \ldots{} 0.77 & 63.5 \\
+DS-3 & S & +31.3 \ldots{} +73.0 & +10.7 \ldots{} +51.0 & 0.77 \ldots{} 0.87 & 0.77 \ldots{} 0.87 & 73.0 \\
+DS-3 & S+ & +22.4 \ldots{} +45.8 & -2.8 \ldots{} +4.3 & 0.68 \ldots{} 0.85 & 0.68 \ldots{} 0.85 & 45.8 \\
+DS-3 & C & +6.0 \ldots{} +12.8 & -2.7 \ldots{} +18.1 & 0.86 \ldots{} 1.07 & 0.86 \ldots{} 1.12 & 12.8 \\
+DS-3 & P & +6.1 \ldots{} +13.1 & -4.4 \ldots{} +4.6 & 0.86 \ldots{} 0.99 & 0.86 \ldots{} 0.99 & 13.1 \\
 \bottomrule
-\end{longtable}}\end{landscape}
+\end{tabularx}\end{table}
 
 \begin{landscape}{\scriptsize\setlength{\tabcolsep}{2pt}
 \begin{longtable}{@{}lllllllllll@{}}
 \caption{KG-2: log--log slopes, $\surd$n slopes through the origin and coefficients of variation of the $\surd$n-normalised shifts, A and P, fits on $n$ = 1--9 and 3--9.}\label{tab:S6}\\
 \toprule
-dataset & liquid & est. & fit & b($\Delta$f) & b($\Delta$$\Gamma$) & k($-$$\Delta$f) [Hz/$\surd$n] & k($\Delta$$\Gamma$) & k\_KG & CV($-$$\Delta$f/$\surd$n) [\%] & CV($\Delta$$\Gamma$/$\surd$n) [\%] \\\midrule\endfirsthead
+dataset & liquid & est. & fit & b($\Delta$f) & b($\Delta$$\Gamma$) & k($-$$\Delta$f) [Hz/$\surd$n] & k($\Delta$$\Gamma$) & k$_{\mathrm{KG}}$ & CV($-$$\Delta$f/$\surd$n) [\%] & CV($\Delta$$\Gamma$/$\surd$n) [\%] \\\midrule\endfirsthead
 \caption[]{KG-2: log--log slopes, $\surd$n slopes through the origin and coefficients of variation of the $\surd$n-normalised shifts, A and P, fits on $n$ = 1--9 and 3--9.}\\
 \toprule
-dataset & liquid & est. & fit & b($\Delta$f) & b($\Delta$$\Gamma$) & k($-$$\Delta$f) [Hz/$\surd$n] & k($\Delta$$\Gamma$) & k\_KG & CV($-$$\Delta$f/$\surd$n) [\%] & CV($\Delta$$\Gamma$/$\surd$n) [\%] \\\midrule\endhead
+dataset & liquid & est. & fit & b($\Delta$f) & b($\Delta$$\Gamma$) & k($-$$\Delta$f) [Hz/$\surd$n] & k($\Delta$$\Gamma$) & k$_{\mathrm{KG}}$ & CV($-$$\Delta$f/$\surd$n) [\%] & CV($\Delta$$\Gamma$/$\surd$n) [\%] \\\midrule\endhead
 DS-2 & isopropanol & A & n=1-9 & -0.470 & -0.677 & 1112 & 867 & 902 & 3.4 & 17.5 \\
 DS-2 & isopropanol & A & n=3-9 & -0.503 & -0.589 & 1115 & 852 & 902 & 1.9 & 4.5 \\
 DS-2 & isopropanol & P & n=1-9 & -0.517 & -0.638 & 926 & 932 & 902 & 3.1 & 14.0 \\
@@ -548,10 +544,10 @@ DS-3 & water & P & n=3-9 & -0.515 & -0.517 & 740 & 666 & 673 & 2.6 & 3.8 \\
 \begin{longtable}{@{}llllllllllllllllll@{}}
 \caption{Reproducibility between the two instruments: the air-to-water shifts of DS-2 and DS-3 (A and P) and the live A estimator of the first instrument (its datalog).}\label{tab:S7}\\
 \toprule
-n & $\Delta$f/n A DS-2 & DS-3 & $\Delta$f/n P DS-2 & DS-3 & $\Delta$$\Gamma$/n A DS-2 & DS-3 & $\Delta$$\Gamma$/n P DS-2 & DS-3 & $\epsilon$\_f P DS-2 [\%] & DS-3 & $\epsilon$\_$\Gamma$ P DS-2 [\%] & DS-3 & r P DS-2 & DS-3 & $\varphi$\_water DS-2 [\textdegree{}] & DS-3 & $\epsilon$\_f A live 09-11 [\%] \\\midrule\endfirsthead
+n & $\Delta$f/n A DS-2 & DS-3 & $\Delta$f/n P DS-2 & DS-3 & $\Delta$$\Gamma$/n A DS-2 & DS-3 & $\Delta$$\Gamma$/n P DS-2 & DS-3 & $\epsilon$$_{f}$ P DS-2 [\%] & DS-3 & $\epsilon$$_{\Gamma}$ P DS-2 [\%] & DS-3 & r P DS-2 & DS-3 & $\varphi$$_{\mathrm{water}}$ DS-2 [\textdegree{}] & DS-3 & $\epsilon$$_{f}$ A live 09-11 [\%] \\\midrule\endfirsthead
 \caption[]{Reproducibility between the two instruments: the air-to-water shifts of DS-2 and DS-3 (A and P) and the live A estimator of the first instrument (its datalog).}\\
 \toprule
-n & $\Delta$f/n A DS-2 & DS-3 & $\Delta$f/n P DS-2 & DS-3 & $\Delta$$\Gamma$/n A DS-2 & DS-3 & $\Delta$$\Gamma$/n P DS-2 & DS-3 & $\epsilon$\_f P DS-2 [\%] & DS-3 & $\epsilon$\_$\Gamma$ P DS-2 [\%] & DS-3 & r P DS-2 & DS-3 & $\varphi$\_water DS-2 [\textdegree{}] & DS-3 & $\epsilon$\_f A live 09-11 [\%] \\\midrule\endhead
+n & $\Delta$f/n A DS-2 & DS-3 & $\Delta$f/n P DS-2 & DS-3 & $\Delta$$\Gamma$/n A DS-2 & DS-3 & $\Delta$$\Gamma$/n P DS-2 & DS-3 & $\epsilon$$_{f}$ P DS-2 [\%] & DS-3 & $\epsilon$$_{\Gamma}$ P DS-2 [\%] & DS-3 & r P DS-2 & DS-3 & $\varphi$$_{\mathrm{water}}$ DS-2 [\textdegree{}] & DS-3 & $\epsilon$$_{f}$ A live 09-11 [\%] \\\midrule\endhead
 1 & -772 & -729 & -687 & -723 & 872 & 701 & 869 & 716 & +2.0 & +7.5 & +29.0 & +6.5 & 1.26 & 0.99 & -5.0 & 0.7 & +14.2 \\
 3 & -484 & -489 & -421 & -439 & 413 & 373 & 425 & 382 & +8.2 & +13.1 & +9.3 & -1.7 & 1.01 & 0.87 & -15.0 & -18.8 & +23.1 \\
 5 & -390 & -362 & -322 & -319 & 295 & 300 & 309 & 315 & +7.0 & +6.1 & +2.5 & +4.6 & 0.96 & 0.99 & -24.0 & -14.4 & +29.3 \\
@@ -564,10 +560,10 @@ n & $\Delta$f/n A DS-2 & DS-3 & $\Delta$f/n P DS-2 & DS-3 & $\Delta$$\Gamma$/n A
 \begin{longtable}{@{}lllllllll@{}}
 \caption{Water and isopropanol shifts per overtone, P and A against Kanazawa--Gordon.}\label{tab:S8}\\
 \toprule
-dataset & liquid & n & $\epsilon$\_f P [\%] & $\epsilon$\_$\Gamma$ P [\%] & $\epsilon$\_f A [\%] & $\epsilon$\_$\Gamma$ A [\%] & P within 8 \% (f / $\Gamma$) & A within 8 \% (f / $\Gamma$) \\\midrule\endfirsthead
+dataset & liquid & n & $\epsilon$$_{f}$ P [\%] & $\epsilon$$_{\Gamma}$ P [\%] & $\epsilon$$_{f}$ A [\%] & $\epsilon$$_{\Gamma}$ A [\%] & P within 8 \% (f / $\Gamma$) & A within 8 \% (f / $\Gamma$) \\\midrule\endfirsthead
 \caption[]{Water and isopropanol shifts per overtone, P and A against Kanazawa--Gordon.}\\
 \toprule
-dataset & liquid & n & $\epsilon$\_f P [\%] & $\epsilon$\_$\Gamma$ P [\%] & $\epsilon$\_f A [\%] & $\epsilon$\_$\Gamma$ A [\%] & P within 8 \% (f / $\Gamma$) & A within 8 \% (f / $\Gamma$) \\\midrule\endhead
+dataset & liquid & n & $\epsilon$$_{f}$ P [\%] & $\epsilon$$_{\Gamma}$ P [\%] & $\epsilon$$_{f}$ A [\%] & $\epsilon$$_{\Gamma}$ A [\%] & P within 8 \% (f / $\Gamma$) & A within 8 \% (f / $\Gamma$) \\\midrule\endhead
 DS-2 & water & 1 & +2.0 & +29.0 & +14.7 & +29.4 & yes / no & no / no \\
 DS-2 & water & 3 & +8.2 & +9.3 & +24.3 & +6.3 & no / no & no / yes \\
 DS-2 & water & 5 & +7.0 & +2.5 & +29.5 & -2.1 & yes / yes & no / yes \\
@@ -590,10 +586,10 @@ DS-3 & water & 9 & +10.1 & -1.4 & +36.4 & -2.9 & no / yes & no / yes \\
 \begin{longtable}{@{}lllllllllll@{}}
 \caption{Bias of the conductance maximum and of the half-height width per dataset, medium and overtone (mean of three sweeps).}\label{tab:S9}\\
 \toprule
-dataset & medium & n & $\Gamma$\_P [Hz] & $\varphi$ [\textdegree{}] & f\_Gmax $-$ f\_res [Hz] & $\Gamma$ tan($\varphi$/2) [Hz] & meas $-$ pred [Hz] & (meas $-$ pred)/$\Gamma$ & $\Gamma$\_hh/$\Gamma$\_P & $\surd$(1+2tan$^{2}$($\varphi$/2)) \\\midrule\endfirsthead
+dataset & medium & n & $\Gamma$$_{P}$ [Hz] & $\varphi$ [\textdegree{}] & f$_{G\max}$ $-$ f$_{\mathrm{res}}$ [Hz] & $\Gamma$ tan($\varphi$/2) [Hz] & meas $-$ pred [Hz] & (meas $-$ pred)/$\Gamma$ & $\Gamma$$_{\mathrm{hh}}$/$\Gamma$$_{P}$ & $\surd$(1+2tan$^{2}$($\varphi$/2)) \\\midrule\endfirsthead
 \caption[]{Bias of the conductance maximum and of the half-height width per dataset, medium and overtone (mean of three sweeps).}\\
 \toprule
-dataset & medium & n & $\Gamma$\_P [Hz] & $\varphi$ [\textdegree{}] & f\_Gmax $-$ f\_res [Hz] & $\Gamma$ tan($\varphi$/2) [Hz] & meas $-$ pred [Hz] & (meas $-$ pred)/$\Gamma$ & $\Gamma$\_hh/$\Gamma$\_P & $\surd$(1+2tan$^{2}$($\varphi$/2)) \\\midrule\endhead
+dataset & medium & n & $\Gamma$$_{P}$ [Hz] & $\varphi$ [\textdegree{}] & f$_{G\max}$ $-$ f$_{\mathrm{res}}$ [Hz] & $\Gamma$ tan($\varphi$/2) [Hz] & meas $-$ pred [Hz] & (meas $-$ pred)/$\Gamma$ & $\Gamma$$_{\mathrm{hh}}$/$\Gamma$$_{P}$ & $\surd$(1+2tan$^{2}$($\varphi$/2)) \\\midrule\endhead
 DS-2 & air & 1 & 66 & -8.0 & +3 $\pm$ 1 & -5 & +7 & +0.110 & 0.997 & 1.005 \\
 DS-2 & air & 3 & 76 & -14.5 & -2 $\pm$ 0 & -10 & +8 & +0.103 & 1.026 & 1.016 \\
 DS-2 & air & 5 & 102 & -20.6 & -11 $\pm$ 0 & -19 & +7 & +0.073 & 1.054 & 1.033 \\
@@ -747,16 +743,16 @@ air 2026-09-03 (same instrument class) & air & -7.8 / -17.5 / -22.6 / -25.7 / -2
 \bottomrule
 \end{tabularx}\end{table}
 
-(a) ratios to water at the same overtone (x from $\Delta$f = R\_f,n, x from $\Delta$$\Gamma$ = R\_$\Gamma$,n) and, within KG, x = $\surd$($\rho$$\eta$)/$\surd$($\rho$$\eta$)\_water
+(a) ratios to water at the same overtone (x from $\Delta$f = R$_{f}$,n, x from $\Delta$$\Gamma$ = R$_{\Gamma}$,n) and, within KG, x = $\surd$($\rho$$\eta$)/$\surd$($\rho$$\eta$)$_{\mathrm{water}}$
 
 \begin{landscape}{\scriptsize\setlength{\tabcolsep}{2pt}
 \begin{longtable}{@{}lllllllll@{}}
 \caption{Glucose: ratios to water and their KG reading, the dependence on concentration, steps between concentrations in units of the replica scatter, and the resolution. In (a), $x$ from $\Delta$f (from $\Delta$$\Gamma$) at a single overtone is the measured ratio $R_{f,n} = \Delta f_{n,\mathrm{sol}}/\Delta f_{n,w}$ ($R_{\Gamma,n}$) of main-text Fig.~7c; it equals $\sqrt{\rho\eta}/\sqrt{\rho\eta}_w$ only within the KG interpretation (main text Eq.~8), so the means over $n$, the lines of (b) and the $\sigma_x$ of (c) are KG-based estimates from the same shifts, not measurements of the density--viscosity product. The step/$\sigma$ counts in parentheses in (c) do not depend on the model.}\label{tab:S11}\\
 \toprule
-est. & liquid & \% w/v & x from $\Delta$f, n = 1\ldots{}9 & mean 3--9 $\pm$ sd\_n & x from $\Delta$$\Gamma$ & mean $\pm$ sd\_n & x from both & mean $\pm$ sd\_n \\\midrule\endfirsthead
+est. & liquid & \% w/v & x from $\Delta$f, n = 1\ldots{}9 & mean 3--9 $\pm$ sd$_{n}$ & x from $\Delta$$\Gamma$ & mean $\pm$ sd$_{n}$ & x from both & mean $\pm$ sd$_{n}$ \\\midrule\endfirsthead
 \caption[]{Glucose: ratios to water and their KG reading, the dependence on concentration, steps between concentrations in units of the replica scatter, and the resolution. In (a), $x$ from $\Delta$f (from $\Delta$$\Gamma$) at a single overtone is the measured ratio $R_{f,n} = \Delta f_{n,\mathrm{sol}}/\Delta f_{n,w}$ ($R_{\Gamma,n}$) of main-text Fig.~7c; it equals $\sqrt{\rho\eta}/\sqrt{\rho\eta}_w$ only within the KG interpretation (main text Eq.~8), so the means over $n$, the lines of (b) and the $\sigma_x$ of (c) are KG-based estimates from the same shifts, not measurements of the density--viscosity product. The step/$\sigma$ counts in parentheses in (c) do not depend on the model.}\\
 \toprule
-est. & liquid & \% w/v & x from $\Delta$f, n = 1\ldots{}9 & mean 3--9 $\pm$ sd\_n & x from $\Delta$$\Gamma$ & mean $\pm$ sd\_n & x from both & mean $\pm$ sd\_n \\\midrule\endhead
+est. & liquid & \% w/v & x from $\Delta$f, n = 1\ldots{}9 & mean 3--9 $\pm$ sd$_{n}$ & x from $\Delta$$\Gamma$ & mean $\pm$ sd$_{n}$ & x from both & mean $\pm$ sd$_{n}$ \\\midrule\endhead
 A & water & 0.0 & 1.000 / 1.000 / 1.000 / 1.000 / 1.000 & 1.000 $\pm$ 0.000 & 1.000 / 1.000 / 1.000 / 1.000 / 1.000 & 1.000 $\pm$ 0.000 & 1.000 / 1.000 / 1.000 / 1.000 / 1.000 & 1.000 $\pm$ 0.000 \\
 A & glucose 5 \% & 5.0 & 1.025 / 1.034 / 1.041 / 1.040 / 1.059 & 1.044 $\pm$ 0.011 & 1.038 / 1.039 / 1.037 / 1.058 / 1.071 & 1.051 $\pm$ 0.016 & 1.031 / 1.036 / 1.040 / 1.047 / 1.064 & 1.047 $\pm$ 0.013 \\
 A & glucose 7.5 \% & 7.5 & 1.063 / 1.078 / 1.076 / 1.074 / 1.100 & 1.082 $\pm$ 0.012 & 1.083 / 1.073 / 1.067 / 1.095 / 1.108 & 1.086 $\pm$ 0.019 & 1.072 / 1.076 / 1.072 / 1.083 / 1.103 & 1.083 $\pm$ 0.014 \\
@@ -772,7 +768,7 @@ P & glucose 10 \% & 10.0 & 1.100 / 1.106 / 1.112 / 1.126 / 1.138 & 1.121 $\pm$ 0
 
 \begin{table}[htbp]\centering\footnotesize
 \begin{tabularx}{\linewidth}{>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X}\toprule
-est. & x\_rel & slope [per \% w/v] & intercept & residual of the 5 \% point & rms \\\midrule
+est. & x$_{\mathrm{rel}}$ & slope [per \% w/v] & intercept & residual of the 5 \% point & rms \\\midrule
 A & from $\Delta$f, n = 3--9 & 0.01198 & 0.9942 & -0.0106 & 0.0070 \\
 A & from $\Delta$$\Gamma$, n = 3--9 & 0.01214 & 0.9966 & -0.0059 & 0.0041 \\
 A & from both, n = 3--9 & 0.01203 & 0.9952 & -0.0086 & 0.0058 \\
@@ -782,13 +778,13 @@ P & from both, n = 3--9 & 0.01307 & 0.9952 & -0.0084 & 0.0058 \\
 \bottomrule
 \end{tabularx}\end{table}
 
-(c) steps and resolution; $\sigma$\_x = replica sd / slope, slope = the water shift of the same overtone (KG sensitivity); the step/$\sigma$ counts in parentheses do not depend on the model
+(c) steps and resolution; $\sigma$$_{x}$ = replica sd / slope, slope = the water shift of the same overtone (KG sensitivity); the step/$\sigma$ counts in parentheses do not depend on the model
 
 \begin{landscape}{\scriptsize\setlength{\tabcolsep}{2pt}
 \renewcommand{\theHtable}{plain.4}
 \begin{longtable}{@{}llllllllllllll@{}}
 \toprule
-est. & n & sd f [Hz] & sd $\Gamma$ [Hz] & slope f [Hz per x] & slope $\Gamma$ & $\sigma$\_x from f & $\sigma$\_x from $\Gamma$ & water to 5 \%: $\Delta$x\_f ($\sigma$) & $\Delta$x\_$\Gamma$ ($\sigma$) & 5 to 7.5 \%: $\Delta$x\_f ($\sigma$) & $\Delta$x\_$\Gamma$ ($\sigma$) & 7.5 to 10 \%: $\Delta$x\_f ($\sigma$) & $\Delta$x\_$\Gamma$ ($\sigma$) \\\midrule\endhead
+est. & n & sd f [Hz] & sd $\Gamma$ [Hz] & slope f [Hz per x] & slope $\Gamma$ & $\sigma$$_{x}$ from f & $\sigma$$_{x}$ from $\Gamma$ & water to 5 \%: $\Delta$x$_{f}$ ($\sigma$) & $\Delta$x$_{\Gamma}$ ($\sigma$) & 5 to 7.5 \%: $\Delta$x$_{f}$ ($\sigma$) & $\Delta$x$_{\Gamma}$ ($\sigma$) & 7.5 to 10 \%: $\Delta$x$_{f}$ ($\sigma$) & $\Delta$x$_{\Gamma}$ ($\sigma$) \\\midrule\endhead
 A & 1 & 2.7 & 0.6 & 729 & 701 & 0.0037 & 0.0008 & 0.025 (6) & 0.038 (18) & 0.038 (8) & 0.045 (63) & 0.037 (7) & 0.047 (47) \\
 A & 3 & 2.3 & 0.6 & 1467 & 1118 & 0.0016 & 0.0005 & 0.034 (15) & 0.039 (32) & 0.044 (16) & 0.034 (106) & 0.050 (18) & 0.036 (44) \\
 A & 5 & 3.6 & 1.7 & 1808 & 1501 & 0.0020 & 0.0011 & 0.041 (13) & 0.037 (21) & 0.035 (12) & 0.030 (15) & 0.032 (11) & 0.031 (19) \\
@@ -807,10 +803,10 @@ P & 9 & 1.7 & 1.3 & 2223 & 1989 & 0.0008 & 0.0006 & 0.058 (17) & 0.088 (38) & 0.
 \begin{longtable}{@{}llllllll@{}}
 \caption{Live datalog of the first instrument (A as published by the instrument): plateau shifts against KG.}\label{tab:S12}\\
 \toprule
-run & liquid & n & $\Delta$f [Hz] & $\epsilon$\_f [\%] & $\Delta$$\Gamma$ [Hz] & $\epsilon$\_$\Gamma$ [\%] & r\_n \\\midrule\endfirsthead
+run & liquid & n & $\Delta$f [Hz] & $\epsilon$$_{f}$ [\%] & $\Delta$$\Gamma$ [Hz] & $\epsilon$$_{\Gamma}$ [\%] & r$_{n}$ \\\midrule\endfirsthead
 \caption[]{Live datalog of the first instrument (A as published by the instrument): plateau shifts against KG.}\\
 \toprule
-run & liquid & n & $\Delta$f [Hz] & $\epsilon$\_f [\%] & $\Delta$$\Gamma$ [Hz] & $\epsilon$\_$\Gamma$ [\%] & r\_n \\\midrule\endhead
+run & liquid & n & $\Delta$f [Hz] & $\epsilon$$_{f}$ [\%] & $\Delta$$\Gamma$ [Hz] & $\epsilon$$_{\Gamma}$ [\%] & r$_{n}$ \\\midrule\endhead
 DS-2 datalog 2026-09-11 & water & 1 & -769 $\pm$ 2 & +14.2 & 870 $\pm$ 1 & +29.2 & 1.13 \\
 DS-2 datalog 2026-09-11 & water & 3 & -1436 $\pm$ 48 & +23.1 & 1239 $\pm$ 27 & +6.2 & 0.86 \\
 DS-2 datalog 2026-09-11 & water & 5 & -1948 $\pm$ 5 & +29.3 & 1473 $\pm$ 1 & -2.2 & 0.76 \\

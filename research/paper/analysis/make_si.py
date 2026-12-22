@@ -52,7 +52,7 @@ def t_summary():
             s = S[ds][est]
             rows.append([ds, LAB[est], "%s … %s" % (f(100 * s["eps_f"][0], 1, True), f(100 * s["eps_f"][1], 1, True)), "%s … %s" % (f(100 * s["eps_G"][0], 1, True), f(100 * s["eps_G"][1], 1, True)),
                          "%s … %s" % (f(s["r_KG1_water"][0], 2), f(s["r_KG1_water"][1], 2)), "%s … %s" % (f(s["r_KG1_all_liquids"][0], 2), f(s["r_KG1_all_liquids"][1], 2)), f(100 * s["max_abs_eps_f"], 1)])
-    return table(["dataset", "estimator", "ε_f [%]", "ε_Γ [%]", "r_n (water)", "r_n (all liquids)", "max |ε_f| [%]"], rows)
+    return table(["dataset", "estimator", "ε_f [%]", "ε_Γ [%]", "r_n (water)", "r_n (all liquids)", "$\\max\\lvert\\epsilon_f\\rvert$ [%]"], rows)
 
 
 def t_kg2():
