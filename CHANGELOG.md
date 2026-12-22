@@ -5,6 +5,17 @@ Conventional Commits. Versions are marked by Git tags.
 
 ## [Unreleased] — `impedance-analysis`
 
+### Changed — multiscan plots around f/n, PS Lorentzian no longer "experimental" (2026-12-22)
+
+- `a7ec749`: in multiscan the amplitude, conductance and susceptance plots draw each overtone around its measured
+  resonance divided by n (15 MHz around 5 MHz), instead of the offset from the calibration peak. The sweep is moved, not
+  scaled: widths read as measured, a shift Δf moves the curve by Δf/n. Axis label "Frequency, overtones at f/n". Single mode, N-SCALE,
+  computations and datalogs unchanged: two recorded runs replayed in the old and new window differ in those 15 curves
+  only. Tried on the instrument and kept by Marco; 120 tests OK.
+- `49166d8`: the System Log and the Impedance Data View no longer call the default method "EXPERIMENTAL"; README, ALGORITHM §7.1
+  and the architecture figure follow. ⚠️ The commit is titled after the SI figures of the paper: the files were staged when another session
+  committed.
+
 ### Research — paper: SI figures on the same palette (2026-12-22)
 
 `49166d8`: the twelve SI figures take the colours of the main text, defined in one module (`research/paper/analysis/palette.py`).

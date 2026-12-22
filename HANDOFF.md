@@ -597,8 +597,8 @@ no change of fold or fallback. The real axis of any dump of a 125 MHz board can 
 ⚠️ Do not interpolate the samples on a new grid to correct it: that reshuffles the noise and moves the maximum of G
 by up to 43 Hz for reasons that have nothing to do with the axis.
 
-⚠️ **The adaptive-sweep firmware still has the bug**: `0.1.5d-SEG` and `0.1.5d-SEG-TEST`, on the branch
-`impedance-analysis-sweep-adaptive`, carry the same `float`.
+The adaptive-sweep firmware got the same fix on its own branch, `impedance-analysis-sweep-adaptive`: `0.1.5e-SEG` and
+`0.1.5e-SEG-TEST` (PR #12, merged 2026-12-22), not run on a board either.
 
 ### ⚠️ TEST-ONLY firmware variant (no-TEC board) — temporary, will be removed
 `firmware/openQCM_Next_py_0.1.5e_TEST_teensy/` (`0.1.5e-TEST`) is a **throwaway internal
@@ -629,24 +629,31 @@ MAG/PHASE signals (software post-processing; same firmware/protocol as the class
   **published** resonance frequency / dissipation and for the live panel, so the two can
   never disagree. The RAW absolute `V_MAG` chain (`Vmag_raw_result_fit`) feeds the inversion;
   the baseline-corrected one is only kept for the classic amplitude path.
-- `software/openQCM/core/lorentzian.py` — **the experimental estimator** (2026-09-16, opt-in per run; the
-  standard is `argmax` of G): the phase-shifted Lorentzian on G, its gate and `publish()`; called from
+- `software/openQCM/core/lorentzian.py` — **the default measurement method** since 2026-12-17 (it was an
+  opt-in of 2026-09-16; no label calls it experimental since 2026-12-22): the phase-shifted Lorentzian on G, its gate and `publish()`; called from
   `Multiscan._publish_resonance()`. Tests in `software/tests/`
-  (`cd software && PYTHONPATH=. python -m unittest discover tests`, 70 tests).
+  (`cd software && PYTHONPATH=. python -m unittest discover tests`, 120 tests).
 - `software/openQCM/ui/mainWindow.py` + `ui/mainWindow_ui.py` — the **live impedance panel**
   (right-hand dock): `_build_impedance_panel`, `_update_impedance_panel`: G(f) over B(f) over the
   admittance locus B vs G (`pltG`, `pltSus`, `pltLocus`) in one vertical splitter, every pane collapsible
-  by its handle; G and B share the frequency offset, x-linked; the locus shows the shipped G and B per
+  by its handle; G and B share the frequency axis, x-linked. **In multiscan the amplitude, G and B plots draw
+  each overtone around f_res / n** (2026-12-22, `a7ec749`, Marco): `overtone_axis` MOVES the sweep, it does
+  not scale it, so 1 Hz stays 1 Hz, widths read as Γ and a shift Δf moves the curve by Δf/n. The centre is the
+  f_res shipped with the last G and B (`overtone_centre`), the calibration peak only before the first one: on
+  the bench that peak sat 1.7–3.5 kHz off, which made the old axis (f − `peaks_mag`) unreadable. Single mode
+  keeps the absolute frequency (amplitude) and the offset from the calibration peak (G, B). Not taken: the axis
+  f / n proper, which also narrows the curves by n (what the AWSensors software draws, judging from the B extremes of
+  a screenshot). ⚠️ The amplitude sweep reaches the window as a plain list, G and B as arrays. The locus shows the shipped G and B per
   overtone with one dashed circle each, drawn by `ui/admittanceCircle.py` — the module shared with the
-  live fit window (published fit's circle in an experimental run, a display-only Taubin circle on the ±Γ
-  core in a standard run, `LocusFramer` for the range; ⚠️ anchored on the published f_res from
+  live fit window (published fit's circle in a PS Lorentzian run, a display-only Taubin circle on the ±Γ
+  core with the other methods, `LocusFramer` for the range; ⚠️ anchored on the published f_res from
   `get_fr_G_buffer`, NOT on `peaks_mag`, which is the calibration centre of the sweep and sat ~900 Hz off at
   the bench — anchoring there gave a circle twice the fit window's). The locus had gone on 2026-09-16
   morning and returned that evening (Marco). **Tools → Conductance Data** (`actionConductance_Data`, the
   matplotlib/tkinter viewer of `sweep_data/plot_conductance.py`) was removed on 2026-12-17 (`d9edc19`,
   Marco): the three views above replace it.
-- **Console** (2026-10-01, Marco: "il terminale è troppo verboso"): a standard run prints no
-  per-overtone line. An experimental run reports which estimator published — at the first sweep of
+- **Console** (2026-10-01, Marco: "il terminale è troppo verboso"): a run with the maximum of G prints no
+  per-overtone line. A PS Lorentzian run reports which estimator published — at the first sweep of
   each overtone and at every change of source — through `add_message()` only, i.e. once, on the
   console and in the System Log. The per-overtone `Phase (overtone n): fold, delta …` diagnostic
   (with its circle residual and B jump) prints only with `Constants.LOG_PHASE_DIAGNOSTICS = True`.
@@ -781,8 +788,8 @@ MAG/PHASE signals (software post-processing; same firmware/protocol as the class
   through `fit_title()` — elided to the pane minus the left axis, measured on the rendered item, full
   text in the tooltip, refitted one event-loop turn after each resize of the graphics widgets. Rule for
   any pyqtgraph title on this repo: **a title must never be longer than the pane it sits in**; the
-  framer and the divider were not the cause. Noted, not changed: the main panel's x axis is f − `peaks_mag` (the calibration centre of the
-  sweep, ~900 Hz from the resonance at the bench), while the fit window's is f − f_res published; and
+  framer and the divider were not the cause. The main panel's x axis was f − `peaks_mag` until 2026-12-22 (now around f_res / n in
+  multiscan, see the live impedance panel above); the fit window's is f − f_res published; and
   Marco offered a 2×2 fit-window layout (G | B over residual | locus) that was not taken because the
   locus has more room in the current one. ⚠️ The three gate parameters (`PSL_RMS_MAX`,
   `PSL_PHI_MAX_DEG`, `PSL_GAMMA_RATIO`) are parameters of the measurement, set at ten times the measured
@@ -1111,6 +1118,10 @@ Branch `1bd1a46`, `main` `5101043`.
 
 ## 5. Planned technical tasks (on `main`)
 
+To look into (2026-12-22): **Peak Detection far from the resonance.** In a multiscan of that day the peaks in
+`PeakFrequencies.txt` were 1.9 / 1.7 / 3.5 / 3.1 / 3.3 kHz above the measured f_res on n = 1…9, with a 500 Hz grid that would
+explain 250 Hz. Not investigated; to check first that the crystal had not been changed after the calibration.
+
 Open, postponed by Marco to a later development (2026-12-18):
 - Serial timeouts: settled 2026-12-18 (CHANGELOG) -- `Constants.serial_read_timeout_s = 0`, every
   read is `read(inWaiting())`, deadlines are application ones; `serial_write_timeout_s = 0.5`.
@@ -1360,6 +1371,10 @@ cross-platform validation; merge the impedance feature once stable (make the con
 selectable).
 
 ## 6. Conventions and gotchas
+
+- **Two sessions in one worktree share the git index.** On 2026-12-22 files staged by one session were swept into
+  the commit of another, `49166d8` ("SI figures"), which therefore also holds the PS Lorentzian label change. Commit by name, `git commit -- <files>`,
+  and never leave files staged while running something else.
 
 - **Licences** (Marco, 2026-12-22): code and firmware GPL-3.0-or-later (`LICENSE`), data and texts CC BY 4.0, schematic
   CC BY-SA 4.0 (`LICENSES/`). `LICENSING.md` is the same file on both branches: a new third-party library or data sheet
