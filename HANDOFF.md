@@ -1118,9 +1118,28 @@ Branch `1bd1a46`, `main` `5101043`.
 
 ## 5. Planned technical tasks (on `main`)
 
-To look into (2026-12-22): **Peak Detection far from the resonance.** In a multiscan of that day the peaks in
-`PeakFrequencies.txt` were 1.9 / 1.7 / 3.5 / 3.1 / 3.3 kHz above the measured f_res on n = 1…9, with a 500 Hz grid that would
-explain 250 Hz. Not investigated; to check first that the crystal had not been changed after the calibration.
+Explained, no change planned (2026-12-22): **Peak Detection lands 1.7-3.6 kHz above the resonance because of its speed.**
+It steps 500 Hz every ~93 µs (500 ADC averages), 5.4 MHz/s. The crystal cannot follow: it rings after the frequency has passed, so the
+amplitude maximum comes late, and on n = 5, 7, 9 the ringing beats with the drive and makes a second maximum. Peak Detection
+takes the highest one. Same crystal, calibration of 13:24 against the first f_res of the multiscan of 13:24:28:
+
+| n | `PeakFrequencies.txt` − f_res | first maximum of the recorded sweep | first maximum of the model |
+|---|---|---|---|
+| 1 | +1.9 kHz | +1.9 kHz | +1.4 kHz |
+| 3 | +1.7 kHz | +1.7 kHz | +1.7 kHz |
+| 5 | +3.5 kHz | +1.0 kHz | +1.0 kHz |
+| 7 | +3.6 kHz | +0.6 kHz | +0.6 kHz |
+| 9 | +3.3 kHz | +0.3 kHz | +0.3 kHz |
+
+Model: BVD crystal with the measured f_res and Γ, L1 = 72 mH and C0 = 4.5 pF assumed, driven at the same speed on the same 500 Hz
+grid; the grid position alone moves its maximum by up to 450 Hz. On n = 5, 7, 9 the recorded second maximum is 0.2-0.5 dB
+higher than the first; the model has it 0.5 kHz lower in frequency and 0.4-0.9 dB below the first, so it explains the second maximum
+but not which of the two wins.
+- Multiscan: small effect. The window opens 12 kHz below the peak, so f_res is inside it; after `Constants.environment` cycles it
+  follows the measured resonance (`PeakFrequenciesRT.txt`), and the plots no longer use the calibration peak.
+- Single mode: G and B are still drawn as an offset from that peak, so they appear 1.7-3.6 kHz to the left of zero (the amplitude
+  axis is the absolute frequency).
+- If an accurate calibration value is ever needed: a short fine sweep around each peak found, as openQCM Lab does (±5 kHz at 10 Hz).
 
 Open, postponed by Marco to a later development (2026-12-18):
 - Serial timeouts: settled 2026-12-18 (CHANGELOG) -- `Constants.serial_read_timeout_s = 0`, every
