@@ -5,6 +5,15 @@ Conventional Commits. Versions are marked by Git tags.
 
 ## [Unreleased] — `impedance-analysis`
 
+### Research — paper: figures redrawn, linked cross-references (2026-12-22)
+
+`1eaa11f`: after Marco's reading of the PDF, approved by him on previews. Fig. 1 redrawn at its printed size; one palette for the
+main text (frequency blue and dissipation brown of the software) and one text size; Fig. 5 joined across the media; the ring, the
+asterisks and the ±2 K bands of `1b9ad4a` removed. `ef641cb`: figures, equations, tables and sections are links in both PDFs
+(`md2tex.py`); main text and SI do not link to each other, being separate files. `96cafb2`: captions, the sweep on the fold
+threshold discussed only in SI S3. `163ad45`: acknowledgment to Qifeng Wang reworded. Full run: 102 result files identical, only the
+descriptions of three figures differ; main 15 pp., SI 47 pp.
+
 ### Research — paper: authors, bibliography, literature tables, Figs. 5–7, prior art (2026-12-22)
 
 `4effa5a`: authors Marco Mauro and Raffaele Battaglia (Novaetech S.r.l.), equal contribution, no external funding,
