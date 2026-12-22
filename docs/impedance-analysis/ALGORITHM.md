@@ -450,7 +450,8 @@ eq. 3) to G, five parameters, on ±3 Γ around the maximum (`core/lorentzian.py`
 `Multiscan._publish_resonance()`), and publishes its `(f_res, Γ)` when the fit passes a gate
 (`PSL_RMS_MAX`, `PSL_PHI_MAX_DEG`, `PSL_GAMMA_RATIO`); a sweep that fails falls back to the maximum
 of G (§7–§8), and every fallback is counted and logged. A run with this method writes
-`<ts>_multi_lorentzian.csv` instead of `<ts>_multi.csv`: the two are not comparable. Offline validation:
+`<ts>_multi.csv`, the maximum of G `<ts>_multi_max.csv`: the two are not comparable. (Up to 2026-12-22 the names
+were `<ts>_multi_lorentzian.csv` and `<ts>_multi.csv`.) Offline validation:
 `research/air-ipa-water-1920-2026-09-11/psl-validation.md`; the integration plan and Marco's decisions:
 [`PLAN_psl_live_estimator.md`](PLAN_psl_live_estimator.md); tests: `software/tests/test_lorentzian.py`,
 `test_publish_process.py`.

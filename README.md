@@ -209,13 +209,16 @@ drop-down of the Measurement Setup before START and locked during the run:
 
 | Method | F and D | Datalog |
 |---|---|---|
-| **PS Lorentzian fit** (default) | the phase-shifted Lorentzian below, fitted to G; the maximum of G as fallback | `<ts>_multi_lorentzian.csv` |
-| **Max / half width of G** | the maximum of G and the two-sided half width at half height | `<ts>_multi.csv` |
+| **PS Lorentzian fit** (default) | the phase-shifted Lorentzian below, fitted to G; the maximum of G as fallback | `<ts>_multi.csv` |
+| **Max / half width of G** | the maximum of G and the two-sided half width at half height | `<ts>_multi_max.csv` |
 | **Legacy (amplitude)** | the method of `main`: maximum of the amplitude and its −0.3 dB band; D = band / F, in ppm | `<ts>_multi_legacy.csv` |
 
-The three datalogs are not comparable with each other. A legacy D is not the number `main` logs
-(`main` writes the band in Hz divided by 1e6). The first two methods also write `<ts>_..._amplitude.csv`
-with `main`'s quantities from the same sweeps. In single mode the datalogs are `<ts>_F<n>.csv`, `<ts>_F<n>_max.csv` and `<ts>_F<n>_legacy.csv`.
+The three datalogs are not comparable with each other. A legacy D is the number `main` logs since 2026-12-18
+(before, `main` wrote the band in Hz divided by 1e6). In single mode the datalogs are `<ts>_F<n>.csv`, `<ts>_F<n>_max.csv`
+and `<ts>_F<n>_legacy.csv`, with n = 1, 3, 5, 7, 9.
+
+⚠️ Names changed on 2026-12-22. Up to that day `<ts>_multi.csv` was the maximum of G, the default method wrote
+`<ts>_multi_lorentzian.csv`, and the fundamental in single mode was `F0`.
 
 ### The phase-shifted Lorentzian
 
@@ -236,7 +239,7 @@ $$
 - **Gate:** each fit must pass checks on the rms residual, $|\varphi|$ and the fitted Γ. A sweep that
   fails publishes the standard estimate instead. Every such fallback is counted and logged.
 - **Status:** the default method since 2026-12-17; the other two are chosen in the drop-down above.
-- **Datalog:** `<ts>_multi_lorentzian.csv`, not comparable with `<ts>_multi.csv` or `<ts>_multi_legacy.csv`.
+- **Datalog:** `<ts>_multi.csv`, not comparable with `<ts>_multi_max.csv` or `<ts>_multi_legacy.csv`.
 
 The full chain, with every constant, guard and validation, is in
 [`docs/impedance-analysis/ALGORITHM.md`](docs/impedance-analysis/ALGORITHM.md).
@@ -522,7 +525,7 @@ In detail:
 | *(unreleased)* | `main` | **GUI redesign** — programmatic single-window shell: sidebar control cards, light/dark theme, Plots/System Log tabs, single Start/Stop toggle, overtone chips, per-plot frequency/dissipation readout cards, collapsible amplitude/temperature pane, plot right-click menu + Δ cursors, bottom status bar. **Robust trimmed-mean anti-outlier averaging** of the raw acquisition buffer; development plot auto-range. See `CHANGELOG.md`. |
 | `v0.1.6G-test` | `impedance-analysis` | **Experimental**: impedance analysis via conductance spectrum `G(f)` derived from the AD8302 signals. |
 | `v0.1.6G-pre-merge` | `impedance-analysis` | State of the impedance branch just before it was aligned with `main`. |
-| *(unreleased)* | `impedance-analysis` | 📌 **Algorithm reference: [`docs/impedance-analysis/ALGORITHM.md`](docs/impedance-analysis/ALGORITHM.md)**: the full chain from the two AD8302 voltages to the published frequency and dissipation. Method summary: [Impedance Measurement Method](#impedance-measurement-method).<br><br> Aligned with `main` by cherry-pick. The **exact** complex-divider inversion is the published path. The **standard** estimator is the maximum of G with the two-sided half width at half height, and the logged dissipation is D = 2Γ/f_res. The **phase-shifted Lorentzian** fit on G is an **experimental** mode, chosen per run, with its own datalog (`_multi_lorentzian.csv`). A **live impedance panel** shows G(f), B(f) and the admittance locus for all overtones. Tools > *Impedance Fit (live)* and *Impedance Data View* show what the acquisition published and compute nothing. Two measurement bugs are fixed: the INPB attenuator compensation (0.600 → 0.61069 V, up to −22 % on `R_m`) and the phase-channel offset, which is now **measured** on every sweep at the vertex of the phase fold. Validated in air, water and isopropanol: in liquid, ΔΓ follows Kanazawa–Gordon within 8 % on overtones 3–9. See `CHANGELOG.md`. |
+| `1.0.0-rc.1` *(not tagged yet)* | `impedance-analysis` | 📌 **Algorithm reference: [`docs/impedance-analysis/ALGORITHM.md`](docs/impedance-analysis/ALGORITHM.md)**: the full chain from the two AD8302 voltages to the published frequency and dissipation. Method summary: [Impedance Measurement Method](#impedance-measurement-method).<br><br> Aligned with `main` by cherry-pick. The **exact** complex-divider inversion is the published path. The **standard** estimator is the maximum of G with the two-sided half width at half height, and the logged dissipation is D = 2Γ/f_res. The **phase-shifted Lorentzian** fit on G is an **experimental** mode, chosen per run, with its own datalog (`_multi_lorentzian.csv`). A **live impedance panel** shows G(f), B(f) and the admittance locus for all overtones. Tools > *Impedance Fit (live)* and *Impedance Data View* show what the acquisition published and compute nothing. Two measurement bugs are fixed: the INPB attenuator compensation (0.600 → 0.61069 V, up to −22 % on `R_m`) and the phase-channel offset, which is now **measured** on every sweep at the vertex of the phase fold. Validated in air, water and isopropanol: in liquid, ΔΓ follows Kanazawa–Gordon within 8 % on overtones 3–9. See `CHANGELOG.md`. |
 
 The `impedance-analysis` branch is experimental and not merged into `main`. `main`'s changes reach
 it by cherry-pick, never by merge (see `HANDOFF.md`); its documentation lives under `docs/impedance-analysis/` on that branch,

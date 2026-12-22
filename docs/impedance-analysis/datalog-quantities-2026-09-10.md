@@ -1,5 +1,8 @@
 # What the two datalogs actually record — `main` versus `impedance-analysis`
 
+> ⚠️ **File names below are those in use up to 2026-12-22.** Since then the phase-shifted Lorentzian writes
+> `<ts>_multi.csv`, the maximum of G `<ts>_multi_max.csv`, and the `_amplitude` comparison file is no longer written.
+
 > ⚠️ **Since 2026-12-17** the method is a drop-down in the Measurement Setup, the phase-shifted Lorentzian
 > being the default; a third method, `legacy`, logs `main`'s amplitude pair (D = band / F in ppm) to
 > `<ts>_multi_legacy.csv`. **From 2026-09-16** a run could be made in an **experimental** mode (Measurement
