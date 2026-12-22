@@ -81,3 +81,20 @@ SI tables renumbered: the literature table is now Table S1, the old S1–S13 are
   are three rows of `kg_scenarios.csv` (`run_kg_uncertainty.py`).
 - **Pipeline.** `reproduce.py --pdf` stopped when pdflatex cut a UTF-8 character at the end of a message line (new author names
   in the references): the output of the steps is now decoded with replacement.
+
+## Figures and cross-references (2026-12-22, Marco reading the PDF)
+
+Supersedes the marks added to Figs. 5–7 in the section above. No result changed: the figures are redrawn from the same files.
+
+- **Fig. 1** redrawn at its printed size (no text below 8 pt), with the symbols of Eqs. (1)–(2). Not drawn any more: connector pins,
+  part numbers of the amplifiers, coupling capacitors, drive resistor; the caption says so for the last two.
+- **Palette.** Two colours, the frequency blue and the dissipation brown of the instrument software: *G* and *B*,
+  *V*_MAG and *V*_PHS (Fig. 2), the fit (Fig. 3), the two instruments (Fig. 8). The media have the same colours in Figs. 4 and 7.
+- **Size.** Figs. 3 and 5–7 drawn so that at the width of the page their text is as large as that of Fig. 2.
+- **Fig. 5.** Lines joined across the media; the borders of the shading fall halfway between two sweeps, because the changes were not
+  timed (said in the caption). Ring and sweep numbers removed.
+- **Figs. 6–7.** Temperature bands, bars, boxes and asterisk removed. Fig. 7: (a) over (b), (c) on the right.
+- **Sweep on the fold threshold.** Only in SI S3, which now also gives the scatter of the fitted angle on that plateau and
+  says where the sweep shows in Figs. 5–7. The effect of ±2 K on one liquid stays in SI S2.
+- **Links.** Figures, equations, tables and sections cited in the text are links in both PDFs (`md2tex.py`). References
+  between the main text and the SI stay plain text: the two PDFs are separate files and the journal renames them.

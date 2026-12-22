@@ -1,5 +1,5 @@
 {
- "started": "2026-12-22T12:40:58",
+ "started": "2026-12-22T13:17:14",
  "versions": {
   "python": "3.9.12",
   "platform": "macOS-27.2-x86_64-i386-64bit",
@@ -9,7 +9,7 @@
   "matplotlib": "3.5.1"
  },
  "git": {
-  "commit": "4fdb8e8d211b886a43b34c38277e6195b8dd1d16",
+  "commit": "163ad4594954f18973134284b9912f11edc8df1b",
   "dirty": true
  },
  "inputs": {
@@ -35,16 +35,16 @@
   "research/paper/data/bom/openqcm_next_bom.csv": "6ec8a0017437af681edbd9936397fda75b6ca5acc0d38e09dc57609b02e6b4e8",
   "docs/schematic/verification/asbuilt-netlist.json": "9f1414dede7a080352dc0f92b368bada3ad0d78c983f9465c1d687efcb2a5862",
   "research/paper/literature/references.bib": "6678c15857249088a5be4d9c411bc4adf30a76d49dd03db09dbf3de8bf2f32ca",
-  "research/paper/manuscript/manuscript.md": "b6f70b1c7f79ab9ba932233b3984658802709d9b551f60554a5a9a128a75eb3e",
-  "research/paper/manuscript/supporting_information.template.md": "fd06b97c2c340e770a28c0581b1759d6cfd2957c622ea0b8cce35f2e237a4b9e",
-  "research/paper/figures_v2/fig01_measurement_circuit.svg": "df6720acc0201ff84d66ba5e5519b5b63b1d68a8ddef6eb78b09205f0600b8c4",
+  "research/paper/manuscript/manuscript.md": "01ed7ed8a0884f7a0c222d8d93ac8c878eeada098c85d4b69359b06af4d96b26",
+  "research/paper/manuscript/supporting_information.template.md": "eab6483065c3f37adddf021f03a1ce035a5c0d796e884b42b283b1f6a44f98c9",
+  "research/paper/figures_v2/fig01_measurement_circuit.svg": "10c002c37377d227d2a514da13d2c952f5a4cde797977159380af77cfbfcd472",
   "research/paper/analysis/compare_results.py": "a03d654aaa950c6343b5abf11a5bf35dc722840a81eb09cfc55c8b735809619a",
   "research/paper/analysis/data.py": "21698a09c5d027d52d10f48c2b157b35021e87b35ccfeb58740e95a3ba7422b4",
   "research/paper/analysis/make_figures.py": "c650365fa97272c48a92563b837dc9985ebb8657ba1f8995f2275177d7e525b2",
-  "research/paper/analysis/make_figures_v2.py": "b48721e0a43e492c6f31dd899e4caaece110cb1817963fa4887d834e678fd975",
-  "research/paper/analysis/make_figures_v2b.py": "506b0a79b298aabcea301f9c0f16497eccc495a65743148af4131428eb89c95f",
+  "research/paper/analysis/make_figures_v2.py": "e3ad0744af57d030d9bcfac0b2f969020bada530ba8a5ff314dec5e74442a1e8",
+  "research/paper/analysis/make_figures_v2b.py": "f1f3935cc7edd807d9fbcd6dd852ffd1981442f7306f7eac99c9605e89638a18",
   "research/paper/analysis/make_si.py": "0aeea1e34944824145e0c74c19f8e7b6890d4531faebb074b353569a04c8f247",
-  "research/paper/analysis/md2tex.py": "65594061dddae9d36a49da9f03068309f535d28187b8f9c778ee06a42b7f1c0a",
+  "research/paper/analysis/md2tex.py": "41c53e45006ba29384b7970b6ff19097f063f7417f7159a3d15cbec35b7e12ba",
   "research/paper/analysis/pack_glucose.py": "e2b2e8f9e9f6b6377db0f9f48d2101428d7fddce22c262f1319e88f5dfee4423",
   "research/paper/analysis/qcmchain.py": "a9f62347b1eb0317ebc5982cbe5e1d2da2ededf211e48e159850f7127002282a",
   "research/paper/analysis/reproduce.py": "9d83ac338ac21b068e710ffae37b341a4f980eb06064d39fd4770407d67140fa",
@@ -57,30 +57,30 @@
   "research/paper/analysis/run_frequency_grid.py": "3a7d5d0a5bfbd6e3403313c05c349b7090e4ee4c29e4cb8a41a4e75290954535",
   "research/paper/analysis/run_glucose.py": "19ac99fba3e4cdf9e98f3c1c6379024371f14565a1cef1b7cfc920d0064b3854",
   "research/paper/analysis/run_glucose_kg3.py": "f15576f629d172edcfb7c6193a1bb78d0a5e38846b27594240a9bc08fa7d138a",
-  "research/paper/analysis/run_kg_uncertainty.py": "e4c5e49e9487abe350286d0dc542669a4f321e8495e112d6cd2a996c659e867c",
+  "research/paper/analysis/run_kg_uncertainty.py": "77e8207b31e48cf0709a28b7bb7cb67d719187e7a8bcd90301961ded676c1ca1",
   "research/paper/analysis/run_sensitivity.py": "c20e779b461adf14c74c01058d60d229f18c82b7c3161b6acbf46d1adda0e06f",
   "research/paper/analysis/run_shifts.py": "188bc8c8173b3fedfa40c6fd5e23d6b2de3de887f6dc7e46ac761df3fcafc74d",
   "research/paper/analysis/run_v2.py": "3cc02cec4a8c234b92f9f5e72b303952bf7b17efe405c61a4d5aaaf194a01928"
  },
  "steps": {
-  "run_estimators.py": 17.4,
-  "run_glucose.py": 35.5,
+  "run_estimators.py": 17.7,
+  "run_glucose.py": 35.3,
   "run_v2.py": 3.5,
-  "run_bias_theory.py": 3.0,
+  "run_bias_theory.py": 3.1,
   "run_forward_model.py": 5.4,
   "run_glucose_kg3.py": 1.2,
-  "run_sensitivity.py": 6.9,
+  "run_sensitivity.py": 7.0,
   "run_detector_levels.py": 8.1,
   "run_bias_checks.py": 1.4,
   "run_kg_uncertainty.py": 1.5,
-  "run_frequency_grid.py": 16.7,
-  "make_figures_v2.py": 10.4,
+  "run_frequency_grid.py": 17.0,
+  "make_figures_v2.py": 10.1,
   "make_si.py": 1.3,
-  "md2tex.py": 0.1,
+  "md2tex.py": 0.2,
   "latex:main": 0.9,
   "latex:si": 1.5,
   "latex:main_review": 0.9,
   "latex:si_review": 1.5
  },
- "finished": "2026-12-22T12:42:57"
+ "finished": "2026-12-22T13:19:14"
 }
