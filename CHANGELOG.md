@@ -5,6 +5,18 @@ Conventional Commits. Versions are marked by Git tags.
 
 ## [Unreleased] — `impedance-analysis`
 
+### Research — paper: authors, bibliography, literature tables, Figs. 5–7, prior art (2026-12-22)
+
+`4effa5a`: authors Marco Mauro and Raffaele Battaglia (Novaetech S.r.l.), equal contribution, no external funding,
+acknowledgment to Qifeng Wang (Northwestern University), conflict-of-interest statement, licences. Table 1 has a source in
+every cell and "not reported" where the source is silent; the literature table is in the SI as Table S1, the old S1–S13 are
+S2–S14. `551dcc2`: every bibliographic record compared with Crossref, DataCite or its source (wrong until now: author and
+title of the 1916 dextrose density, title of Bredée 1940, revision of the AD8302 data sheet, some author lists); reading notes
+no longer printed. ⚠️ The sentence "no gain/phase detector inverted on a resonator" was wrong: Khmelev 2018 (AD9851 and
+AD8302, ultrasonic transducers), Huang 2020, Nguyen 2017. The claim is now limited to the quartz crystal microbalance.
+`1b9ad4a`: replica scatter, ±2 K reference bands and the sweep on the fold threshold in Figs. 5–7. `17b5f3b`: `reproduce.py --pdf`
+no longer stops on a UTF-8 character cut by pdflatex. Full run: 103 result files identical; main 16 pp., SI 46 pp.
+
 ### Docs — licences (2026-12-22)
 
 `1a8f458` (on `main` as `2e6af3f`), `884bc9f`. Marco's decision: code and firmware GPL-3.0 (or later, as the existing headers and

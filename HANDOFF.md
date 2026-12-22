@@ -2,7 +2,7 @@
 
 > Technical starting point to continue development of the software and of the
 > `impedance-analysis` branch. Working language: Italian in chat, English in the repo.
-> Last updated: 2026-12-21.
+> Last updated: 2026-12-22.
 >
 > Starting a new session: paste [`docs/SESSION_PROMPT.md`](docs/SESSION_PROMPT.md)
 > as the first message. It is a shortcut into this file, not a replacement for it. On this branch the
@@ -671,17 +671,22 @@ MAG/PHASE signals (software post-processing; same firmware/protocol as the class
   Conclusions re-read. No em dash in text or SI (`32eec1c`); line-numbered `arxiv/si_review.pdf` (`6d12012`); Methods 2.5,
   Data Availability and SI S3/S5 point to the instrument software as the implementation (`impedanceChain.py`,
   `lorentzian.py`; offline values agree to 1e-5 Hz, four documented differences; `d2082f3`). **Next sessions**:
-  (1) SI Table S13 (bill of materials, done 2026-12-22, `a339484`; X1, relay and MTD415T settled the same day, 234 USD):
-  only the suffix of the IM03 relay is open (IM03GR surface mount or IM03TS through hole); (2) back-matter placeholders (authors, contributions, funding, conflicts; SI header
-  still "working group"); (3) optional DS-3 metadata (board and crystal, now "not recorded"; DDS clock 125 MHz, found in the raw sweeps, `b003026`);
+  (1) SI Table S14 (bill of materials, 2026-12-22, `a339484`; S13 until the renumbering of the same day; 234 USD): only
+  the suffix of the IM03 relay is open (IM03GR surface mount or IM03TS through hole); (2) before submission: the FAQ entry
+  of openqcm.com on admittance spectra to be revised (it does not match the paper), consent and affiliation for the
+  acknowledgment to be confirmed; full text of Landi 2026 (I2MTC) to be read; Scopus and Web of Science not
+  searched; (3) optional DS-3 metadata (board and crystal, now "not recorded"; DDS clock 125 MHz, found in the raw sweeps, `b003026`);
   (4) Marco's step-by-step corrections from `main_review.pdf` / `si_review.pdf`; (5) `research/paper/REVISION_PLAN_v0.4.md`
   (untracked independent review, fact-checked 2026-12-21: nearly all claims reproduce). Marco chose path A: retrospective
   scope, KG as a consistency check passed with very good agreement, title "…dissipation tested in Newtonian liquids",
   abstract word-level edits only ("exactly", "a property of the electronics", "common to all the liquids"). Order:
   test bug `d3e2747`, R1 pipeline `d5e79c1` (`analysis/reproduce.py`, `compare_results.py`), review analyses
   `dc75e9b` `8b15843` (`notes/review_analyses_v0.5.md`), text **v0.5** `1ab55d5` and regenerated outputs `59f7c52`, all done
-  2026-12-21; review versioned `47d0aba`. Main text then simplified (`782a189`, details to the SI, body ≈3140 words). Still open from the
-  review: SI S1 table inline, Table 1 per-entry sources, back matter, release tag (not for now), R9.3 figure items; licence settled 2026-12-22, §6.
+  2026-12-21; review versioned `47d0aba`. Main text then simplified (`782a189`, details to the SI, body ≈3140 words). R9 of the
+  review closed 2026-12-22 (`17b5f3b`…`4effa5a`): authors and declarations, Table 1 with a source per cell, literature table in the SI
+  (Table S1, old S1–S13 are S2–S14), Figs. 5–7, bibliography checked record by record, prior art to 2026-12-22. ⚠️ The novelty
+  covers the quartz crystal microbalance only: gain/phase detectors were already inverted on other resonators (Khmelev 2018,
+  same AD9851 and AD8302); `literature/novelty_assessment.md` starts with the update. Release tag: not for now (Marco).
   v0.3 archived and zipped in
   `~/Documents/openqcm-paper-backup_v0.3_2aa144d_2026-12-21.zip`. The v0.3 entry below still describes the pipeline.
 - **Manuscript v0.3** (2026-12-18, `f67d6dc`): `research/paper/` — main text for Sensors (MDPI, Communication), SI,
