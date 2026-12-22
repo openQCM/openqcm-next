@@ -162,11 +162,13 @@ attivo solo con `OPENQCM_SWEEP_DUMP=1`, **sovrascritto a ogni sweep**):
 
 ### Elettronica e clock
 
-- ⚠️ **Il DDS è specificato a 125 MHz di system clock a 3.3 V** (100 a 2.7 V, 180 a
-  5.0 V), e il moltiplicatore 6× non aggira il limite: a 3.3 V il REFCLK massimo è
-  20.83 MHz, cioè gli stessi 125 MHz. **Controlla il clock prima di archiviare uno
-  sweep come prova**: sopra quel limite la parte è fuori specifica e il suo canale
-  di fase non è riferimento per niente.
+- ⚠️ **L'AD9851 è alimentato a 5 V** (schema Rev. 3.0, confermato da Marco il 2026-12-22
+  per le schede del paper): il limite è 180 MHz di system clock, e le schede lavorano a
+  125 MHz diretti, con il moltiplicatore 6× spento. A 3.3 V, come questa nota assumeva
+  prima, il limite sarebbe 125 MHz. Il moltiplicatore non alza nessuno dei due limiti
+  (REFCLK massimo 30 MHz a 5 V, 20.83 a 3.3 V). **Controlla clock e alimentazione prima
+  di archiviare uno sweep come prova**: sopra il limite la parte è fuori specifica e il
+  suo canale di fase non è riferimento per niente.
 - La scheda nuova (filtri diversi, clock 125 MHz) è **dentro** specifica ed è quella
   su cui è tarato il criterio di fold.
 
