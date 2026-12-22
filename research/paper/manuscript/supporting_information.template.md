@@ -166,4 +166,10 @@ The repository's two-channel forward model, which fits a BVD crystal through the
 
 # S12. Bill of materials
 
-*To be completed: component list and cost of the openQCM NEXT electronics used here (AD9851 DDS, AD8302 gain/phase detector, Teensy 4.0, front end, Peltier stage), without added hardware.*
+Table S13 lists the electronics of the instrument: the 85 components of the as-built schematic (`docs/schematic/`) and the Teensy 4.0 board. The prices are public distributor prices for one piece, read on 22 December 2026, before taxes and duties. The schematic gives only the value of resistors, capacitors and inductors, which are priced with a representative part of the same type; the same holds for the sockets and the transistors. The parts cost about 240 USD per instrument, and four of them (Peltier controller, DDS, gain/phase detector and Teensy 4.0) make up more than three quarters of it. Not included: the printed circuit board and its assembly, the quartz crystal, the sensor module with the Peltier element and the thermistor, the measurement cell, the fan and heat sink, the power supply, the enclosure and the cables. The complete list, with one line per value and the link to each price, is `research/paper/data/bom/openqcm_next_bom.csv`.
+
+*To be confirmed before submission: part number of the oscillator X1 (the price is that of an equivalent part), relay IC3, price of the MTD415T.*
+
+**Table S13.** Bill of materials of the openQCM NEXT electronics used in this work, in order of cost (TEC: thermoelectric cooler, i.e. the Peltier element).
+
+{{TABLE:bom}}

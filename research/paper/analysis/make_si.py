@@ -10,6 +10,8 @@ import numpy as np, pandas as pd
 
 HERE = os.path.dirname(os.path.abspath(__file__)); R = os.path.join(HERE, "results", "v2", "asis")
 MS = os.path.normpath(os.path.join(HERE, "..", "manuscript"))
+BOM = os.path.normpath(os.path.join(HERE, "..", "data", "bom", "openqcm_next_bom.csv"))
+NETLIST = os.path.normpath(os.path.join(HERE, "..", "..", "..", "docs", "schematic", "verification", "asbuilt-netlist.json"))
 N = [1, 3, 5, 7, 9]
 LAB = {"mag_argmax": "M", "argmax_hh": "A", "midpoint": "MP", "sym": "S", "sym_lin": "S+", "psl": "P", "circle": "C"}
 LIQ = {"water": "water", "ipa": "isopropanol", "gluc05": "glucose 5 %", "gluc075": "glucose 7.5 %", "gluc10": "glucose 10 %", "air": "air"}
@@ -131,7 +133,25 @@ def t_datalog():
     return table(["run", "liquid", "n", "Δf [Hz]", "ε_f [%]", "ΔΓ [Hz]", "ε_Γ [%]", "r_n"], rows)
 
 
-TABLES = {"glucose_crc": t_glucose_crc, "phases": t_phases, "shifts_main": lambda: t_shifts(("argmax_hh", "psl")), "shifts_other": lambda: t_shifts(("mag_argmax", "midpoint", "sym", "sym_lin", "circle")),
+def t_bom():
+    """Bill of materials: one row per part, one per kind of passive (the CSV has one per value), total. The CSV must hold
+    the components of the as-built netlist, each once."""
+    b = pd.read_csv(BOM, dtype=str, keep_default_na=False)
+    b["q"] = b.quantity.astype(int); b["cost"] = b.q * b.unit_price_usd.astype(float)
+    refs = sorted(" ".join(b.references).split())
+    with open(NETLIST) as fh:
+        assert refs == sorted(json.load(fh)["components"]), "bill of materials and as-built netlist differ"
+    rows = [[r.references or "none", r.function, r.part, r.manufacturer or "any", str(r.q), r.unit_price_usd, "%.2f" % r.cost, r.source]
+            for r in b[b.kind.isin(("part", "module"))].sort_values("cost", ascending=False, kind="stable").itertuples()]
+    for kind, name in (("resistor", "Resistors, 0805"), ("capacitor", "Ceramic capacitors, 0805"), ("inductor", "Inductors, 0805 (reconstruction filter)")):
+        g = b[b.kind == kind]; p = sorted(set(g.unit_price_usd))
+        rows.append([{"resistor": "R", "capacitor": "C", "inductor": "L"}[kind], name, "%d values" % g.part.nunique(), "any", str(g.q.sum()),
+                     p[0] if len(p) == 1 else "%s to %s" % (p[0], p[-1]), "%.2f" % g.cost.sum(), "/".join(sorted(set(g.source)))])
+    rows.append(["", "**Total**", "", "", str(b.q.sum()), "", "**%.2f**" % b.cost.sum(), ""])
+    return table(["reference", "function", "part", "manufacturer", "qty", "unit price [USD]", "cost [USD]", "source"], rows)
+
+
+TABLES = {"bom": t_bom, "glucose_crc": t_glucose_crc, "phases": t_phases, "shifts_main": lambda: t_shifts(("argmax_hh", "psl")), "shifts_other": lambda: t_shifts(("mag_argmax", "midpoint", "sym", "sym_lin", "circle")),
           "summary": t_summary, "kg2": t_kg2, "rep": t_rep, "claim": t_claim, "bias": t_bias, "phi": t_phi, "glucose": t_glucose, "datalog": t_datalog}
 
 if __name__ == "__main__":

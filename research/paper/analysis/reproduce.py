@@ -60,6 +60,8 @@ MANIFEST_INPUTS = [
     "docs/impedance-analysis/reference-sweep/g1.txt",
     "software/openQCM/sweep_data/fit_admittance.py",
     "software/openQCM/core/constants.py",
+    "research/paper/data/bom/openqcm_next_bom.csv",
+    "docs/schematic/verification/asbuilt-netlist.json",
     "research/paper/literature/references.bib",
     "research/paper/manuscript/manuscript.md",
     "research/paper/manuscript/supporting_information.template.md",
