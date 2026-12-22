@@ -181,8 +181,8 @@ class WorkerMessageTests(unittest.TestCase):
         self.assertEqual(self.w.get_GB_seq(2), 1)
 
     def test_the_datalog_name_says_which_estimator_wrote_it(self):
-        for mode, suffix in (("lorentzian", "multi_lorentzian"), ("argmax", "multi"),
-                             ("legacy", "multi_legacy"), (None, "multi_lorentzian")):
+        for mode, suffix in (("lorentzian", "multi"), ("argmax", "multi_max"),
+                             ("legacy", "multi_legacy"), (None, "multi")):
             w = Worker(estimator=mode)
             w._csv_filename = "2026-09-16_10-00-00"; w._source = SourceType.multiscan
             self.assertEqual(w.get_csv_filename(), "2026-09-16_10-00-00_%s.csv" % suffix, mode)

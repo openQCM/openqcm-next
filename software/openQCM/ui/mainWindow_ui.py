@@ -503,10 +503,10 @@ class Ui_MainWindow(object):
         self.cBox_Estimator.setToolTip(
             "How the resonance frequency F and the dissipation D are measured.\n"
             "PS Lorentzian fit (default): phase-shifted Lorentzian fitted to the exact "
-            "conductance G, maximum of G as fallback; datalog _multi_lorentzian.csv "
+            "conductance G, maximum of G as fallback; datalog _multi.csv "
             "(single: _F<n>.csv).\n"
             "Max / half width of G: maximum of G and two-sided half-height width; "
-            "datalog _multi.csv (single: _F<n>_max.csv).\n"
+            "datalog _multi_max.csv (single: _F<n>_max.csv).\n"
             "Legacy (amplitude): the method of the main software, maximum of the "
             "amplitude and its -0.3 dB band, D = band / F in ppm; datalog _multi_legacy.csv "
             "(single: _F<n>_legacy.csv).\n"

@@ -196,7 +196,7 @@ class SingleModeWarmupTests(unittest.TestCase):
         with contextlib.redirect_stdout(io.StringIO()):
             w.reset_buffers(Constants.argument_default_samples)
         w._csv_filename = "datalog_single_test"
-        w._overtone_name = "F0"
+        w._overtone_name = "F1"
         rows = []
         saved = W.FileStorage.CSVsave
         files = []
@@ -216,7 +216,7 @@ class SingleModeWarmupTests(unittest.TestCase):
             self.assertEqual(len(rows), 2)
             # the default method (PS Lorentzian) keeps the plain name; main's pair beside it
             self.assertEqual(sorted(set(files)),
-                             ["datalog_single_test_F0", "datalog_single_test_F0_amplitude"])
+                             ["datalog_single_test_F1", "datalog_single_test_F1_amplitude"])
             self.assertLess(rows[0][0], 1.0)           # seconds since the run's origin, not the epoch
             self.assertEqual(rows[0][1], 25.0)
         finally:

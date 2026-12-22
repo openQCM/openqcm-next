@@ -441,10 +441,10 @@ class Constants:
     #   half-bandwidth shifts on Kanazawa-Gordon within 8 % on overtones 3-9,
     #   where the maximum of G sits off the resonance by Gamma*tan(phi/2)
     #   (2-47 Hz in air, 170-700 Hz in liquid, a 20-30 % excess on the shifts).
-    #   Datalog <ts>_multi_lorentzian.csv.
+    #   Datalog <ts>_multi.csv.
     # "argmax" -- the sample where G is maximum and the two-sided half-height
     #   width, as published before the fit existed; the fit does not run.
-    #   Datalog <ts>_multi.csv.
+    #   Datalog <ts>_multi_max.csv.
     # "legacy" -- main's measurement: the maximum of the fitted amplitude and
     #   its -0.3 dB band; D = band / f_res in ppm (main's D since 2026-12-18).
     #   Datalog <ts>_multi_legacy.csv, no _amplitude file beside it.
@@ -629,9 +629,11 @@ class Constants:
 
     # ---- log ----
     log_export_path = "logged_data"
-    log_filename = "{}.log".format(app_title)
-    # size (bytes) at which the rotating log file rolls over (common/logger.py)
-    log_max_bytes = 5120
+    log_filename = "openqcm-next.log"
+    # size (bytes) at which the log rolls over to openqcm-next.log.1, .2, ... and
+    # how many of those are kept (common/logger.py). With 0 it never rolls over.
+    log_max_bytes = 1000000
+    log_backup_count = 3
     log_default_console_log = False
 
     # ---- files: datalog, sweep dumps, calibration, peak frequencies ----
@@ -653,7 +655,7 @@ class Constants:
     # ⚠️ TEST TOOL, this branch only. While the impedance analysis is under test
     # the multiscan datalog is written twice per row: the datalog of the chosen
     # estimator (see IMPEDANCE_ESTIMATOR) and, beside it,
-    # `<ts>_multi[_lorentzian]_amplitude.csv` with exactly main's quantities
+    # `<ts>_multi[_max]_amplitude.csv` with exactly main's quantities
     # (Frequency = max of the fitted amplitude, Dissipation = width at -0.3 dB
     # below it / Frequency, ppm -- band/1e6 before 2026-12-18), same sweep,
     # same instant, main's header. Not written for a "legacy" run, whose

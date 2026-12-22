@@ -963,8 +963,8 @@ class MainWindow(QtGui.QMainWindow):
     # Measurement method -> the line printed in the System Log at START
     _ESTIMATOR_DESCRIPTION = {
         "lorentzian": "phase-shifted Lorentzian fit on G (fallback: maximum of G), "
-                      "datalog *_multi_lorentzian.csv / *_F<n>.csv",
-        "argmax": "maximum of G and half-height width, datalog *_multi.csv / *_F<n>_max.csv",
+                      "datalog *_multi.csv / *_F<n>.csv",
+        "argmax": "maximum of G and half-height width, datalog *_multi_max.csv / *_F<n>_max.csv",
         "legacy": "LEGACY maximum of the amplitude and -0.3 dB band (D = band / F, ppm), "
                   "datalog *_multi_legacy.csv / *_F<n>_legacy.csv",
     }

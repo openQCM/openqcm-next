@@ -29,7 +29,7 @@ class Logger:
         file_handler = logging.handlers.RotatingFileHandler("{}/{}"
                                                             .format(Constants.log_export_path, Constants.log_filename),
                                                             maxBytes=Constants.log_max_bytes,
-                                                            backupCount=0)
+                                                            backupCount=Constants.log_backup_count)
         file_handler.setFormatter(log_format_file)
         self.logger.addHandler(file_handler)
 

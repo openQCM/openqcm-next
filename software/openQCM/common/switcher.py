@@ -21,7 +21,7 @@ class Overtone_Switcher_10MHz:
  
     def overtone_0(self):
         # fundamental frequency
-        name = "F0"
+        name = "F1"
         start = self.peak_frequencies[0] - Constants.L10_fundamental
         stop  = self.peak_frequencies[0] + Constants.R10_fundamental
         return name ,self.peak_frequencies[0], start, stop, Constants.SG_window_size10_fundamental, Constants.Spline_factor10_fundamental
@@ -59,7 +59,7 @@ class Overtone_Switcher_5MHz:
  
     def overtone_0(self):
         # fundamental frequency
-        name = "F0"
+        name = "F1"
         start = self.peak_frequencies[0] - Constants.L5_fundamental
         stop  = self.peak_frequencies[0] + Constants.R5_fundamental
         return name, self.peak_frequencies[0], start, stop, Constants.SG_window_size5_fundamental, Constants.Spline_factor5_fundamental

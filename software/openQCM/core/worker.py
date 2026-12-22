@@ -894,7 +894,7 @@ class Worker:
         Single: one row per call, <ts>_F<n><suffix>.csv (relative time s,
         temperature, F, D), plus the _amplitude comparison row and, with
         export enabled, the raw sweep as TXT. Multiscan: one row per closed
-        cycle, in <ts>_<multi suffix>.csv (+ _amplitude file). (A selectable
+        cycle, in <ts>_multi<suffix>.csv (+ _amplitude file). (A selectable
         time-averaged interval existed; its selector had been hidden in the GUI
         and the code was removed on 2026-12-18.)
         Peak Detection writes nothing.
@@ -909,10 +909,7 @@ class Worker:
           if self._flag:
               return
 
-          # the datalog file in single mode: <ts>_F<n><suffix>.csv, the
-          # suffix naming the measurement method (Marco, 2026-12-17)
-          filenameCSV = "{}_{}{}".format(self._csv_filename, self._overtone_name,
-                                         self._single_suffix())
+          filenameCSV = self._datalog_name()
 
           # the sampling interval, which this branch never computed.
           # ⚠️ Only the multiscan branch below touched time_elapsed, so the
@@ -948,8 +945,7 @@ class Worker:
         # MULTI
         elif  self._source == SourceType.multiscan:
 
-            # the datalog file in multi mode: <ts>_<multi suffix>.csv
-            filenameCSV = "{}_{}".format(self._csv_filename, self._multi_suffix())
+            filenameCSV = self._datalog_name()
 
             index_store = 0
             # microseconds per second (the name is historical)
@@ -1039,20 +1035,21 @@ class Worker:
         return self._estimator or Constants.IMPEDANCE_ESTIMATOR
 
     # a datalog says by its name which method wrote it (Marco, D7): the three
-    # are not comparable with each other
-    _MULTI_SUFFIX = {"lorentzian": "multi_lorentzian", "argmax": "multi",
-                     "legacy": "multi_legacy"}
+    # are not comparable with each other. The default method has the plain name,
+    # in multiscan as in single mode.
+    # ⚠️ Until 2026-12-22 `<ts>_multi.csv` was the maximum of G and the default
+    # method wrote `<ts>_multi_lorentzian.csv`.
+    _METHOD_SUFFIX = {"lorentzian": "", "argmax": "_max", "legacy": "_legacy"}
 
-    def _multi_suffix(self):
-        """`multi_lorentzian`, `multi` (maximum of G) or `multi_legacy`."""
-        return self._MULTI_SUFFIX.get(self.get_estimator(), "multi")
+    def _method_suffix(self):
+        """`` (PS Lorentzian), `_max` or `_legacy`: the end of the datalog name."""
+        return self._METHOD_SUFFIX.get(self.get_estimator(), "")
 
-    # single mode (Marco, 2026-12-17): the default method keeps the plain name
-    _SINGLE_SUFFIX = {"lorentzian": "", "argmax": "_max", "legacy": "_legacy"}
-
-    def _single_suffix(self):
-        """`` (PS Lorentzian), `_max` or `_legacy`, after `<ts>_F<n>`."""
-        return self._SINGLE_SUFFIX.get(self.get_estimator(), "")
+    def _datalog_name(self):
+        """The run's datalog without extension: `<ts>_multi<suffix>` or, in
+        single mode, `<ts>_F<n><suffix>` (n = 1, 3, 5, 7, 9)."""
+        run = "multi" if self._source == SourceType.multiscan else self._overtone_name
+        return "{}_{}{}".format(self._csv_filename, run, self._method_suffix())
 
     def _amplitude_datalog_on(self):
         """The `_amplitude` comparison file is written beside the datalog unless the run
@@ -1061,24 +1058,18 @@ class Worker:
         return Constants.DATALOG_AMPLITUDE_TOO and self.get_estimator() != "legacy"
 
     def _amplitude_datalog_name(self):
-        """`<ts>_multi_amplitude` (or `<ts>_multi_lorentzian_amplitude`): main's quantities,
-        beside this branch's datalog."""
-        return "{}_{}".format(self._csv_filename, self._multi_suffix() + "_amplitude")
+        """`<ts>_multi<suffix>_amplitude`: main's quantities, beside the datalog."""
+        return self._datalog_name() + "_amplitude"
 
     def get_csv_filename(self):
         """File name of the current run's datalog, with extension; "" before
         START and in Peak Detection."""
-        # mirrors the names composed in store_data
-        # (serial: "<ts>_F<n><suffix>", multiscan: "<ts>_<multi suffix>");
-        # calibration writes no datalog, so it reports an empty string.
+        # calibration writes no datalog, so it reports an empty string
         if not self._csv_filename:
             return ""
-        if self._source == SourceType.serial and self._overtone_name is not None:
-            return "{}_{}{}.{}".format(self._csv_filename, self._overtone_name,
-                                       self._single_suffix(), Constants.csv_extension)
-        if self._source == SourceType.multiscan:
-            return "{}_{}.{}".format(self._csv_filename, self._multi_suffix(),
-                                     Constants.csv_extension)
+        if (self._source == SourceType.multiscan
+                or (self._source == SourceType.serial and self._overtone_name is not None)):
+            return "{}.{}".format(self._datalog_name(), Constants.csv_extension)
         return ""
 
     # ---- process state and teardown ----
