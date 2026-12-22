@@ -5,6 +5,13 @@ Conventional Commits. Versions are marked by Git tags.
 
 ## [Unreleased] — `impedance-analysis`
 
+### Research — paper: SI figures on the same palette (2026-12-22)
+
+`49166d8`: the twelve SI figures take the colours of the main text, defined in one module (`research/paper/analysis/palette.py`).
+⚠️ Fig. S7 did not show the second instrument until now: open markers with a white edge and no fill. The values were already
+in the SI tables. `82595eb`: captions of S2, S7, S11 and S12, PDFs. Full run: 103 result files identical; main 15 pp. (unchanged), SI 46 pp.
+Open, cosmetic: "Γ_hh" printed with the underscore in five places of the SI, small legends in S9 and S12.
+
 ### Research — paper: figures redrawn, linked cross-references (2026-12-22)
 
 `1eaa11f`: after Marco's reading of the PDF, approved by him on previews. Fig. 1 redrawn at its printed size; one palette for the
