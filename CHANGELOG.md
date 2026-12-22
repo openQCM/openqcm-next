@@ -5,6 +5,28 @@ Conventional Commits. Versions are marked by Git tags.
 
 ## [Unreleased] — `impedance-analysis`
 
+### Fixed — firmware 0.1.5e: the DDS follows the commanded frequency (2026-12-22)
+
+`69e944f`. Up to `0.1.5d` (and the `-TEST` variants, and the 2022 `0.1.5`) `SetFreq()` kept the AD9851 tuning word in
+a 32-bit `float`, 24 significant bits for a word that needs up to 31. The output sat on a grid of 0.47 / 0.93 / 1.86 /
+3.73 / 3.73 Hz on n = 1 / 3 / 5 / 7 / 9: the sweep commanded at 1 Hz was a staircase from the 5th overtone up, 9 665
+distinct frequencies of 18 001 at n = 5 and about 4 830 at n = 7 and 9, up to 1.86 Hz from the command. The word is now
+computed in 64-bit integers and rounded to the nearest: 0.015 Hz at most. Nothing else changes in the firmware.
+
+- **Host** (`3ebbd30`): `Constants.FW_VERSION` is `0.1.5e`; `firmware_update/` ships the two `0.1.5e` images in place of
+  `0.1.5d`. ⚠️ A board on `0.1.5d` is now offered the update; `main` still expects `0.1.5d` until the change is carried.
+- **Existing data** (`7e00ec4`, `dds_step_staircase.py`): every dataset acquired so far carries the staircase. On the 45
+  sweeps of 2026-09-11 the full correction moves the maximum of G by ≤ 1 Hz and the PS Lorentzian by ≤ 0.16 Hz on
+  f_res and ≤ 0.61 Hz on Γ (n = 9); no fold decision and no fallback changes. `real_axis()` rebuilds the real axis.
+- **Docs** (`37e4ac8`): HANDOFF §3 "Firmware 0.1.5e", README, ALGORITHM, SESSION_PROMPT, CLAUDE, the data format, the
+  campaign pages, the paper notes. The manuscript is not touched; its sentences to correct are in
+  `research/paper/notes/running_list.md`.
+
+Verified without a board: the sketch's own `SetFreq()`, run on the host at every integer frequency below 62.5 MHz, sends
+the nearest word every time (`0.1.5d`: 3 %); no floating-point instruction left in the compiled function; the toolchain
+rebuilds the committed `0.1.5d` images byte for byte; 117 tests OK. **Not run on a board yet.** Not fixed here: the
+adaptive-sweep firmware `0.1.5d-SEG` / `-SEG-TEST` on its own branch.
+
 ### Research — manuscript v0.5 after the independent review (2026-12-21)
 
 `dc75e9b`: forward model, the magnitude slope error acts on |K·H|. `8b15843`: the analyses the review asked for

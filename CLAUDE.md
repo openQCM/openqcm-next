@@ -53,6 +53,8 @@ shortcut: the sources are `HANDOFF.md`, the `## [Unreleased]` entries of `CHANGE
   a file deletes it on every other clone.
 - `processors/Calibration.py` and `common/fileStorage.py` are CRLF files: edit in binary-safe
   ways or the diff becomes the whole file.
+- Data acquired with firmware up to `0.1.5d`: the frequency column is the commanded one, the real DDS step was
+  uneven (up to 3.73 Hz on n = 7, 9). Fixed in `0.1.5e`; `HANDOFF.md` §3, "Firmware 0.1.5e".
 - `sweep_data/` is gitignored and overwritten at every sweep: copy raw data out of the repo
   (`~/Documents/openqcm-next-data_<date>/`) before analysing it. The scratchpad is not durable.
 - Raw sweep format: `software/docs/DATA_FORMAT_sweep_data.md` (column 3 is `90 − |Δφ|`, the

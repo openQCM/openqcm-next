@@ -4,6 +4,9 @@
 > previous point into each point (+0.2 % on the ADC counts of both channels; fixed in 0.1.5d). The numbers
 > on this page contain it. `HANDOFF.md` §3, "Firmware 0.1.5d".*
 
+> ⚠️ *Note of 2026-12-22: the DDS step of this firmware was rounded too (0.1.5d or earlier, fixed in 0.1.5e). Here
+> it is irrelevant: at most 1.9 Hz on the 500 Hz steps of a Peak Detection sweep. `HANDOFF.md` §3, "Firmware 0.1.5e".*
+
 Three full-band sweeps of the openQCM NEXT front end with **known terminations in place of the
 sensor**, acquired through the Peak Detection path (1–51 MHz) on a board whose DDS system clock is
 125 MHz.
