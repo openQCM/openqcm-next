@@ -1,6 +1,7 @@
 % References for the openQCM NEXT impedance-analysis manuscript.
 % Compiled 2026-10-06; verified and extended 2026-10-08 (see "Changelog 2026-10-08" in literature_review.md).
-% Entries whose DOI or metadata could not be confirmed carry a `note` field containing the word "unverified"; check before submission.
+% `annote` holds our own remarks (what the source contains, how it was read, "unverified" where metadata could not be confirmed);
+% the bibliography style does not print it. `note` is printed: use it only for what a reader needs (access date, page of a table).
 % Existing keys are unchanged (the manuscript cites them); new entries added on 2026-10-08 follow the original block.
 
 @article{Sauerbrey1959,
@@ -27,7 +28,7 @@
 
 @article{KanazawaGordon1985ACA,
   author  = {Kanazawa, K. Keiji and Gordon, Joseph G.},
-  title   = {The oscillation frequency of a quartz resonator in contact with a liquid},
+  title   = {The oscillation frequency of a quartz resonator in contact with liquid},
   journal = {Analytica Chimica Acta},
   volume  = {175},
   pages   = {99--105},
@@ -108,7 +109,7 @@
   address   = {Cham},
   year      = {2015},
   doi       = {10.1007/978-3-319-07836-6},
-  note      = {eBook published July 2014, copyright 2015. The Chapter 4 glossary names G\_max, G\_off, B\_off and the phase as fit parameters of Eq. 4.5.30 (Sect. 4.5, Equivalent Electrical Circuits, pp. 79--98); exact page of the equation not verified}
+  annote      = {eBook published July 2014, copyright 2015. The Chapter 4 glossary names G\_max, G\_off, B\_off and the phase as fit parameters of Eq. 4.5.30 (Sect. 4.5, Equivalent Electrical Circuits, pp. 79--98); exact page of the equation not verified}
 }
 
 @article{Johannsmann1999,
@@ -120,7 +121,7 @@
   pages   = {501--516},
   year    = {1999},
   doi     = {10.1002/(SICI)1521-3935(19990301)200:3<501::AID-MACP501>3.0.CO;2-W},
-  note    = {Bibliographic record verified (Crossref, 2026-10-08); full text not read, so whether the phase-shifted Lorentzian is already used here remains unverified}
+  annote  = {Bibliographic record verified (Crossref, 2026-10-08); full text not read, so whether the phase-shifted Lorentzian is already used here remains unverified}
 }
 
 @article{DuJohannsmann2004,
@@ -154,7 +155,7 @@
   pages   = {15--19},
   year    = {2004},
   doi     = {10.1016/j.aca.2003.12.058},
-  note    = {Author order as in the Crossref/OpenAlex record (2026-10-08); one secondary index lists Kurosawa second}
+  annote  = {Author order as in the Crossref/OpenAlex record (2026-10-08); one secondary index lists Kurosawa second}
 }
 
 @article{DaikhinUrbakh1996,
@@ -329,7 +330,7 @@
   pages     = {3--47},
   year      = {2007},
   doi       = {10.1007/5346_023},
-  note      = {Chapter DOI and pages verified (Crossref, 2026-10-08); chapter published online 2006, book printed 2007}
+  annote      = {Chapter DOI and pages verified (Crossref, 2026-10-08); chapter published online 2006, book printed 2007}
 }
 
 @article{Beck1988,
@@ -362,7 +363,8 @@
   number  = {7},
   pages   = {3924--3930},
   year    = {1995},
-  doi     = {10.1063/1.1145396}
+  doi     = {10.1063/1.1145396},
+  annote  = {Abstract read: ring-down, absolute Q; "fluids of varying viscosity (gas and liquid)"; overtones and any comparison with Kanazawa--Gordon not stated there}
 }
 
 @article{Dixon2008,
@@ -373,7 +375,7 @@
   number  = {3},
   pages   = {151--158},
   year    = {2008},
-  note    = {No DOI. PMID 19137101, PMCID PMC2563918 (verified via PubMed, 2026-10-08)}
+  annote  = {No DOI. PMID 19137101, PMCID PMC2563918. No Newtonian-liquid test and no comparison with Kanazawa--Gordon (read 2026-12-22)}
 }
 
 @article{Kasper2016,
@@ -453,7 +455,7 @@
   year    = {2012},
   doi     = {10.1063/1.3692073},
   eprint  = {1108.3117},
-  note    = {Asymmetry quantified by the rotation angle of the resonance circle (impedance mismatch); diameter correction method vs. the phi rotation method}
+  annote  = {Asymmetry quantified by the rotation angle of the resonance circle (impedance mismatch); diameter correction method vs. the phi rotation method}
 }
 
 @article{Probst2015,
@@ -470,10 +472,11 @@
 
 @misc{AD8302Datasheet,
   author       = {{Analog Devices}},
-  title        = {{AD8302}: {LF}--2.7 {GHz} {RF/IF} gain and phase detector, data sheet Rev. A},
+  title        = {{AD8302}: {LF}--2.7 {GHz} {RF/IF} gain and phase detector, data sheet {Rev.~B}},
   howpublished = {\url{https://www.analog.com/media/en/technical-documentation/data-sheets/ad8302.pdf}},
-  year         = {2002},
-  note         = {Accessed 2026-10-06}
+  year         = {2018},
+  annote       = {Accessed 2026-10-06},
+  note    = {Accessed 6 October 2026}
 }
 
 @article{AnalogDialogue2001AD8302,
@@ -483,7 +486,7 @@
   volume  = {35},
   year    = {2001},
   publisher = {Analog Devices},
-  note    = {Title and authors from the indexed ADI copy (2026-10-08); issue number unverified (indexed header reads 35-05, ADI file path reads volume-35/number-1); ADI site unreachable in this session}
+  annote  = {Title and authors from the indexed ADI copy (2026-10-08); issue number unverified (indexed header reads 35-05, ADI file path reads volume-35/number-1); ADI site unreachable in this session}
 }
 
 @article{Yang2006Bioimpedance,
@@ -495,18 +498,18 @@
   pages   = {1293--1310},
   year    = {2006},
   doi     = {10.1088/0967-3334/27/12/004},
-  note    = {Uses the AD8302 gain/phase detector}
+  annote  = {Uses the AD8302 gain/phase detector}
 }
 
 @article{Mohamadou2018,
-  author  = {Mohamadou, Youssoufa and Momo, Foutse and Theophile, Lealea and Landry, C. Njike Kouekeu and Tueche, Fabrice and Simeu, Emmanuel},
+  author  = {Mohamadou, Youssoufa and Momo, Foutse and Theophile, Lealea and Njike Kouekeu Landry, C. and Fabrice, Tueche and Emmanuel, Simeu},
   title   = {Accuracy enhancement in low frequency gain and phase detector ({AD8302}) based bioimpedance spectroscopy system},
   journal = {Measurement},
   volume  = {123},
   pages   = {304--308},
   year    = {2018},
   doi     = {10.1016/j.measurement.2018.03.079},
-  note    = {Bibliographic record verified (OpenAlex, 2026-10-08); abstract not read}
+  annote  = {Bibliographic record verified (OpenAlex, 2026-10-08); abstract not read}
 }
 
 @article{Zompanti2026,
@@ -517,7 +520,7 @@
   pages   = {121166},
   year    = {2026},
   doi     = {10.1016/j.measurement.2026.121166},
-  note    = {Key kept for manuscript compatibility; first author is Ciarrocchi (omitted in v1)}
+  annote  = {Key kept for manuscript compatibility; first author is Ciarrocchi (omitted in v1)}
 }
 
 @article{Sakti2019,
@@ -529,45 +532,52 @@
   pages   = {042040},
   year    = {2019},
   doi     = {10.1088/1757-899X/546/4/042040},
-  note    = {9th Annual Basic Science International Conference (BaSIC 2019). Full text read 2026-10-08: AD9910 DDS, 50 Ohm series reference resistor, AD8302 read by a PIC18F45K50; \textbar{}Z\textbar{} and phase reported separately, no G+jB, air only}
+  annote  = {9th Annual Basic Science International Conference (BaSIC 2019). Full text read 2026-10-08: AD9910 DDS, 50 Ohm series reference resistor, AD8302 read by a PIC18F45K50; \textbar{}Z\textbar{} and phase reported separately, no G+jB, air only}
 }
 
-@misc{Magnetoelastic2024arXiv,
-  author       = {Silva, Wenderson R. F. and Cunha, Rafael O. R. R. and Mendes, Joaquim B. S.},
-  title        = {Development of an integrated device based on the gain/phase detector and {A}rduino platform for measuring magnetoelastic resonance},
-  howpublished = {arXiv:2406.19075 [physics.ins-det]},
-  year         = {2024},
-  note         = {AD8302 + Arduino; validated by mass loading on magnetoelastic sensors (abstract read 2026-10-08)}
+@article{Magnetoelastic2024arXiv,
+  author  = {Silva, Wenderson R. F. and Cunha, Rafael O. R. R. and Mendes, Joaquim B. S.},
+  title   = {Development of an integrated device based on the gain/phase detector and {A}rduino platform for measuring magnetoelastic resonance},
+  journal = {Measurement},
+  volume  = {242},
+  pages   = {115819},
+  year    = {2025},
+  doi     = {10.1016/j.measurement.2024.115819},
+  annote  = {Published version of arXiv:2406.19075 (abstract read 2026-10-08)}
 }
 
 @misc{openQCMQ1,
   author       = {{openQCM / Novaetech S.r.l.}},
-  title        = {{openQCM Q-1} electronics; {openQCM Q-1} shield for {Teensy} 4.0; {openQCM Q-1} {GUI} software (GitHub openQCM/openQCM\_Q-1)},
+  title        = {{openQCM Q-1} electronics; {openQCM Q-1} shield for {Teensy} 4.0; {openQCM Q-1} {GUI} software ({GitHub openQCM/openQCM\_Q-1})},
   howpublished = {\url{https://openqcm.com/openqcm-q-1-electronics}},
   year         = {2026},
-  note         = {Vendor documentation, accessed 2026-10-06}
+  annote       = {Vendor documentation, accessed 2026-10-06},
+  note    = {Accessed 6 October 2026}
 }
 
 @misc{openQCMNEXT,
   author       = {{openQCM / Novaetech S.r.l.}},
-  title        = {{openQCM NEXT} electronics and technical specifications; {openQCM NEXT} software and firmware (GitHub openQCM/openqcm-next)},
+  title        = {{openQCM NEXT} electronics and technical specifications; {openQCM NEXT} software and firmware ({GitHub openQCM/openqcm-next})},
   howpublished = {\url{https://openqcm.com/openqcm-next-electronics}},
   year         = {2026},
-  note         = {Vendor documentation, accessed 2026-10-06}
+  annote       = {Vendor documentation, accessed 2026-10-06},
+  note    = {Accessed 6 October 2026}
 }
 
 @misc{QCMIprinciples,
   author       = {{MicroVacuum Ltd. and Gamry Instruments}},
   title        = {The principles of {QCM-I}},
   howpublished = {Technical document, \url{https://www.gamry.com/assets/Uploads-v2/QCM-I-principles.pdf}},
-  note         = {Vendor literature, undated; accessed 2026-10-06}
+  annote       = {Vendor literature, undated; accessed 2026-10-06},
+  note    = {Accessed 6 October 2026},
+  year    = {n.d.}
 }
 
 @misc{NanoscienceQCMDcost,
   author       = {{Nanoscience Instruments}},
   title        = {How much does a {QCM-D} system cost? / Ten factors that influence the cost of {QCM-D} systems},
   howpublished = {\url{https://www.nanoscience.com/}},
-  note         = {Vendor web articles comparing ring-down and impedance QCM-D; accessed 2026-10-06}
+  annote       = {Vendor web articles comparing ring-down and impedance QCM-D; accessed 2026-10-06}
 }
 
 @article{Horst2022,
@@ -581,7 +591,7 @@
 }
 
 @article{Munoz2023,
-  author  = {Mu{\~n}oz, Gabriel G. and Millicovsky, Mart{\'i}n and Reta, Juan Manuel and Cerrudo, J. I. and Pe{\~n}alva, Albano and Machtey, Mat{\'i}as and Torres, Rodrigo Mart{\'i}n and Zalazar, Mart{\'i}n},
+  author  = {Mu{\~n}oz, Gabriel G. and Millicovsky, Mart{\'i}n J. and Reta, Juan M. and Cerrudo, Juan I. and Pe{\~n}alva, Albano and Machtey, Mat{\'i}as and Torres, Rodrigo M. and Zalazar, Mart{\'i}n A.},
   title   = {Quartz crystal microbalance with dissipation monitoring for biomedical applications: open source and low cost prototype with active temperature control},
   journal = {HardwareX},
   volume  = {14},
@@ -591,7 +601,7 @@
 }
 
 @article{Hardware2026NanoVNA,
-  author  = {Mu{\~n}oz, Gabriel G. and Millicovsky, Mart{\'i}n and Pe{\~n}alva, Albano and Cerrudo, J. I. and Reta, Juan Manuel and Zalazar, Mart{\'i}n},
+  author  = {Mu{\~n}oz, Gabriel G. and Millicovsky, Mart{\'i}n J. and Pe{\~n}alva, Albano and Cerrudo, Juan I. and Reta, Juan M. and Zalazar, Mart{\'i}n A.},
   title   = {Development of a low-cost, open-source quartz crystal microbalance with dissipation monitoring for potential biomedical applications},
   journal = {Hardware},
   volume  = {4},
@@ -599,7 +609,7 @@
   pages   = {4},
   year    = {2026},
   doi     = {10.3390/hardware4010004},
-  note    = {NanoVNA-H acquisition, Raspberry Pi Pico PID; UNER / IBB UNER-CONICET, Argentina (full text read 2026-10-08)}
+  annote  = {NanoVNA-H acquisition, Raspberry Pi Pico PID; UNER / IBB UNER-CONICET, Argentina (full text read 2026-10-08)}
 }
 
 @article{Zainuddin2018,
@@ -629,7 +639,8 @@
   booktitle = {Proc. SPIE 9944, Organic Sensors and Bioelectronics IX},
   pages     = {99440Y},
   year      = {2016},
-  doi       = {10.1117/12.2237942}
+  doi       = {10.1117/12.2237942},
+  volume  = {9944}
 }
 
 @article{MatusiakZak2022,
@@ -658,16 +669,19 @@
   title        = {An {AI}-ready pipeline for impedance-resolved {QCM} biosensor: interpretable line-shape features, redundancy control, and robust regression},
   howpublished = {arXiv:2604.22810 [eess.SP]},
   year         = {2026},
-  note         = {Posted 2026-04-14; 10 MHz impedance QCM, glycerol--water gradients (abstract read 2026-10-08)}
+  annote       = {Posted 2026-04-14; 10 MHz impedance QCM, glycerol--water gradients (abstract read 2026-10-08)}
 }
 
-@misc{Preprints2026LineShape,
-  author       = {K{\i}r{\i}ml{\i}, Ceyhun and Elg{\"u}n, El{\c{c}}im and Tu{\u{g}}ta{\u{g}}, Selin Ya{\u{g}}mur},
-  title        = {Temporally robust machine-learning-assisted impedance line-shape analysis for quantitative {QCM} biosensing with {DNA} hybridization validation},
-  howpublished = {Preprints.org 202607.1619},
-  year         = {2026},
-  doi          = {10.20944/preprints202607.1619.v1},
-  note         = {Posted 2026-07-22, not peer reviewed; Keysight E4990A impedance analyser, 10 MHz crystal, glycerol--water 0--2 \% v/v (full text read 2026-10-08)}
+@article{Preprints2026LineShape,
+  author  = {K{\i}r{\i}ml{\i}, Ceyhun E. and Elg{\"u}n, El{\c{c}}im and Tu{\u{g}}ta{\u{g}}, Selin Ya{\u{g}}mur},
+  title   = {Temporally robust machine-learning-assisted impedance line-shape analysis for quantitative {QCM} biosensing with {DNA} hybridization validation},
+  journal = {Biosensors},
+  volume  = {16},
+  number  = {10},
+  pages   = {574},
+  year    = {2026},
+  doi     = {10.3390/bios16100574},
+  annote  = {Published version of 10.20944/preprints202607.1619.v1, whose full text was read 2026-10-08: Keysight E4990A, 10 MHz crystal, glycerol--water 0--2 \% v/v}
 }
 
 % ---------------------------------------------------------------------------
@@ -683,7 +697,9 @@
   volume  = {191},
   year    = {2024},
   doi     = {10.1007/s00604-024-06257-9},
-  note    = {PMC10920441. Describes the openQCM Q-1/NEXT front end (AD9851 DDS, AD8302 gain/phase detector) from vendor material; volume from DOI landing, article number unverified}
+  annote  = {PMC10920441. Describes the openQCM Q-1/NEXT front end (AD9851 DDS, AD8302 gain/phase detector) from vendor material},
+  number  = {4},
+  pages   = {184}
 }
 
 @article{MirandaMartinez2021,
@@ -695,11 +711,11 @@
   pages   = {2743},
   year    = {2021},
   doi     = {10.3390/s21082743},
-  note    = {PMC8070455. Uses the openQCM Q-1 as reference instrument in water, acetone, isopropanol, glycerin/sugar/salt solutions vs. a rotational viscometer}
+  annote  = {PMC8070455. Uses the openQCM Q-1 as reference instrument in water, acetone, isopropanol, glycerin/sugar/salt solutions vs. a rotational viscometer}
 }
 
 @article{RochaGaso2014,
-  author  = {Rocha-Gaso, Mar{\'i}a-Isabel and Garc{\'i}a, Jos{\'e}-Vicente and Garc{\'i}a, Pablo and March-Iborra, Carmen and Jim{\'e}nez, Yolanda and Francis, Laurent-A. and Montoya, {\'A}ngel and Arnau, Antonio},
+  author  = {Rocha-Gaso, Mar{\'i}a-Isabel and Garc{\'i}a, Jos{\'e}-Vicente and Garc{\'i}a, Pablo and March-Iborra, Carmen and Jim{\'e}nez, Yolanda and Francis, Laurent-Alain and Montoya, {\'A}ngel and Arnau, Antonio},
   title   = {Love wave immunosensor for the detection of carbaryl pesticide},
   journal = {Sensors},
   volume  = {14},
@@ -707,7 +723,7 @@
   pages   = {16434--16453},
   year    = {2014},
   doi     = {10.3390/s140916434},
-  note    = {DDS + AD8302 amplitude/phase readout of a Love-wave delay line at fixed frequency, in liquid}
+  annote  = {DDS + AD8302 amplitude/phase readout of a Love-wave delay line at fixed frequency, in liquid}
 }
 
 @article{LiBhethanabotla2019,
@@ -719,7 +735,7 @@
   pages   = {3876},
   year    = {2019},
   doi     = {10.3390/s19183876},
-  note    = {AD9858 DDS + gain/phase detector (chip not named); sweep mode compared with a VNA; phase tracking at fixed frequency in liquid}
+  annote  = {AD9858 DDS + gain/phase detector (chip not named); sweep mode compared with a VNA; phase tracking at fixed frequency in liquid}
 }
 
 @article{Zhang2015LC,
@@ -731,7 +747,7 @@
   pages   = {2548--2564},
   year    = {2015},
   doi     = {10.3390/s150202548},
-  note    = {DDS sweep + AD8302 phase readout of an LC resonator; resonance from the phase extremum}
+  annote  = {DDS sweep + AD8302 phase readout of an LC resonator; resonance from the phase extremum}
 }
 
 @article{VillaArango2018,
@@ -743,7 +759,7 @@
   pages   = {3618},
   year    = {2018},
   doi     = {10.3390/s18113618},
-  note    = {AD8302 gain readout of a phononic-crystal liquid sensor}
+  annote  = {AD8302 gain readout of a phononic-crystal liquid sensor}
 }
 
 @article{Gulseren2026,
@@ -754,28 +770,32 @@
   pages   = {7625},
   year    = {2026},
   doi     = {10.1038/s41467-026-74152-3},
-  note    = {AD8302 used as a single-frequency RF phase comparator on an RF-MEMS resonator; complex impedance modelled, not reconstructed}
+  annote  = {AD8302 used as a single-frequency RF phase comparator on an RF-MEMS resonator; complex impedance modelled, not reconstructed},
+  number  = {1}
 }
 
 @article{Grossmann2016,
-  author  = {Grossmann, J. and Suslov, A. and Yong, G. and Boatner, L. A. and Svitelskiy, O.},
+  author  = {Grossmann, John and Suslov, Alexey and Yong, Grace and Boatner, Lynn A. and Svitelskiy, Oleksiy},
   title   = {Highly sensitive simple homodyne phase detector for ultrasonic pulse-echo measurements},
   journal = {Review of Scientific Instruments},
   volume  = {87},
   pages   = {044901},
   year    = {2016},
   doi     = {10.1063/1.4945361},
-  note    = {Two AD8302s with 0/90 degree references to escape the detector's nonlinear region near 0 and 180 degrees}
+  annote  = {Two AD8302s with 0/90 degree references to escape the detector's nonlinear region near 0 and 180 degrees},
+  number  = {4}
 }
 
 @article{Mlynek2017,
-  author  = {Mlynek, A. and Faugel, H. and Eixenberger, H. and Pautasso, G. and Sellmair, G.},
+  author  = {Mlynek, A. and Faugel, H. and Eixenberger, H. and Pautasso, G. and Sellmair, G. and {ASDEX Upgrade Team}},
   title   = {A simple and versatile phase detector for heterodyne interferometers},
   journal = {Review of Scientific Instruments},
   volume  = {88},
   year    = {2017},
   doi     = {10.1063/1.4975992},
-  note    = {Article number unverified (EUROfusion preprint read). Second AD8302 with a 90 degree shifted reference resolves the 0--180 degree ambiguity}
+  annote  = {Second AD8302 with a 90 degree shifted reference resolves the 0--180 degree ambiguity (EUROfusion preprint read); article number from Crossref, 2026-12-22},
+  number  = {2},
+  pages   = {023504}
 }
 
 @article{McDermott2004,
@@ -785,7 +805,7 @@
   pages   = {3--14},
   month   = {July/August},
   year    = {2004},
-  note    = {AD9854 DDS + AD8302 detectors; phase sign resolved by switching an in-phase/quadrature reference (full text read 2026-10-08, TAPR copy)}
+  annote  = {AD9854 DDS + AD8302 detectors; phase sign resolved by switching an in-phase/quadrature reference (full text read 2026-10-08, TAPR copy)}
 }
 
 @misc{Wetterlin2007,
@@ -793,7 +813,7 @@
   title        = {Use of phase shift to resolve sign ambiguity and improve accuracy in the {AD8302} phase detector},
   howpublished = {Web article, 22 March 2007},
   year         = {2007},
-  note         = {Grey literature; copies at hellschreiber.com and mikrocontroller.net (read 2026-10-08)}
+  annote       = {Grey literature; copies at hellschreiber.com and mikrocontroller.net (read 2026-10-08)}
 }
 
 @article{PokornyRoubal2023,
@@ -803,7 +823,7 @@
   pages     = {798--803},
   year      = {2023},
   doi       = {10.1109/PIERS59004.2023.10221564},
-  note      = {AD8302 phase readout of a resonant sensor; notes the nonlinearity near zero phase and shifts the operating point to about 90 degrees (abstract read)}
+  annote      = {AD8302 phase readout of a resonant sensor; notes the nonlinearity near zero phase and shifts the operating point to about 90 degrees (abstract read)}
 }
 
 @article{BenAtitallah2022,
@@ -815,11 +835,11 @@
   pages   = {5801},
   year    = {2022},
   doi     = {10.3390/s22155801},
-  note    = {PMC9371087. AD8302 gain/phase method with a shunt resistor, \textbar{}Z\textbar{} = ratio x R\_shunt; reports its accuracy against other embedded methods}
+  annote  = {PMC9371087. AD8302 gain/phase method with a shunt resistor, \textbar{}Z\textbar{} = ratio x R\_shunt; reports its accuracy against other embedded methods}
 }
 
 @article{Nogales2026,
-  author  = {Nogales, Jos{\'e} M. and Corbacho, Isidro and Romero-Gal{\'a}n, F. and Dom{\'i}nguez, Miguel {\'A}. and Carrillo, Juan M.},
+  author  = {Nogales, Juan Mar{\'i}a and Corbacho, Israel and Romero-Gal{\'a}n, Francisco and Dom{\'i}nguez, Miguel {\'A}. and Carrillo, Juan M.},
   title   = {Generalized {EIS} measurement method in {Li}-ion batteries},
   journal = {Sensors},
   volume  = {26},
@@ -827,7 +847,7 @@
   pages   = {3472},
   year    = {2026},
   doi     = {10.3390/s26113472},
-  note    = {PMC13259363. AD8302 on DUT voltage vs. shunt-resistor voltage, 52.3 Ohm input matching; polar Z; phase sign ambiguity not resolved}
+  annote  = {PMC13259363. AD8302 on DUT voltage vs. shunt-resistor voltage, 52.3 Ohm input matching; polar Z; phase sign ambiguity not resolved}
 }
 
 @article{Kassanos2013,
@@ -850,7 +870,7 @@
   pages   = {7055},
   year    = {2023},
   doi     = {10.3390/s23167055},
-  note    = {Earlier prototype used an AD8302; impedance via a reference resistor, phase range 5--80 degrees}
+  annote  = {Earlier prototype used an AD8302; impedance via a reference resistor, phase range 5--80 degrees}
 }
 
 @article{Santoso2020,
@@ -862,7 +882,7 @@
   pages   = {878},
   year    = {2020},
   doi     = {10.3390/app10030878},
-  note    = {Cited by others as an AD8302 gain/phase system (100 Hz--100 kHz); chip use inferred, not read}
+  annote  = {Cited by others as an AD8302 gain/phase system (100 Hz--100 kHz); chip use inferred, not read}
 }
 
 @article{Kankare2006,
@@ -874,7 +894,7 @@
   pages   = {1875--1882},
   year    = {2006},
   doi     = {10.1021/ac051908g},
-  note    = {Swept DSB-SC excitation with lock-in detection; glycerol--water 0--100 \%; complex loading parameter from a nonlinear fit}
+  annote  = {Swept DSB-SC excitation with lock-in detection; glycerol--water 0--100 \%; complex loading parameter from a nonlinear fit}
 }
 
 % --- (e) Kanazawa--Gordon across overtones ---
@@ -888,7 +908,7 @@
   pages   = {095114},
   year    = {2011},
   doi     = {10.1063/1.3638465},
-  note    = {Impedance analysis on up to eight overtones; viscosity from frequency (about 5 \%) and from bandwidth (about 2 \%); heptane, toluene (abstract via HAL rendering)}
+  annote  = {Impedance analysis on up to eight overtones; viscosity from frequency (about 5 \%) and from bandwidth (about 2 \%); heptane, toluene (abstract via HAL rendering)}
 }
 
 @article{Cassiede2011,
@@ -899,7 +919,8 @@
   pages   = {317--326},
   year    = {2011},
   doi     = {10.1016/j.sna.2011.03.002},
-  note    = {Frequency shift and dissipation vs. overtone number; the fundamental deviates from the trend of the higher overtones; interfacial corrections (abstract via HAL rendering)}
+  annote  = {Frequency shift and dissipation vs. overtone number; the fundamental deviates from the trend of the higher overtones; interfacial corrections (abstract via HAL rendering)},
+  number  = {2}
 }
 
 @article{Cassiede2010,
@@ -922,7 +943,7 @@
   pages   = {5806--5811},
   year    = {2008},
   doi     = {10.1021/ac800490q},
-  note    = {Third harmonic of a 5 MHz crystal closest to viscometer values; slope about 10 \% below the Kanazawa--Gordon prediction}
+  annote  = {Third harmonic of a 5 MHz crystal closest to viscometer values; slope about 10 \% below the Kanazawa--Gordon prediction}
 }
 
 @article{BundSchwitzgebel1998,
@@ -934,7 +955,7 @@
   pages   = {2584--2588},
   year    = {1998},
   doi     = {10.1021/ac9711798},
-  note    = {Network analysis of 10 MHz resonators in water, alcohols and glycerol solutions}
+  annote  = {Network analysis of 10 MHz resonators in water, alcohols and glycerol solutions}
 }
 
 @article{Kowarsch2020,
@@ -946,7 +967,7 @@
   pages   = {2535},
   year    = {2020},
   doi     = {10.3390/s20092535},
-  note    = {Water, n = 1, 3, 5; compressional-wave contribution about 30 Hz vs. about 700 Hz viscous shift at 5 MHz}
+  annote  = {Water, n = 1, 3, 5; compressional-wave contribution about 30 Hz vs. about 700 Hz viscous shift at 5 MHz}
 }
 
 @article{Hodges2020,
@@ -957,7 +978,8 @@
   pages   = {22081--22090},
   year    = {2020},
   doi     = {10.1021/acsomega.0c02100},
-  note    = {Newtonian sucrose solutions reported to match the Kanazawa--Gordon model (abstract)}
+  annote  = {Newtonian sucrose solutions reported to match the Kanazawa--Gordon model (abstract)},
+  number  = {35}
 }
 
 @article{CaoPaz2012,
@@ -969,7 +991,7 @@
   pages   = {10604--10620},
   year    = {2012},
   doi     = {10.3390/s120810604},
-  note    = {Oscillator-based; Allan-deviation resolution analysis; measured sensitivity about 29 \% above the Kanazawa--Gordon value}
+  annote  = {Oscillator-based; Allan-deviation resolution analysis; measured sensitivity about 29 \% above the Kanazawa--Gordon value}
 }
 
 @article{Rodahl1997,
@@ -1007,7 +1029,7 @@
 % --- (f) estimators, noise, spurs ---
 
 @article{VoglhuberBrunnmaier2014,
-  author  = {Voglhuber-Brunnmaier, Thomas and Beigelbeck, Roman and Niedermayer, Alexander O. and Jakoby, Bernhard},
+  author  = {Voglhuber-Brunnmaier, T and Niedermayer, A O and Beigelbeck, R and Jakoby, B},
   title   = {Resonance parameter estimation from spectral data: {C}ram{\'e}r--{R}ao lower bound and stable algorithms with application to liquid sensors},
   journal = {Measurement Science and Technology},
   volume  = {25},
@@ -1026,7 +1048,7 @@
   pages   = {747},
   year    = {2025},
   doi     = {10.3390/s25030747},
-  note    = {Cram{\'e}r--Rao bounds for a sampled damped phasor; ML estimator vs. parabolic peak interpolation}
+  annote  = {Cram{\'e}r--Rao bounds for a sampled damped phasor; ML estimator vs. parabolic peak interpolation}
 }
 
 @article{Sader2012,
@@ -1049,7 +1071,7 @@
   pages   = {399--402},
   year    = {2005},
   doi     = {10.1109/TEMC.2005.847411},
-  note    = {Half-power-bandwidth interpolation shown to be inaccurate with noise or coarse frequency resolution}
+  annote  = {Half-power-bandwidth interpolation shown to be inaccurate with noise or coarse frequency resolution}
 }
 
 @article{Kang2007,
@@ -1061,7 +1083,7 @@
   pages   = {1474--1480},
   year    = {2007},
   doi     = {10.1016/j.talanta.2007.01.060},
-  note    = {Resonant frequency averaged from the medians of the conductance peak at several heights; about 8x better SNR than the equivalent-circuit value (abstract)}
+  annote  = {Resonant frequency averaged from the medians of the conductance peak at several heights; about 8x better SNR than the equivalent-circuit value (abstract)}
 }
 
 @inproceedings{NaSongkhla2018,
@@ -1071,7 +1093,7 @@
   pages     = {1--9},
   year      = {2018},
   doi       = {10.1109/ULTSYM.2018.8579940},
-  note      = {Conductance maximum refined by windowed curve fit and Savitzky--Golay smoothing; glycerol--water}
+  annote      = {Conductance maximum refined by windowed curve fit and Savitzky--Golay smoothing; glycerol--water}
 }
 
 @article{Guha2019,
@@ -1093,7 +1115,7 @@
   pages   = {3804},
   year    = {2022},
   doi     = {10.3390/s22103804},
-  note    = {Oscillator frequency shift vs. impedance analysis (modified BVD) against a rotational viscometer: max relative error 5.2 \% vs. 1.8 \%}
+  annote  = {Oscillator frequency shift vs. impedance analysis (modified BVD) against a rotational viscometer: max relative error 5.2 \% vs. 1.8 \%}
 }
 
 @article{Yoon2009,
@@ -1103,7 +1125,8 @@
   volume  = {2009},
   pages   = {259746},
   year    = {2009},
-  doi     = {10.1155/2009/259746}
+  doi     = {10.1155/2009/259746},
+  number  = {1}
 }
 
 @article{Burda2023,
@@ -1137,7 +1160,7 @@
   pages   = {1348},
   year    = {2023},
   doi     = {10.3390/s23031348},
-  note    = {PyQTM modelling software; noise propagation into film parameters, not into the f/Gamma estimator}
+  annote  = {PyQTM modelling software; noise propagation into film parameters, not into the f/Gamma estimator}
 }
 
 @article{Leppin2021Analyst,
@@ -1146,7 +1169,10 @@
   journal = {Analyst},
   year    = {2021},
   doi     = {10.1039/d0an01965h},
-  note    = {unverified title wording and volume/pages (DOI seen in a search record); its SI reportedly describes the phase-shifted Lorentzian fit used by the group (search snippet only)}
+  annote  = {Record from Crossref, 2026-12-22; content not read},
+  volume  = {146},
+  number  = {7},
+  pages   = {2160--2171}
 }
 
 % --- (g) open-source instruments and software 2020--2026 ---
@@ -1160,7 +1186,7 @@
   pages   = {11},
   year    = {2024},
   doi     = {10.1007/s10544-024-00696-0},
-  note    = {PMC10796497. Hartley oscillator + ESP32 counter; glycerol--water 0--30 \%; no dissipation; under US\$200; not declared open source}
+  annote  = {PMC10796497. Hartley oscillator + ESP32 counter; glycerol--water 0--30 \%; no dissipation; under US\$200; not declared open source}
 }
 
 @article{Carli2024,
@@ -1171,26 +1197,26 @@
   pages   = {1--13},
   year    = {2024},
   doi     = {10.1109/TIM.2023.3348895},
-  note    = {Abstract only; microcontroller ring-down with frequency-domain processing; liquids and cost not stated in the abstract}
+  annote  = {Abstract only; microcontroller ring-down with frequency-domain processing; liquids and cost not stated in the abstract}
 }
 
 @inproceedings{KirimliKirimli2022,
-  author    = {K{\i}r{\i}ml{\i}, Ceyhun Ekrem and K{\i}r{\i}ml{\i}, E. E.},
-  title     = {Battery-powered antenna analyzers as portable {QCM} impedance front ends: machine-learning-assisted detection limit of glycerol in water},
-  booktitle = {2022 Innovations in Intelligent Systems and Applications Conference (IWIS)},
+  author    = {Kirimli, Ceyhun E. and Elgun, Elcim},
+  title     = {A Comparison of Impedance and Antenna Analyzers on the Basis of Machine Learning Assisted Limit of Detection Experiments},
+  booktitle = {2022 International Workshop on Impedance Spectroscopy (IWIS)},
   pages     = {61--65},
   year      = {2022},
   doi       = {10.1109/iwis57888.2022.9975132},
-  note      = {unverified exact title wording (paraphrased from the abstract record); two antenna analysers vs. a benchtop impedance analyser}
+  annote      = {Two antenna analysers vs. a benchtop impedance analyser; record from Crossref, 2026-12-22}
 }
 
 @misc{rheoQCM,
   author       = {Wang, Qifeng and Yang, Megan and Shull, Kenneth R.},
-  title        = {{rheoQCM}: open-source software for {QCM} data acquisition and rheometric analysis},
+  title        = {Python program for {QCM} data acquisition and analysis ({rheoQCM})},
   howpublished = {GitHub shullgroup/rheoQCM; Zenodo},
-  year         = {2019},
+  year         = {2018},
   doi          = {10.5281/zenodo.2486039},
-  note         = {GPL-3.0. PeakTracker fits G and B jointly with a phase-shifted Lorentzian (phase bounded to +-pi/2, "zerophase" option); source read 2026-10-08}
+  annote       = {GPL-3.0. PeakTracker fits G and B jointly with a phase-shifted Lorentzian (phase bounded to +-pi/2, "zerophase" option); source read 2026-10-08}
 }
 
 @article{Pardi2024,
@@ -1202,7 +1228,7 @@
   pages   = {6831},
   year    = {2024},
   doi     = {10.21105/joss.06831},
-  note    = {Time-series (Delta f, Delta D) modelling only; reads openQCM NEXT exports; no raw-spectrum fitting}
+  annote  = {Time-series (Delta f, Delta D) modelling only; reads openQCM NEXT exports; no raw-spectrum fitting}
 }
 
 @misc{NanoVNAQCMD2026,
@@ -1211,7 +1237,7 @@
   howpublished = {GitHub neural13/Nanovna---QCM-D; Zenodo},
   year         = {2026},
   doi          = {10.5281/zenodo.19439995},
-  note         = {Grey literature, author unknown. S11 -> Y, G = Re Y only; f from argmax G; D from FWHM and from a plain Lorentzian + offset fit (source read 2026-10-08)}
+  annote       = {Grey literature, author unknown. S11 -> Y, G = Re Y only; f from argmax G; D from FWHM and from a plain Lorentzian + offset fit (source read 2026-10-08)}
 }
 
 @misc{openQCMDissipationPost2025,
@@ -1219,19 +1245,19 @@
   title        = {How do {openQCM Q-1} and {openQCM NEXT} measure dissipation across multiple harmonics?},
   howpublished = {openqcm.com, 18 December 2025},
   year         = {2025},
-  note         = {Vendor post: bandwidth taken at a per-harmonic calibrated cut-off below the peak; "instrumental dissipation"; no phase, admittance or fit mentioned (read 2026-10-08)}
+  annote       = {Vendor post: bandwidth taken at a per-harmonic calibrated cut-off below the peak; "instrumental dissipation"; no phase, admittance or fit mentioned (read 2026-10-08)}
 }
 
 @article{Buksa2024,
-  author  = {Buksa, Hanna and others},
-  title   = {Nanoparticle adsorption studied with an {openQCM NEXT} (title abbreviated)},
+  author  = {Buksa, Hubert and Johnson, Edwin C. and Chan, Derek H. H. and McBride, Rory J. and Sanderson, George and Corrigan, Rebecca M. and Armes, Steven P.},
+  title   = {Arginine-Functional Methacrylic Block Copolymer Nanoparticles: Synthesis, Characterization, and Adsorption onto a Model Planar Substrate},
   journal = {Biomacromolecules},
   volume  = {25},
   number  = {5},
   pages   = {2990--3000},
   year    = {2024},
   doi     = {10.1021/acs.biomac.4c00128},
-  note    = {unverified exact title and author list (DOI and pages from the record); example of an openQCM NEXT application paper (n = 3, water and particle dispersions)}
+  annote  = {Example of an openQCM NEXT application paper (n = 3, water and particle dispersions)}
 }
 
 % --- (d) phase-shifted / rotated Lorentzian: QCM and microwave precedents (added 2026-10-08) ---
@@ -1241,7 +1267,7 @@
   title        = {Method and device for characterising the response of resonant sensors},
   howpublished = {US Patent 12,455,262 B2 (granted 2025-10-28; application US 2023/0296565 A1; priority ES202030810, 2020-07-30)},
   year         = {2025},
-  note         = {Universidad Polit{\'e}cnica de Valencia / Advanced Wave Sensors. Conductance and susceptance fitted simultaneously to a six-parameter Lorentzian (f\_r, G\_max, Gamma, phi, G\_off, B\_off) by Nelder--Mead; no attribution for the rotated form (Google Patents, read 2026-10-08)}
+  annote       = {Universidad Polit{\'e}cnica de Valencia / Advanced Wave Sensors. Conductance and susceptance fitted simultaneously to a six-parameter Lorentzian (f\_r, G\_max, Gamma, phi, G\_off, B\_off) by Nelder--Mead; no attribution for the rotated form (Google Patents, read 2026-10-08)}
 }
 
 @article{BrassShull2008,
@@ -1251,7 +1277,9 @@
   volume  = {103},
   year    = {2008},
   doi     = {10.1063/1.2903880},
-  note    = {unverified title wording and article number (DOI from the search record); states that a Lorentzian fit of the conductance peak gives a complex resonance frequency, no phase term}
+  annote  = {States that a Lorentzian fit of the conductance peak gives a complex resonance frequency, no phase term},
+  number  = {7},
+  pages   = {073517}
 }
 
 @article{Johannsmann1992,
@@ -1263,7 +1291,7 @@
   pages   = {7808--7815},
   year    = {1992},
   doi     = {10.1103/PhysRevB.46.7808},
-  note    = {Bibliographic record verified; content not read}
+  annote  = {Bibliographic record verified; content not read}
 }
 
 @article{Wolff1997,
@@ -1274,7 +1302,7 @@
   pages   = {91--104},
   year    = {1997},
   doi     = {10.1039/a703017g},
-  note    = {Bibliographic record verified; abstract concerns the overtone dependence of the frequency shift; no fit function mentioned in the abstract}
+  annote  = {Bibliographic record verified; abstract concerns the overtone dependence of the frequency shift; no fit function mentioned in the abstract}
 }
 
 @incollection{Johannsmann2007,
@@ -1288,7 +1316,7 @@
   pages     = {49--109},
   year      = {2007},
   doi       = {10.1007/5346_024},
-  note      = {Chapter online 2006; abstract read, no fit description}
+  annote      = {Chapter online 2006; abstract read, no fit description}
 }
 
 @phdthesis{Gao2008,
@@ -1297,7 +1325,7 @@
   school = {California Institute of Technology},
   year   = {2008},
   doi    = {10.7907/RAT0-VM75},
-  note   = {Appendix E, Eq. (E.1): rotation factor exp(i phi\_0) inside the resonator line shape; Eq. (E.17): skewed Lorentzian for \textbar{}t21\textbar{}\^{}2 (full text read 2026-10-08)}
+  annote   = {DataCite DOI (not in Crossref), checked 2026-12-22. Appendix E, Eq. (E.1): rotation factor exp(i phi\_0) inside the resonator line shape; Eq. (E.17): skewed Lorentzian for the squared transmission (full text read 2026-10-08)}
 }
 
 @article{Kajfez1994,
@@ -1331,17 +1359,18 @@
   pages   = {091101},
   year    = {2020},
   doi     = {10.1063/5.0017378},
-  note    = {States that the phi rotation method (Gao 2008) was the first fitting method to take impedance mismatch into account}
+  annote  = {States that the phi rotation method (Gao 2008) was the first fitting method to take impedance mismatch into account}
 }
 
 % --- Liquid-property sources used in the Theory section (merged 2026-10-08 from references_additions_2026-10-08.bib) ---
 
 @misc{NISTWebBookWater,
   author       = {{National Institute of Standards and Technology}},
-  title        = {Thermophysical Properties of Fluid Systems: water (density from the {IAPWS}-95 formulation of Wagner and Pru{\ss}, viscosity from the {IAPWS} 2008 formulation of Huber et al.)},
+  title        = {{Thermophysical Properties of Fluid Systems}: water (density from the {IAPWS}-95 formulation of {Wagner} and {Pru{\ss}}, viscosity from the {IAPWS} 2008 formulation of Huber et al.)},
   howpublished = {NIST Chemistry WebBook, SRD 69, \url{https://webbook.nist.gov/chemistry/fluid/}},
   year         = {2026},
-  note         = {Accessed 2026-10-08; values at 25.000 \textdegree{}C and 0.101325 MPa: 997.048 kg m$^{-3}$, 0.890022 mPa s}
+  annote       = {Accessed 2026-10-08; values at 25.000 \textdegree{}C and 0.101325 MPa: 997.048 kg m$^{-3}$, 0.890022 mPa s},
+  note    = {Accessed 8 October 2026}
 }
 
 @article{Kerscher2024,
@@ -1353,11 +1382,11 @@
   pages   = {8},
   year    = {2024},
   doi     = {10.1007/s10765-023-03294-z},
-  note    = {Open access (CC BY). Pure 2-propanol and acetone: viscosity and interfacial tension 273--403 K, density 278--423 K at ambient pressure. Title and author list corrected 2026-10-08 to match the DOI (OpenAlex/Springer record); the entry in references\_additions\_2026-10-08.bib carried the title of a different, unlocated paper on 2-propanol--water mixtures}
+  annote  = {Open access (CC BY). Pure 2-propanol and acetone: viscosity and interfacial tension 273--403 K, density 278--423 K at ambient pressure. Title and author list corrected 2026-10-08 to match the DOI (OpenAlex/Springer record); the entry in references\_additions\_2026-10-08.bib carried the title of a different, unlocated paper on 2-propanol--water mixtures}
 }
 
 @article{Koller2024,
-  author  = {Koller, Thomas M. and others},
+  author  = {Koller, Thomas M. and Jander, Julius H. and Kankanamge, Chathura J. and Braun, Lena M. and Chittem, Pranay K. and Kerscher, Manuel and Rausch, Michael H. and Klein, Tobias and Wasserscheid, Peter and Fröba, Andreas P.},
   title   = {Thermophysical properties of the hydrogen carrier system based on aqueous solutions of isopropanol or acetone},
   journal = {International Journal of Thermophysics},
   volume  = {45},
@@ -1365,7 +1394,7 @@
   pages   = {156},
   year    = {2024},
   doi     = {10.1007/s10765-024-03449-6},
-  note    = {unverified full author list (Kerscher is sixth author per the FAU record); dilute aqueous solutions only (isopropanol amount fractions 0.02--0.08, 283--403 K); companion of Kerscher2024, added 2026-10-08}
+  annote  = {Dilute aqueous solutions only (isopropanol amount fractions 0.02--0.08, 283--403 K); companion of Kerscher2024}
 }
 
 @book{CRC84,
@@ -1375,25 +1404,130 @@
   publisher    = {CRC Press},
   address      = {Boca Raton, FL},
   year         = {2003},
-  note         = {Concentrative properties of aqueous solutions, p.~8-64: D-glucose at 20 \textdegree{}C}
+  annote       = {Table used for the glucose reference (run_glucose_kg3.py)},
+  note    = {Concentrative properties of aqueous solutions, p.~8-64: D-glucose at 20 \textdegree{}C}
 }
 
 @article{Bredee1940,
   author       = {Bredée, H. L. and de Booys, J.},
-  title        = {Über die Viskosität von Lösungen},
+  title        = {Die {K}onzentrationsabhängigkeit der {V}iskosität, {IV}},
   journal      = {Kolloid-Zeitschrift},
   volume       = {91},
   pages        = {39--46},
   year         = {1940},
-  note         = {Relative viscosity of glucose solutions at 25 \textdegree{}C, as reproduced in Corn Refiners Association, Critical Data Tables, 4th ed., p. 160. Title to be verified against the original}
+  annote       = {Title, issue and DOI from Crossref, 2026-12-22; the original was not read, the values come from the compilation named in the note},
+  number  = {1},
+  doi     = {10.1007/BF01502008},
+  note    = {Relative viscosity of glucose solutions at 25 \textdegree{}C, as reproduced in Corn Refiners Association, \emph{Critical Data Tables}, 4th ed., p.~160}
 }
 
-@techreport{NBS1916,
-  author       = {Bates, Frederick J. and Bearce, Henry W.},
-  title        = {Density of solutions of dextrose},
-  institution  = {Bureau of Standards},
-  type         = {Scientific Paper},
-  number       = {293},
-  year         = {1916},
-  note         = {Density formula $d_{20/4} = 0.99840 + 0.003788\,p + 1.412\times10^{-5}p^2$, as reproduced in Corn Refiners Association, Critical Data Tables, 4th ed., p. 99. Authors and title to be verified against the original}
+@article{NBS1916,
+  author  = {Jackson, R. F.},
+  title   = {The saccharimetric normal weight and the specific rotation of dextrose},
+  journal = {Bulletin of the Bureau of Standards},
+  volume  = {13},
+  number  = {4},
+  pages   = {633--653},
+  year    = {1916},
+  doi     = {10.6028/bulletin.319},
+  annote  = {Scientific Paper 293, full text read 2026-12-22. Section II.4, pp. 641--642: D 20/4 = 0.99840 + 0.003788 p + 0.00001412 p\^{}2, p in percent by weight, valid for p between 5 and 30}
+}
+
+@article{SoaresDeCarvalho2026,
+  author  = {Soares De Carvalho, Maiara and Ronqui Bottini, Rubia Camila and De Lira Faria, Luiz Marcos},
+  title   = {Software-based transformation of a low-cost vector network analyser into a quartz crystal microbalance with dissipation},
+  journal = {Royal Society Open Science},
+  volume  = {13},
+  number  = {12},
+  pages   = {260727},
+  year    = {2026},
+  doi     = {10.1098/rsos.260727},
+  annote  = {PMC13847655, full text read 2026-12-22. NanoVNA, S11 to conductance, Lorentzian fit. Section 3.1.4, Fig. 7: 5 MHz crystal in water, -749 Hz (NanoVNA), -730 Hz (E5071C), -722 Hz (Kanazawa--Gordon); overtones on dry PHB films only}
+}
+
+@article{Zhao2015,
+  author  = {Zhao, Ziliang and Ji, Xiangling and Dimova, Rumiana and Lipowsky, Reinhard and Liu, Yonggang},
+  title   = {Viscoelasticity of poly(ethylene glycol) solutions on supported lipid bilayers via quartz crystal microbalance with dissipation},
+  journal = {Macromolecules},
+  volume  = {48},
+  number  = {6},
+  pages   = {1824--1831},
+  year    = {2015},
+  doi     = {10.1021/acs.macromol.5b00095},
+  annote  = {Author copy with SI read 2026-12-22. Ring-down (Q-Sense E4), n = 1--13, sucrose 0.5--50 wt\% on a lipid bilayer, relative to water: -Delta f\_n/n and Delta D\_n "showed good agreement" with Kanazawa--Gordon, scaling n\^{}(-1/2) in Fig. S2; graphs only}
+}
+
+@article{Khmelev2018,
+  author  = {Khmelev, V. N. and Barsukov, R. V. and Ilchenko, E. V. and Genne, D. V. and Abramenko, D. S. and Podkolzin, A. D.},
+  title   = {Analyzer of impedance characteristics of ultrasonic vibrational systems},
+  journal = {South-Siberian Scientific Bulletin},
+  volume  = {2(22)},
+  year    = {2018},
+  doi     = {10.25699/sssb.2018.22.15455},
+  note    = {In Russian},
+  annote  = {Full text read 2026-12-22. AD9851 DDS, resistive divider and current sensor, AD8302, 15--200 kHz, piezoelectric transducers: active and reactive parts of the impedance computed from the two outputs; sign of the phase not discussed; no liquid series. Near-duplicate: 10.25699/sssb.2018.24.23151. Page numbers not in Crossref}
+}
+
+@article{Huang2020EMI,
+  author  = {Huang, Dehang and Li, Tianli and Tao, Yongxiang},
+  title   = {Structural damage detection system based on {FPGA} and {EMI} method},
+  journal = {Journal of Physics: Conference Series},
+  volume  = {1651},
+  number  = {1},
+  pages   = {012113},
+  year    = {2020},
+  doi     = {10.1088/1742-6596/1651/1/012113},
+  annote  = {Full text read 2026-12-22. FPGA DDS, AD637 RMS detectors for the amplitudes, AD8302 for the phase, piezoelectric sensor: admittance curve; two orthogonal signals resolve the phase difference}
+}
+
+@article{Nguyen2017SAW,
+  author  = {Nguyen, Vu Hoa and Peters, Oliver and Serve, Sam and Schnakenberg, Uwe},
+  title   = {Portable {SAW} impedance sensor using a 1-port resonator approach},
+  journal = {Proceedings},
+  volume  = {1},
+  number  = {4},
+  pages   = {361},
+  year    = {2017},
+  doi     = {10.3390/proceedings1040361},
+  annote  = {Eurosensors 2017. Full text read 2026-12-22. Voltage divider with RF gain-phase meters (part number not given), Eq. (2): impedance from the shunt and the voltage ratio; PBS and glycerin; sign of the phase not discussed. Extended: Meas. Sci. Technol. 29, 015107 (2018), 10.1088/1361-6501/aa963f, abstract only}
+}
+
+@article{Ahumada2016,
+  author  = {Ahumada, Luis and Gonz{\'a}lez, Marco and Sandoval, Oscar and Olmedo, Jos{\'e}},
+  title   = {Evaluation of hyaluronic acid dilutions at different concentrations using a quartz crystal resonator ({QCR}) for the potential diagnosis of arthritic diseases},
+  journal = {Sensors},
+  volume  = {16},
+  number  = {11},
+  pages   = {1959},
+  year    = {2016},
+  doi     = {10.3390/s16111959},
+  annote  = {PMC5134618, read 2026-12-22. 10 MHz crystal in liquid; voltage and current amplitudes and an AD835 multiplier (susceptance) read by an Arduino Due; conductance and susceptance curves; glycerol 0.31--40 \%, viscosity from Kanazawa--Gordon; fundamental only. Method: Carvajal Ahumada et al., Sens. Actuators A 239, 153 (2016), 10.1016/j.sna.2016.01.021}
+}
+
+@mastersthesis{Demir2024,
+  author  = {Demir, Saibe},
+  title   = {System design for {QCM} based biosensor},
+  school  = {Bo{\u{g}}azi{\c{c}}i University},
+  year    = {2024},
+  note    = {\url{https://avesis.bogazici.edu.tr/file?id=9b3b6686-f894-460d-af04-d332c5cb39ed}},
+  annote  = {Relevant chapters read 2026-12-22. ADF4351 synthesiser, directional couplers, AD8302, Arduino Due; 10 MHz QCM near 50 MHz in air, water and water with glycerol; frequency and depth of the magnitude dip}
+}
+
+@inproceedings{Landi2026,
+  author    = {Landi, Elia and Fort, Ada and Panzardi, Enza and Mugnaini, Marco and Vignoli, Valerio},
+  title     = {A lightweight, low-cost impedance analyzer for quartz crystal microbalances},
+  booktitle = {2026 IEEE International Instrumentation and Measurement Technology Conference (I2MTC)},
+  pages     = {1--6},
+  year      = {2026},
+  doi       = {10.1109/i2mtc66907.2026.11694663},
+  annote    = {Abstract only, 2026-12-22: Z = V/I from a frequency sweep with one complex equalisation factor; air, water, lubricating oil; within 10 \% rms of a Wayne Kerr analyser. Full text to be read}
+}
+
+@misc{openQCMNEXTProduct,
+  author       = {{openQCM / Novaetech S.r.l.}},
+  title        = {{openQCM NEXT}, product page: ``{The} {Kanazawa} check''},
+  howpublished = {\url{https://openqcm.com/about-openqcm-next}},
+  year         = {2026},
+  note         = {Accessed 22 December 2026},
+  annote       = {Per-overtone table in water and isopropanol, n = 1--9: the run of the first instrument of the paper (DS-2), live conductance-maximum estimator; excess of the frequency shift attributed there to electrode roughness}
 }

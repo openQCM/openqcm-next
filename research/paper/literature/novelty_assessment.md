@@ -1,4 +1,25 @@
-# Novelty assessment: openQCM NEXT impedance-analysis method (v2, 2026-10-08)
+# Novelty assessment: openQCM NEXT impedance-analysis method (v3, 2026-12-22)
+
+## Update 2026-12-22: read this first
+
+**Verdict.** The claim of v2 that a scalar gain/phase detector had never been inverted to a complex impedance *on a resonator* is false. It holds, on this search, only for a *quartz crystal microbalance*. Where the sections below say otherwise, this one prevails.
+
+| what exists | source | what it leaves |
+|---|---|---|
+| AD9851 + divider + AD8302, active and reactive impedance of piezoelectric transducers | Khmelev 2018 [121] | not a quartz crystal, no liquid, no estimator |
+| amplitude detectors + AD8302 for the phase, admittance of a piezoceramic sensor | Huang 2020 [122] | sign resolved in hardware with two signals |
+| divider + RF gain–phase meters, impedance of a one-port SAW resonator, in saline and glycerin | Nguyen 2017 [123] | not a quartz crystal microbalance; no conductance, no KG |
+| amplitude detectors + multiplier, G and B of a 10 MHz crystal in liquid | Ahumada 2016 [124] | not a gain/phase detector; fundamental only |
+| NanoVNA, −749 Hz against −722 Hz (KG) in water at 5 MHz | Soares De Carvalho 2026 [125] | vector instrument; fundamental only |
+| per-overtone table against KG on the product page of the manufacturer | [129] | the first instrument of the paper, estimator A: same data, disclosed in the paper |
+
+**What can be claimed.** (1) No publication found that inverts the two outputs of a gain/phase detector to the admittance of a quartz crystal microbalance. (2) No publication found that compares both Δf and ΔΓ with KG on several overtones for a low-cost sweep-based instrument. (3) Not seen in any source read: the conductance obtained from the unsigned phase because it is even in its sign, and the phase-shifted Lorentzian fitted to such data. The inversion in itself is common knowledge [130].
+
+**The FAQ of the manufacturer.** The FAQ on openqcm.com [129] says that "users have done this successfully" (gain and phase sweeps converted to conductance and susceptance). The authors know of no user who has derived the conductance (2026-12-22); the wording of the entry is to be revised. What exists is the preliminary work on impedance analysis with the NEXT circuit to which Qifeng Wang (Northwestern University) contributed, thanked in the Acknowledgments. No publication of it was found (OpenAlex, GitHub, 2026-12-22); in the public code of the same group, rheoQCM [107], "openQCM" is an analyser option without code behind it.
+
+**Search, 2026-12-22.** Crossref (14 topic queries: 7 on works from 2026-08-01, 5 without a date, 2 on preprints), OpenAlex (17 full-text queries, among them all 487 works that contain "AD8302", and about 20 topic queries, five in Chinese), Europe PMC (11), arXiv (5), Semantic Scholar (1; three failed), GitHub (3; three refused), web search (15). Main strings: AD8302 with quartz crystal, resonator admittance, piezoelectric conductance susceptance, ultrasonic transducer impedance, surface acoustic wave, Butterworth, motional, overtone, Kanazawa; quartz crystal microbalance with low-cost impedance, NanoVNA, Red Pitaya, Analog Discovery, AD5933, AD8310, overtones and Kanazawa–Gordon; openQCM since 2026-06. **Not covered:** Scopus, Web of Science, Google Scholar, CNKI; the literature of structural health monitoring and of ultrasonic transducers was not searched systematically, and more examples of the inversion are likely there.
+
+# Assessment of 2026-10-08 (v2)
 
 Reference numbers refer to `literature_review.md`; verification grades (V/I/U) as defined there. This version supersedes the 2026-10-06 assessment after a verification pass in which the full texts of the closest prior works (Sakti 2019, Horst 2022, Muñoz 2023/2026, Burda 2022a,b, Leppin 2020, Johannsmann 2021, Ciarrocchi 2026, the Q-1 v3.0 host source, the rheoQCM source, the AWSensors patent, the Gao/Khalil/Probst microwave papers) were read. "Not found" still means "not found by web search, Europe PMC, Crossref and OpenAlex on 2026-10-08", not a Scopus/Web of Science sweep.
 
@@ -18,7 +39,7 @@ Reference numbers refer to `literature_review.md`; verification grades (V/I/U) a
 
 Against the items above, the elements for which no prior QCM publication was found are:
 
-1. **Exact analytical inversion of the series divider from the two AD8302 outputs to Z_q and Y = G + jB on a DDS/gain-phase-detector QCM.** Burda inverts a reference-resistor divider but with two sampled channels (vector) [30,31]; Sakti has the same chip and divider but stops at |Z| and phase [49]; bioimpedance work inverts the AD8302 but never on a resonator [45,46,47,74,75].
+1. **Exact analytical inversion of the series divider from the two AD8302 outputs to Z_q and Y = G + jB on a DDS/gain-phase-detector QCM** (on other resonators it exists, see the update)**.** Burda inverts a reference-resistor divider but with two sampled channels (vector) [30,31]; Sakti has the same chip and divider but stops at |Z| and phase [49]; bioimpedance work inverts the AD8302 on tissue and phantoms [45,46,47,74,75].
 2. **Software-only resolution of the AD8302 phase fold using the resonance** (the reactance changes sign through series resonance), in place of a hardware quadrature reference [69,70,71,72]. The closest analogue is trend-based sign inference in hobby VNA software (grey, I) and must be acknowledged.
 3. **Application of the (prior) phase-shifted Lorentzian to G(f) obtained this way**, with a side-by-side comparison against argmax + half-height on the same sweeps, and with the fitted φ interpreted as the residual phase of the AD8302/divider chain (board phase) — a specific instance of the "imperfect calibration" reading of φ [5] and of the "impedance mismatch" reading in microwave work [40,117].
 4. **Numeric multi-overtone Kanazawa–Gordon validation (n = 1–9) in water, isopropanol and glucose solutions on two units of a sub-€5 k instrument**, with the √n collapse of Δf and ΔΓ and the ΔΓ/(−Δf) ratio, reported with error definitions aligned to [13,80,81]. The published openQCM software and all openQCM-derived papers lack this [51,52,53,54,55,63].

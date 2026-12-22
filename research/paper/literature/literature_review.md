@@ -220,7 +220,28 @@ See `novelty_assessment.md` for the statement and the reviewer table.
 [119] K. Leong, J. Mazierska, "Precise measurements of the Q factor of dielectric resonators in the transmission mode: accounting for noise, crosstalk, delay of uncalibrated lines, coupling loss, and coupling reactance," *IEEE Trans. Microw. Theory Tech.* 50, 2115–2127 (2002). doi:10.1109/TMTT.2002.802324.
 [120] C. R. H. McRae, H. Wang, J. Gao, M. R. Vissers, T. Brecht, A. Dunsworth, D. P. Pappas, J. Mutus, "Materials loss measurements using superconducting microwave resonators," *Rev. Sci. Instrum.* 91, 091101 (2020). doi:10.1063/5.0017378.
 
+[121] V. N. Khmelev, R. V. Barsukov, E. V. Ilchenko, D. V. Genne, D. S. Abramenko, A. D. Podkolzin, "Analyzer of impedance characteristics of ultrasonic vibrational systems," *South-Siberian Sci. Bull.* 2(22) (2018), in Russian. doi:10.25699/sssb.2018.22.15455. (V)
+[122] D. Huang, T. Li, Y. Tao, "Structural damage detection system based on FPGA and EMI method," *J. Phys.: Conf. Ser.* 1651, 012113 (2020). doi:10.1088/1742-6596/1651/1/012113. (V)
+[123] V. H. Nguyen, O. Peters, S. Serve, U. Schnakenberg, "Portable SAW impedance sensor using a 1-port resonator approach," *Proceedings* 1, 361 (2017). doi:10.3390/proceedings1040361. (V) Extended in *Meas. Sci. Technol.* 29, 015107 (2018), doi:10.1088/1361-6501/aa963f. (abstract)
+[124] L. Ahumada, M. González, O. Sandoval, J. Olmedo, "Evaluation of hyaluronic acid dilutions ... using a quartz crystal resonator (QCR)," *Sensors* 16, 1959 (2016). doi:10.3390/s16111959. (V) Method in *Sens. Actuators A* 239, 153–160 (2016), doi:10.1016/j.sna.2016.01.021.
+[125] M. Soares De Carvalho, R. C. Ronqui Bottini, L. M. De Lira Faria, "Software-based transformation of a low-cost vector network analyser into a quartz crystal microbalance with dissipation," *R. Soc. Open Sci.* 13(12), 260727 (2026). doi:10.1098/rsos.260727. (V)
+[126] E. Landi, A. Fort, E. Panzardi, M. Mugnaini, V. Vignoli, "A lightweight, low-cost impedance analyzer for quartz crystal microbalances," IEEE I2MTC 2026. doi:10.1109/i2mtc66907.2026.11694663. (abstract only)
+[127] S. Demir, "System design for QCM based biosensor," thesis, Boğaziçi University, 2024. (V, relevant chapters)
+[128] Z. Zhao, X. Ji, R. Dimova, R. Lipowsky, Y. Liu, "Viscoelasticity of poly(ethylene glycol) solutions on supported lipid bilayers via quartz crystal microbalance with dissipation," *Macromolecules* 48, 1824–1831 (2015). doi:10.1021/acs.macromol.5b00095. (V)
+[129] openQCM / Novaetech, openQCM NEXT product page, "The Kanazawa check," https://openqcm.com/about-openqcm-next, and FAQ on admittance spectra, https://openqcm.com/faq, accessed 2026-12-22. (V, vendor pages)
+[130] petr-komin/pico-impedance-analyzer, GitHub, created 2026-06-19. AD9851 + AD8302 + series resistor; Z from the divider, sign of the phase left to the user, quartz crystals read on the magnitude only. (grey, README)
+
 ---
+
+## Changelog 2026-12-22
+
+Update of the prior art and check of every bibliographic record; the search log is in `novelty_assessment.md`.
+
+- **Added** [121]–[130].
+- **Withdrawn:** "no AD8302 or gain/phase detector inverted on a resonator" (see [121], [122], [123]); "KG cited" for Muñoz 2023 [54], which does not cite it; Dixon 2008 [22] as evidence of a liquid test (it holds none). "AD8302 on a QCM, air only" [49] becomes "no liquid load reported": the paper does not say air.
+- **Corrected:** Johannsmann 2021 [5] prints −Δf = ΔΓ = 716 Hz/√n for water; the relation of the same paper gives 716·√n Hz (Δf/n = 716/√n), which is how it is cited now. Miranda-Martínez 2021 [63]: its own prototype measures voltage, current and susceptance and takes the conductance maximum.
+- **Now published:** [50] as *Measurement* 242, 115819 (2025); the line-shape preprint of [61] as *Biosensors* 16, 574 (2026).
+- **To read:** full texts of [126] and of the extended [123]; E. J. Calvo et al., *Faraday Discuss.* 107, 141–157 (1997), doi:10.1039/a703551i (10 MHz crystal impedance in liquids, possibly from the modulus of a divider); Rodahl 1995 [21] beyond the abstract.
 
 ## Changelog 2026-10-08
 
