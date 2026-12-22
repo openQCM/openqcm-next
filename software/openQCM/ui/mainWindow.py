@@ -4679,8 +4679,8 @@ class MainWindow(QtGui.QMainWindow):
     def _yrange_freq_diss(self, y_f_min, y_f_max, y_d_min, y_d_max):
         """The vertical axis of the frequency and dissipation panels.
 
-        ⚠️ Off while Constants.plot_reassert_yrange_freq_diss is False, which it
-        temporarily is. Reasserting the range on every sweep -- even as plain
+        ⚠️ Off while Constants.plot_reassert_yrange_freq_diss is False, its
+        value since 2026-12-22 for good. Reasserting the range on every sweep -- even as plain
         autorange -- undid a manual vertical zoom one sweep after it was made.
         Skipping the call leaves pyqtgraph's own autorange on until the user
         drags, at which point it switches itself off and the zoom stays; AUTO in

@@ -25,8 +25,7 @@ Contents
                          pyqtgraph tick formatting shared by the plots.
 
 Production switches (check before a release build): ``accept_test_firmware``
-(False), ``environment`` (8), ``plot_reassert_yrange_freq_diss`` (True once
-the F/D vertical axis is settled), ``plot_force_yrange``.
+(False), ``environment`` (8), ``dev_sweep_dump`` (False).
 """
 from enum import Enum
 import numpy as np
@@ -85,16 +84,14 @@ class Constants:
     serial_stop_sweep = b'Q\n'
 
     # ------------------------------------------------------------------------
-    # ⚠️ DEV ONLY -- SET accept_test_firmware = False BEFORE A PRODUCTION
-    # BUILD. The no-TEC prototype board runs the TEST firmware, which reports
-    # '<FW_VERSION>-TEST'. The version check is exact string equality, so
-    # without this the prototype raises the firmware-update warning on every
-    # connect. The variant answers every command the production firmware
-    # does -- the suffix says which board is on the bench, not that the
-    # protocol is older. A shipped instrument must not accept it silently.
+    # The no-TEC prototype board runs the TEST firmware, which reports
+    # '<FW_VERSION>-TEST' and answers every command the production one does.
+    # False (release value since 2026-12-22): it raises the firmware-update
+    # warning on every connect, because a shipped instrument must not accept it
+    # silently. ⚠️ Set True only while working on the prototype.
     # ------------------------------------------------------------------------
     FW_VERSION_TEST_SUFFIX = '-TEST'
-    accept_test_firmware = True
+    accept_test_firmware = False
 
     # ---- plots ----
 
@@ -113,8 +110,8 @@ class Constants:
     # variations.
     plot_force_yrange = False
 
-    # ⚠️ TEMPORARY, restore True when the vertical axis is settled.
-    # False leaves the frequency and dissipation panels alone after every sweep.
+    # False (Marco, 2026-12-22: it stays) leaves the frequency and dissipation
+    # panels alone after every sweep.
     # It is not the same switch as plot_force_yrange above: with that one False,
     # _set_yrange_forced still called enableAutoRange on EVERY update, so a
     # vertical zoom or pan survived exactly one sweep before snapping back --
