@@ -8,7 +8,7 @@
 6. **Long plateau (≥ 1 h) in water with the fit running live beside the conductance maximum.** Settles drift, noise, the fallback rate under the gate (0/120 offline) and the two-state behaviour of the 3rd overtone.
 7. **Larger or switchable divider resistor (0.5–1 kΩ) for liquids.** Settles whether the 5–18 % out-of-roundness of the locus and the residual frequency excess come from operating the AD8302 at −22…−37 dB.
 8. **Sweep window scaled with Γ (±6 Γ).** Removes the clipping of the ±3 Γ fit window for n ≥ 5 in isopropanol and n = 9 in water, and the baseline-on-skirt bias of the half-height width.
-9. **Re-acquisition with firmware 0.1.5d** (no carry-over) and, for the concentration series, **a return to water between solutions and a repeated 5 % point** with the liquid temperature logged. Isolates the 0.6 % w/v offset of the 5 % plateau (instrument step vs first pour).
+9. **Re-acquisition with firmware 0.1.5e** (no carry-over, and a true 1 Hz step: up to 0.1.5d the real step was up to 3.73 Hz on n = 7, 9) and, for the concentration series, **a return to water between solutions and a repeated 5 % point** with the liquid temperature logged. Isolates the 0.6 % w/v offset of the 5 % plateau (instrument step vs first pour).
 10. **A third liquid (20–40 % glycerol) and a viscoelastic film.** Tests the estimator where r_n ≠ 1 is expected.
 
 Data housekeeping: restore the full datalog of the 2024-05-29 session (`2024-May-29_14-21-38_multi_.csv`, gitignored, currently absent from the worktree) from the archive supplied on 2026-10-07, so that the production estimator of DS-3 can be shown in the SI.

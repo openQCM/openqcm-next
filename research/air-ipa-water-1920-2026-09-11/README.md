@@ -4,6 +4,11 @@
 > previous point into each point (+0.2 % on the ADC counts of both channels; fixed in 0.1.5d). The numbers
 > on this page contain it. `HANDOFF.md` §3, "Firmware 0.1.5d".*
 
+> ⚠️ *Note of 2026-12-22: also acquired with a firmware (0.1.5d or earlier) whose DDS step was not exactly 1 Hz:
+> real steps of 0 or 1.86 Hz on n = 5 and 0 or 3.73 Hz on n = 7, 9 (fixed in 0.1.5e). The numbers on this page
+> contain it; on the 2026-09-11 sweeps the effect is ≤ 1 Hz on the maximum of G and ≤ 0.6 Hz on the fitted
+> f_res and Γ. `HANDOFF.md` §3, "Firmware 0.1.5e".*
+
 *Run `2026-09-11_12-14-42`, multiscan, impedance-analysis worktree, `OPENQCM_SWEEP_DUMP=1` and
 `DATALOG_AMPLITUDE_TOO`. This document reads the **impedance datalog** `_multi.csv` (f = sample where the
 exact conductance G is maximum; D = 2Γ/f in ppm, Γ the half width at half height of G) and puts it against
