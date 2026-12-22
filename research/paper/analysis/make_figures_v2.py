@@ -12,17 +12,13 @@ import numpy as np, pandas as pd
 import matplotlib; matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import qcmchain as q, data
-import make_figures_v2b as v2b   # Figs. 5-8 and the palettes of the instrument software
+import make_figures_v2b as v2b   # Figs. 5-8
+from palette import FC, GC, BLUE, BROWN, MED, EST_C, N, TXT, TXT2
 import make_figures as mf          # v1 figure functions reused for the SI (raw sweeps, G/B locus, fits, repeatability, forward model)
 
 HERE = os.path.dirname(os.path.abspath(__file__)); R = os.path.join(HERE, "results"); V2 = os.path.join(R, "v2", "asis")
 FIG = os.path.normpath(os.path.join(HERE, "..", "figures_v2")); SI = os.path.join(FIG, "si"); os.makedirs(SI, exist_ok=True)
-C = mf.C; TXT, TXT2, GRID = mf.TXT, mf.TXT2, mf.GRID
-NC = {1: C[0], 3: C[1], 5: C[2], 7: C[3], 9: C[6]}                      # one colour per overtone
-MED = {"air": "#9a9a9a", "water": C[0], "ipa": C[2], "gluc05": C[3], "gluc075": C[1], "gluc10": C[7]}
 MEDL = {"air": "air", "water": "water", "ipa": "isopropanol", "gluc05": "glucose 5 % w/v", "gluc075": "glucose 7.5 % w/v", "gluc10": "glucose 10 % w/v"}
-N = [1, 3, 5, 7, 9]
-BLUE, BROWN = v2b.FC[3], v2b.GC[3]                                       # frequency and dissipation colours of the instrument software: G and B, Figs. 2-3
 PROV = []
 
 PH = pd.read_csv(os.path.join(V2, "phases.csv")); SH = pd.read_csv(os.path.join(V2, "shifts.csv")); K2 = pd.read_csv(os.path.join(V2, "kg2_slopes.csv"))
@@ -121,13 +117,13 @@ def fig4_psl_bias():
         for ph in ("air", "water", "ipa", "gluc05", "gluc075", "gluc10"):
             t = pp[(pp.dataset == ds) & (pp.phase == ph)]
             if t.empty: continue
-            kw = dict(ms=4.5, color=v2b.MED[ph], mec="white", mew=0.5) if ds == "DS-2" else dict(ms=4.3, color=v2b.MED[ph], mfc="none", mew=0.8)
+            kw = dict(ms=4.5, color=MED[ph], mec="white", mew=0.5) if ds == "DS-2" else dict(ms=4.3, color=MED[ph], mfc="none", mew=0.8)
             x = np.tan(np.radians(t.phi_deg) / 2); y = t.bias_meas / t.gamma
             ab.plot(x, y, mk, **kw); ar.plot(x, y - x, mk, **kw)
     lim = [-0.32, 0.08]; ab.plot(lim, lim, color=TXT2, lw=0.8); ab.set_xlim(lim); ab.set_ylim(lim)
     ar.axhline(0, color=TXT2, lw=0.8); ar.set_ylim(-0.15, 0.15)
     ab.set_ylabel("$(f_{G\\max} - f_\\mathrm{res})/\\Gamma$"); ar.set_ylabel("residual$/\\Gamma$"); ar.set_xlabel("$\\tan(\\varphi/2)$")
-    for ph in ("air", "water", "ipa", "gluc05", "gluc075", "gluc10"): ab.plot([], [], "s", color=v2b.MED[ph], label=MEDL[ph])
+    for ph in ("air", "water", "ipa", "gluc05", "gluc075", "gluc10"): ab.plot([], [], "s", color=MED[ph], label=MEDL[ph])
     ab.plot([], [], "o", color=TXT, label="first instrument"); ab.plot([], [], "s", mfc="none", color=TXT, label="second instrument")
     ab.legend(fontsize=6.2, loc="lower right", borderaxespad=0.3, handlelength=1)
     fig.tight_layout()
@@ -145,15 +141,15 @@ def si_kg2():
     for k, (ds, liq, title) in enumerate(panels):
         a = ax[k]
         for est, mk, mfc in (("argmax_hh", "v", "none"), ("psl", "o", None)):
-            s = sel(ds, liq, est); col = MED[liq]
-            a.plot(s.n, -s.df_over_n, mk, color=col, mfc=mfc if mfc else col, ms=4.5, mew=0.9); a.plot(s.n, s.dG_over_n, mk, color=TXT2, mfc=mfc if mfc else TXT2, ms=4.5, mew=0.9)
+            s = sel(ds, liq, est)
+            a.plot(s.n, -s.df_over_n, mk, color=BLUE, mfc=mfc if mfc else BLUE, ms=4.5, mew=0.9); a.plot(s.n, s.dG_over_n, mk, color=BROWN, mfc=mfc if mfc else BROWN, ms=4.5, mew=0.9)
             r = K2[(K2.dataset == ds) & (K2.liquid == liq) & (K2.estimator == est) & (K2.fit == "n=3-9")].iloc[0]
             nn = np.array([2.5, 10.0])
-            a.plot(nn, 10 ** (r.b_df * np.log10(nn) + (np.log10(-s[s.n == 3].df_over_n.iloc[0]) - r.b_df * np.log10(3))), ls=("--" if est == "psl" else ":"), color=col, lw=0.8, label="b(Δf) = %.2f (%s)" % (r.b_df, "P" if est == "psl" else "A"))
-            a.plot(nn, 10 ** (r.b_dG * np.log10(nn) + (np.log10(s[s.n == 3].dG_over_n.iloc[0]) - r.b_dG * np.log10(3))), ls=("--" if est == "psl" else ":"), color=TXT2, lw=0.8, label="b(ΔΓ) = %.2f (%s)" % (r.b_dG, "P" if est == "psl" else "A"))
-        s0 = sel(ds, liq, "psl"); a.plot(s0.n, -s0.df_KG / s0.n, color=C[7], lw=1.0, alpha=0.7, label="KG: b = −0.5")
+            a.plot(nn, 10 ** (r.b_df * np.log10(nn) + (np.log10(-s[s.n == 3].df_over_n.iloc[0]) - r.b_df * np.log10(3))), ls=("--" if est == "psl" else ":"), color=BLUE, lw=0.8, label="b(Δf) = %.2f (%s)" % (r.b_df, "P" if est == "psl" else "A"))
+            a.plot(nn, 10 ** (r.b_dG * np.log10(nn) + (np.log10(s[s.n == 3].dG_over_n.iloc[0]) - r.b_dG * np.log10(3))), ls=("--" if est == "psl" else ":"), color=BROWN, lw=0.8, label="b(ΔΓ) = %.2f (%s)" % (r.b_dG, "P" if est == "psl" else "A"))
+        s0 = sel(ds, liq, "psl"); a.plot(s0.n, -s0.df_KG / s0.n, color=TXT, lw=0.9, label="KG: b = −0.5")
         a.set_xscale("log"); a.set_yscale("log"); a.set_xticks(N); a.set_xticklabels([str(n) for n in N]); a.set_xlabel("overtone order n"); a.set_title(title, fontsize=8.5); a.legend(fontsize=5.3)
-    ax[0].set_ylabel("−Δf_n/n (coloured), ΔΓ_n/n (grey) [Hz]")
+    ax[0].set_ylabel("−Δf_n/n (blue), ΔΓ_n/n (brown) [Hz]")
     fig.tight_layout()
     save(fig, "figS_kg2_loglog", "results/v2/asis/shifts.csv, kg2_slopes.csv", "log–log OLS on n = 3–9; lines drawn through the n = 3 point", si=True)
 
@@ -168,24 +164,22 @@ def si_estimator_errors():
             for ds, mk, off in (("DS-2", "o", -0.15), ("DS-3", "s", 0.15)):
                 s = SH[(SH.dataset == ds) & (SH.estimator == est) & (SH.n >= 3)]
                 if col != "r_KG1": s = s[s.liquid.isin(("water", "ipa"))]
-                a.plot(np.full(len(s), i) + off, s[col], mk, ms=3.6, color=mf.EST_C[est], mec="white", mew=0.4, mfc=(mf.EST_C[est] if ds == "DS-2" else "none"))
+                a.plot(np.full(len(s), i) + off, s[col], mk, ms=3.8, color=EST_C[est], mew=0.4 if ds == "DS-2" else 0.9, mec="white" if ds == "DS-2" else EST_C[est], mfc=EST_C[est] if ds == "DS-2" else "none")
         a.set_xticks(range(len(ests))); a.set_xticklabels([labs[e] for e in ests]); a.set_ylabel(lab)
     ax[0].set_ylim(-0.2, 1.3); ax[1].set_ylim(-0.2, 0.6); ax[2].set_ylim(0.4, 1.3)
     ax[2].plot([], [], "o", color=TXT2, label="DS-2 (filled)"); ax[2].plot([], [], "s", mfc="none", color=TXT2, label="DS-3 (open)"); ax[2].legend(fontsize=6.5)
-    fig.suptitle("Error metrics on overtones 3–9 for six estimators; M: magnitude maximum, A: max G + half height, MP: midpoint, S+: symmetric + linear bg, C: BVD circle, P: phase-shifted Lorentzian", fontsize=6.8)
     fig.tight_layout()
     save(fig, "figS_estimator_errors", "results/v2/asis/shifts.csv", "n = 3–9; M's Γ = half of its −3 dB width where it exists (off scale)", si=True)
 
 
 def si_hh_width():
-    fig, ax = plt.subplots(figsize=(4.4, 3.0))
+    fig, ax = plt.subplots(figsize=(5.6, 3.0))
     for ds, mk in (("DS-2", "o"), ("DS-3", "s")):
         for ph in ("air", "water", "ipa", "gluc05", "gluc075", "gluc10"):
             s = BIAS[(BIAS.dataset == ds) & (BIAS.phase == ph)]
             if s.empty: continue
             ax.plot(s.hh_pred, s.hh_meas, mk, ms=5, color=MED[ph], mfc=(MED[ph] if ds == "DS-2" else "none"), mew=0.9, label="%s %s" % (ds, MEDL[ph]))
-    ax.plot([0.99, 1.09], [0.99, 1.09], color=TXT2, lw=0.8); ax.set_xlabel("√(1 + 2 tan²(φ/2))"); ax.set_ylabel("Γ_hh / Γ_P"); ax.legend(fontsize=5.5, ncol=2, loc="lower right")
-    ax.set_title("half-height width: rotation widens it (air, above the line);\nthe baseline on the skirt narrows it (liquid, below)", fontsize=7.5)
+    ax.plot([0.99, 1.09], [0.99, 1.09], color=TXT2, lw=0.8); ax.set_xlabel("√(1 + 2 tan²(φ/2))"); ax.set_ylabel("Γ_hh / Γ_P"); ax.legend(fontsize=7, loc="center left", bbox_to_anchor=(1.0, 0.5))
     fig.tight_layout()
     save(fig, "figS_halfheight_width", "results/v2/asis/bias_per_overtone.csv", "mean of three sweeps per medium and overtone", si=True)
 
@@ -197,14 +191,14 @@ def si_datalogs():
     for k in range(5):
         n = 2 * k + 1
         f = imp["Frequency_%d" % k]; D = imp["Dissipation_%d" % k]; f_air = f[(t > 27) & (t < 37)].mean()
-        ax[0, 0].plot(t, (f - f_air) / n, ".", ms=2, color=NC[n], label="n = %d" % n); ax[1, 0].plot(t, D, ".", ms=2, color=NC[n])
+        ax[0, 0].plot(t, (f - f_air) / n, ".", ms=2, color=FC[n], label="n = %d" % n); ax[1, 0].plot(t, D, ".", ms=2, color=GC[n], label="n = %d" % n)
         fa = amp["Frequency_%d" % k]; w = amp["Dissipation_%d" % k] * 1e6; fa_air = fa[(ta > 27) & (ta < 37)].mean()
-        ax[0, 1].plot(ta, (fa - fa_air) / n, ".", ms=2, color=NC[n]); ax[1, 1].plot(ta, w, ".", ms=2, color=NC[n])
+        ax[0, 1].plot(ta, (fa - fa_air) / n, ".", ms=2, color=FC[n]); ax[1, 1].plot(ta, w, ".", ms=2, color=GC[n])
     for x0, x1, ph in ((0, 37.2, "air"), (37.3, 61.0, "water"), (61.1, 75.3, "ipa")):
         for a in ax.flat: a.axvspan(x0, x1, color=MED[ph], alpha=0.08, lw=0)
     ax[0, 0].set_title("impedance chain (this work): A live", fontsize=8.5); ax[0, 1].set_title("production magnitude chain, same instants", fontsize=8.5)
     ax[0, 0].set_ylabel("(f_n − f_n,air)/n [Hz]"); ax[1, 0].set_ylabel("D [10⁻⁶]"); ax[1, 1].set_ylabel("width at −0.3 dB [Hz]"); ax[1, 0].set_xlabel("time [min]"); ax[1, 1].set_xlabel("time [min]")
-    ax[0, 0].legend(fontsize=6.5, ncol=5, loc="lower left"); ax[1, 1].set_yscale("log")
+    ax[0, 0].legend(fontsize=7, loc="lower left", markerscale=4); ax[1, 0].legend(fontsize=7, loc="upper left", markerscale=4); ax[1, 1].set_yscale("log")
     fig.tight_layout()
     save(fig, "figS_datalogs_0911", "2026-09-11_12-14-42_multi.csv and _multi_amplitude.csv", "as logged; f_air = mean over 27–37 min", si=True)
 
@@ -220,9 +214,9 @@ def si_glucose_lines():
             for liq, c in conc.items():
                 r = g[(g.phase == liq) & (g.n == n) & (g.estimator == "psl")].iloc[0]; x.append(c); y.append(r[col] - w[col])
             x = np.array(x); y = np.array(y); A = np.column_stack([x, np.ones_like(x)]); sol, *_ = np.linalg.lstsq(A, y, rcond=None)
-            ax[j].plot(x, y, "o", ms=4, color=NC[n], mec="white", mew=0.4, label="n = %d: %.1f per %%" % (n, sol[0])); xx = np.array([0, 10.5]); ax[j].plot(xx, sol[0] * xx + sol[1], color=NC[n], lw=0.8)
+            shade = (FC if col == "fres" else GC)[n]; ax[j].plot(x, y, "o", ms=4, color=shade, mec="#414141", mew=0.4, zorder=3, label="n = %d: %.1f per %%" % (n, sol[0])); xx = np.array([0, 10.5]); ax[j].plot(xx, sol[0] * xx + sol[1], color=shade, lw=1.1)
             ax[j].set_xlabel("glucose [% w/v]"); ax[j].set_ylabel(lab)
-    for a in ax: a.legend(fontsize=5.3)
+    for a in ax: a.legend(fontsize=6)
     fig.tight_layout()
     save(fig, "figS_glucose_lines", "results/v2/asis/phases.csv (DS-3, P)", "shifts relative to the water plateau; OLS with intercept on 0, 5, 7.5, 10 % w/v", si=True)
 
@@ -233,7 +227,7 @@ def si_fwfix():
     fig, ax = plt.subplots(1, 2, figsize=(7.2, 2.8))
     for est, mk in (("argmax_hh", "v"), ("psl", "o")):
         s = m[m.estimator == est]
-        ax[0].plot(s.df_asis, s.df_fwfix - s.df_asis, mk, ms=4, color=mf.EST_C[est], mec="white", mew=0.4, label=mf.EST_L[est]); ax[1].plot(s.dG_asis, s.dG_fwfix - s.dG_asis, mk, ms=4, color=mf.EST_C[est], mec="white", mew=0.4)
+        ax[0].plot(s.df_asis, s.df_fwfix - s.df_asis, mk, ms=4, color=EST_C[est], mec="white", mew=0.4, label=mf.EST_L[est]); ax[1].plot(s.dG_asis, s.dG_fwfix - s.dG_asis, mk, ms=4, color=EST_C[est], mec="white", mew=0.4)
     ax[0].set_xlabel("Δf as acquired [Hz]"); ax[0].set_ylabel("Δf(corrected) − Δf(as acquired) [Hz]"); ax[1].set_xlabel("ΔΓ as acquired [Hz]"); ax[1].set_ylabel("ΔΓ(corrected) − ΔΓ(as acquired) [Hz]"); ax[0].legend(fontsize=6.5)
     fig.suptitle("Effect of undoing the firmware carry-over (1/500 of the previous point) on the shifts, both datasets", fontsize=8)
     fig.tight_layout()
@@ -241,12 +235,14 @@ def si_fwfix():
 
 
 def si_phi_vs_frequency():
-    fig, ax = plt.subplots(figsize=(4.6, 3.2))
-    for (ds, med), st in (( ("DS-2", "air"), dict(marker="o", color=MED["air"])), (("DS-3", "air"), dict(marker="o", color=MED["air"], mfc="none")), (("DS-2", "water"), dict(marker="s", color=MED["water"])), (("DS-3", "water"), dict(marker="s", color=MED["water"], mfc="none"))):
-        s = PHI[(PHI.dataset == ds) & (PHI.medium == med)].sort_values("n"); ax.plot(s.f_MHz, s.phi, ls="none", ms=5, mew=0.9, label="%s %s" % (ds, med), **st)
+    fig, ax = plt.subplots(figsize=(5.8, 3.0))
+    for ds, mk, lab, col in (("DS-2", "o", "first instrument", BLUE), ("DS-3", "s", "second instrument", BROWN)):      # as in Fig. 8
+        for med in ("air", "water"):
+            s = PHI[(PHI.dataset == ds) & (PHI.medium == med)].sort_values("n")
+            ax.plot(s.f_MHz, s.phi, mk, ms=5, mew=0.9, color=col, mfc="none" if med == "air" else col, label="%s, %s" % (lab, med))
     f = np.linspace(3, 48, 50)
-    for tau, ls in ((0.74, ":"), (1.10, "--")): ax.plot(f, -360 * f * 1e6 * tau * 1e-9, color=TXT2, lw=0.8, ls=ls, label="pure delay τ = %.2f ns (resistive standards)" % tau)
-    ax.set_xlabel("frequency [MHz]"); ax.set_ylabel("φ [°]"); ax.legend(fontsize=5.8, loc="lower left"); ax.set_ylim(-40, 5)
+    for tau, ls in ((0.74, ":"), (1.10, "--")): ax.plot(f, -360 * f * 1e6 * tau * 1e-9, color=TXT2, lw=0.8, ls=ls, label="pure delay, τ = %.2f ns" % tau)
+    ax.set_xlabel("frequency [MHz]"); ax.set_ylabel("φ [°]"); ax.legend(fontsize=7, loc="center left", bbox_to_anchor=(1.0, 0.5)); ax.set_ylim(-35, 5)
     fig.tight_layout()
     save(fig, "figS_phi_vs_frequency", "results/v2/asis/phi_all.csv; bias_theory.md (delays)", "φ against frequency with the phase of a pure delay for the two delays measured on the short / 50 Ω standards of 2026-09-03", si=True)
 

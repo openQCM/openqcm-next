@@ -10,17 +10,16 @@ import numpy as np, pandas as pd
 import matplotlib; matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import qcmchain as q, data
+from palette import BLUE, BROWN, EST_C, MED, TXT, TXT2, GRID
 
 HERE = os.path.dirname(os.path.abspath(__file__)); R = os.path.join(HERE, "results")
 FIG = os.path.normpath(os.path.join(HERE, "..", "figures")); os.makedirs(FIG, exist_ok=True)
-# categorical palette (dataviz reference instance, fixed order), text/grid tokens
+# categorical palette of the v0.1 figures; the SI figures of the current manuscript take their colours from palette.py
 C = ["#2a78d6", "#eb6834", "#1baf7a", "#eda100", "#e87ba4", "#008300", "#4a3aa7", "#e34948"]
-PH = {"air": C[0], "water": C[1], "ipa": C[2]}
+PH = MED                                                      # colour of the medium
 PHL = {"air": "air", "water": "water", "ipa": "isopropanol"}
-EST_C = {"mag_argmax": C[7], "argmax_hh": C[0], "midpoint": C[4], "sym_lin": C[1], "sym": C[3], "psl": C[2], "circle": C[6]}
 EST_L = {"mag_argmax": "magnitude max", "argmax_hh": "G max + half height", "midpoint": "half-height midpoint",
          "sym": "sym. Lorentzian", "sym_lin": "sym. Lorentzian + lin. bg", "psl": "phase-shifted Lorentzian", "circle": "BVD circle"}
-TXT, TXT2, GRID = "#0b0b0b", "#52514e", "#e4e3df"
 plt.rcParams.update({"font.size": 8.5, "axes.edgecolor": TXT2, "axes.labelcolor": TXT, "xtick.color": TXT2, "ytick.color": TXT2,
                      "axes.grid": True, "grid.color": GRID, "grid.linewidth": 0.6, "axes.spines.top": False, "axes.spines.right": False,
                      "legend.frameon": False, "figure.dpi": 110, "savefig.dpi": 300, "lines.linewidth": 1.4, "axes.titlesize": 9, "axes.titleweight": "bold"})
@@ -69,8 +68,8 @@ def fig_raw():
     for j, (s, n) in enumerate((("air_1", 1), ("air_1", 5), ("wat_1", 5))):
         f, vm, vp = dumps[(s, n)]
         x = (f - f[0]) / 1e3 - 12.0
-        ax[0, j].plot(x, vm, color=PH[data.SETS and ("air" if s.startswith("air") else "water")], lw=0.8)
-        ax[1, j].plot(x, vp, color=PH["air" if s.startswith("air") else "water"], lw=0.8)
+        ax[0, j].plot(x, vm, color=BLUE, lw=0.8)
+        ax[1, j].plot(x, vp, color=BROWN, lw=0.8)
         ax[1, j].axhline(q.V_PHS_ZERO, color=TXT2, lw=0.7, ls="--")
         ax[0, j].set_title("%s, n = %d (%.1f MHz)" % (PHL["air" if s.startswith("air") else "water"], n, f.mean() / 1e6))
         ax[1, j].set_xlabel("f − f_centre [kHz]")
@@ -90,14 +89,14 @@ def fig_GB():
         c, e, p, sl = chain_of(s, n); ph = "air" if s.startswith("air") else "water"
         w = np.abs(c["f"] - e["f_max"]) <= 4 * e["gamma_hh"]
         x = (c["f"] - p["fres"]) / e["gamma_hh"]
-        ax[0, j].plot(x[w], 1e3 * c["G"][w], color=PH[ph], label="G"); ax[0, j].plot(x[w], 1e3 * c["B"][w], color=C[6], label="B")
-        ax[0, j].axvline(0, color=C[2], lw=0.8, ls="--"); ax[0, j].axvline((e["f_max"] - p["fres"]) / e["gamma_hh"], color=TXT2, lw=0.8, ls=":")
+        ax[0, j].plot(x[w], 1e3 * c["G"][w], color=BLUE, label="G"); ax[0, j].plot(x[w], 1e3 * c["B"][w], color=BROWN, label="B")
+        ax[0, j].axvline(0, color=BLUE, lw=0.8, ls="--"); ax[0, j].axvline((e["f_max"] - p["fres"]) / e["gamma_hh"], color=TXT2, lw=0.8, ls=":")
         ax[0, j].set_title("%s, n = %d%s" % (PHL[ph], n, "" if c["fold"] else " (no fold)")); ax[0, j].set_xlabel("(f − f_res) / Γ")
-        ax[1, j].plot(1e3 * c["G"][w], 1e3 * c["B"][w], color=PH[ph], lw=1.0)
-        i_r = int(np.argmin(np.abs(c["f"] - p["fres"]))); ax[1, j].plot(1e3 * c["G"][i_r], 1e3 * c["B"][i_r], "o", color=C[2], ms=5, label="f_res (PSL)")
+        ax[1, j].plot(1e3 * c["G"][w], 1e3 * c["B"][w], color="#8a8984", lw=1.0)
+        i_r = int(np.argmin(np.abs(c["f"] - p["fres"]))); ax[1, j].plot(1e3 * c["G"][i_r], 1e3 * c["B"][i_r], "o", color=BLUE, ms=5, label="f_res (PSL)")
         ax[1, j].plot(1e3 * c["G"][e["i_max"]], 1e3 * c["B"][e["i_max"]], "v", color=TXT, ms=5, label="max G")
         ax[1, j].set_xlabel("G [mS]"); ax[1, j].set_aspect("equal", adjustable="datalim")
-    ax[0, 0].set_ylabel("G, B [mS]"); ax[1, 0].set_ylabel("B [mS]"); ax[0, 0].legend(loc="upper left", fontsize=7); ax[1, 0].legend(loc="upper right", fontsize=7)
+    ax[0, 0].set_ylabel("G, B [mS]"); ax[1, 0].set_ylabel("B [mS]"); ax[0, 0].legend(loc="upper left", fontsize=7); ax[1, 0].legend(loc="center", fontsize=7)
     fig.tight_layout()
     save(fig, "fig03_G_B_locus", "sweep_dumps_2026-09-11.npz (air_1/g1, air_1/g5, wat_1/g5)", "chain: SG 51/3 + spline s=0.001, fold rule, exact inversion; window ±4 Γ_hh; dotted = max G, dashed = PSL f_res")
 
@@ -110,17 +109,17 @@ def fig_fits():
         c, e, p, sl = chain_of(s, n); ph = s[:3].replace("wat", "water")
         idx = p["idx"]; F = c["f"][idx]; G = 1e3 * c["G"][idx]; x = (F - p["fres"]) / 1e3
         ax[0, j].plot(x, G, ".", ms=2, color=TXT2, label="measured G")
-        ax[0, j].plot(x, 1e3 * q.rotated_lorentzian(F, p["fres"], p["gamma"], p["phi_deg"], p["gmax"], p["g_off"]), color=C[2], label="phase-shifted Lorentzian")
+        ax[0, j].plot(x, 1e3 * q.rotated_lorentzian(F, p["fres"], p["gamma"], p["phi_deg"], p["gmax"], p["g_off"]), color=BLUE, label="phase-shifted Lorentzian")
         d = sl["fres"] - F; gs = sl["gamma"]
-        ax[0, j].plot(x, 1e3 * (sl["gmax"] * gs * gs / (d * d + gs * gs) + sl["g_off"]) , color=C[1], ls="--", label="symmetric + lin. bg (shape)")
-        ax[0, j].axvline(0, color=C[2], lw=0.8); ax[0, j].axvline((e["f_max"] - p["fres"]) / 1e3, color=TXT, lw=0.8, ls=":")
+        ax[0, j].plot(x, 1e3 * (sl["gmax"] * gs * gs / (d * d + gs * gs) + sl["g_off"]) , color=BROWN, ls="--", label="symmetric Lorentzian + linear background")
+        ax[0, j].axvline(0, color=BLUE, lw=0.8); ax[0, j].axvline((e["f_max"] - p["fres"]) / 1e3, color=TXT, lw=0.8, ls=":")
         ax[0, j].set_title("%s, n = %d: φ = %.1f°" % (PHL[ph], n, p["phi_deg"]))
-        ax[1, j].plot(x, 100 * sl["residual"], color=C[1], lw=0.9, label="symmetric + lin. bg")
-        ax[1, j].plot(x, 100 * p["residual"], color=C[2], lw=0.9, label="phase-shifted")
+        ax[1, j].plot(x, 100 * sl["residual"], color=BROWN, lw=0.9)
+        ax[1, j].plot(x, 100 * p["residual"], color=BLUE, lw=0.9)
         ax[1, j].axhline(0, color=TXT2, lw=0.6); ax[1, j].set_xlabel("f − f_res [kHz]"); ax[1, j].set_ylim(-9, 9)
     ax[0, 0].set_ylabel("G [mS]"); ax[1, 0].set_ylabel("residual [% of range]")
-    ax[0, 0].legend(fontsize=6.5, loc="upper left"); ax[1, 2].legend(fontsize=6.5, loc="upper right")
     fig.tight_layout()
+    fig.legend(*ax[0, 0].get_legend_handles_labels(), fontsize=7.5, ncol=3, loc="upper center", bbox_to_anchor=(0.5, 0.01))
     save(fig, "fig04_fits_residuals", "sweep_dumps_2026-09-11.npz (air_1/g5, wat_1/g5, ipa_1/g9)", "fits on ±3 Γ_hh around max G; symmetric model drawn without its linear term for shape; dotted = max G")
 
 
@@ -237,12 +236,12 @@ def fig_repeat():
 def fig_forward():
     fig, ax = plt.subplots(1, 2, figsize=(7.2, 3.1))
     e = FM[FM.block == "E"]
-    ax[0].plot(e.ratio, -e.err_argmax, "v", color=C[0], label="max of G"); ax[0].plot(e.ratio, -e.err_sym, "s", color=C[1], label="sym. Lorentzian + lin. bg")
-    ax[0].plot(e.ratio, -e.err_psl, "o", color=C[2], label="phase-shifted Lorentzian")
+    ax[0].plot(e.ratio, -e.err_argmax, "v", color=EST_C["argmax_hh"], label="max of G"); ax[0].plot(e.ratio, -e.err_sym, "s", color=EST_C["sym_lin"], label="sym. Lorentzian + lin. bg")
+    ax[0].plot(e.ratio, -e.err_psl, "o", color=EST_C["psl"], label="phase-shifted Lorentzian")
     ax[0].set_xscale("log"); ax[0].set_yscale("log"); ax[0].set_xlabel("R₁ / R₁₇"); ax[0].set_ylabel("−(f_est − f_s) [Hz]")
     ax[0].set_title("board phase φ_b = −20° on H; Γ = 1 kHz"); ax[0].legend(fontsize=6.5); ax[0].axvline(1, color=TXT2, lw=0.7, ls=":")
     a = FM[(FM.block == "A")]
-    for case, mk, col in (("air n=1 like", "o", C[0]), ("air n=9 like", "s", C[0]), ("water n=5 like", "o", C[1]), ("ipa n=9 like", "^", C[2])):
+    for case, mk, col in (("air n=1 like", "o", PH["air"]), ("air n=9 like", "s", PH["air"]), ("water n=5 like", "o", PH["water"]), ("ipa n=9 like", "^", PH["ipa"])):
         s = a[a.case == case].sort_values("phi_b")
         ax[1].plot(s.phi_b, s.err_psl / s.gamma, mk + "-", color=col, ms=4.5, lw=0.8, label=case.replace(" like", ""), mec="white", mew=0.4)
         ax[1].plot(s.phi_b, s.err_argmax / s.gamma, mk + ":", color=col, ms=3, lw=0.8, mfc="none")

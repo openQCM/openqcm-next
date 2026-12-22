@@ -375,10 +375,10 @@ class ImpedanceDataViewDialog(QtWidgets.QDialog):
         elif standard:
             notes += "  |  STANDARD estimator: maximum of G, band = measured half-height crossings"
         elif by_fit:
-            notes += ("  |  EXPERIMENTAL, published by the fit: band f_r ± Γ, φ {:+.1f}°, maximum of G "
+            notes += ("  |  published by the PS Lorentzian fit: band f_r ± Γ, φ {:+.1f}°, maximum of G "
                       "at {:+.0f} Hz from f_r".format(fit["phi_deg"], fit["f_argmax"] - f_res))
         elif fit:
-            notes += "  |  EXPERIMENTAL, published by the FALLBACK ({}): band = measured crossings".format(
+            notes += "  |  published by the FALLBACK ({}): band = measured crossings".format(
                 fit.get("reason", ""))
         if guessed:
             notes += "  |  {} edge from f_r ∓ Γ (no crossing in window)".format(

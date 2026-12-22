@@ -199,7 +199,7 @@ class FitWindowTests(unittest.TestCase):
         self.assertTrue(hasattr(pane, "curveB"))
         self.assertFalse(any(n.startswith("curveBfit") for n in vars(pane)))
 
-    def test_in_an_experimental_run_the_circle_is_the_published_fit(self):
+    def test_in_a_ps_lorentzian_run_the_circle_is_the_published_fit(self):
         """Diameter G_max, centre at offset + (G_max/2)e^{jphi}, vertical position
         anchored on the measured B at f_res -- the published model, not a new fit."""
         idx = 2

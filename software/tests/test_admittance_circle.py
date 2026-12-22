@@ -3,7 +3,7 @@
 
     cd software && PYTHONPATH=. python -m unittest tests.test_admittance_circle -v
 
-Experimental run: the circle IS the published rotated Lorentzian (centre and radius
+PS Lorentzian run: the circle IS the published rotated Lorentzian (centre and radius
 follow from G_max and φ, nothing estimated). Standard run: a circle fitted in the
 view (Taubin, display only) that recovers a synthetic circle to a few per mille.
 """
@@ -21,7 +21,7 @@ def _sweep(fres=14988740.0, gamma=76.0, phi_deg=-14.5, gmax=19.0, g_off=1.0, b_o
 
 class CircleTests(unittest.TestCase):
 
-    def test_experimental_circle_is_the_published_model(self):
+    def test_ps_lorentzian_circle_is_the_published_model(self):
         f, g, b = _sweep()
         fit = dict(mode="lorentzian", gmax_mS=19.0, phi_deg=-14.5, g_off_mS=1.0, gamma_hh=74.0)
         c = C.circle_for(fit, f, g, b, 14988740.0)

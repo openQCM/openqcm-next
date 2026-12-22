@@ -382,7 +382,7 @@ class ImpedanceChain(object):
     def _publish_resonance(self, overtone_number, freq, G, f_argmax, gamma_hh):
         """Run core/lorentzian.publish() on G (S) seeded with the maximum
         f_argmax and the half-height width gamma_hh (Hz); count fit/fallback per
-        overtone and log the source on change (experimental runs only).
+        overtone and log the source on change (PS Lorentzian runs only).
         Returns (published, fit) as lorentzian.publish() gives them."""
         mode = self.estimator_mode()
         published, fit = lorentzian.publish(freq, G, f_argmax, gamma_hh, estimator=mode)
@@ -396,16 +396,16 @@ class ImpedanceChain(object):
             else:
                 fallen += 1
             self._psl_counts[overtone_number] = (used, fallen)
-        # the source line is for an EXPERIMENTAL run only: there it says
-        # which estimator published (the fit or the fallback), at the first sweep
-        # of each overtone and at every change -- a fallback is never silent. A
-        # standard run has nothing to report (Marco, 2026-10-01: the terminal was
-        # too verbose).
+        # the source line is for a run with the PS Lorentzian method only: there
+        # it says which estimator published (the fit or the fallback), at the
+        # first sweep of each overtone and at every change -- a fallback is never
+        # silent. The other methods have nothing to report (Marco, 2026-10-01:
+        # the terminal was too verbose).
         key = (mode, published.source)
         if mode == "lorentzian" and self._psl_source.get(overtone_number) != key:
             self._psl_source[overtone_number] = key
             if published.source == lorentzian.SOURCE_FIT:
-                line = ("Resonance (overtone %d): EXPERIMENTAL, published by the phase-shifted "
+                line = ("Resonance (overtone %d): published by the phase-shifted "
                         "Lorentzian fit -- f_res %.1f Hz, Gamma %.1f Hz, phi %+.1f deg, "
                         "rms %.2f %% of range, %d points, %.1f ms"
                         % (overtone_number, fit.fres, fit.gamma, fit.phi_deg,
@@ -415,7 +415,7 @@ class ImpedanceChain(object):
                           " (fit gave f_res %.1f Hz, Gamma %.1f Hz, phi %+.1f deg, "
                           "rms %.2f %%)" % (fit.fres, fit.gamma, fit.phi_deg,
                                             100.0 * fit.rms_rel))
-                line = ("Resonance (overtone %d): EXPERIMENTAL, published by the FALLBACK, maximum "
+                line = ("Resonance (overtone %d): published by the FALLBACK, maximum "
                         "of G %.1f Hz and half-height width %.1f Hz -- %s%s"
                         % (overtone_number, f_argmax, gamma_hh, published.reason,
                            detail))
@@ -866,7 +866,7 @@ class ImpedanceChain(object):
                                                 str(published.reason),
                                                 # 24: the run's estimator mode,
                                                 # "argmax" (standard) or
-                                                # "lorentzian" (experimental)
+                                                # "lorentzian" (the default)
                                                 str(self.estimator_mode())])
         except Exception as e:
             # The panel is a diagnostic view: never let it break an acquisition.

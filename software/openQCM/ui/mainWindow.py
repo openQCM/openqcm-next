@@ -2045,8 +2045,8 @@ class MainWindow(QtGui.QMainWindow):
         # admittance locus B vs G under B(f), restored 2026-09-16 (Marco). The
         # points are the shipped G and B of the same sweep, one cloud per
         # overtone; the dashed circle over each is the published fit's own in
-        # an experimental run and one fitted in the view (display only) in a
-        # standard run -- same rule as the live fit window, one module
+        # a PS Lorentzian run and one fitted in the view (display only) with
+        # the other methods -- same rule as the live fit window, one module
         # (admittanceCircle). Aspect locked: a circle has to look like one; the
         # range is set over measurement AND circle (LocusFramer), not
         # auto-ranged, or the circle gets cut.

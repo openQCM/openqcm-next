@@ -197,7 +197,7 @@ class DumpRegressionTests(unittest.TestCase):
             self.assertLess(abs(full.fres - exp["fres"]), 1e-3, key)
             self.assertLess(abs(full.gamma - exp["gamma"]), 1e-3, key)
             self.assertLess(abs(full.phi_deg - exp["phi_deg"]), 1e-4, key)
-            pub, fit = L.publish(fr, G, f_arg, gam0, estimator="lorentzian")   # the experimental mode
+            pub, fit = L.publish(fr, G, f_arg, gam0, estimator="lorentzian")   # the fit and its gate
             self.assertEqual(pub.source, L.SOURCE_FIT, "%s: %s" % (key, pub.reason))
             self.assertLess(abs(pub.fres - exp["fres"]), 2.0, key)
             self.assertLess(abs(pub.gamma - exp["gamma"]), 3.0, key)

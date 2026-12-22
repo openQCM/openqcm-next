@@ -53,7 +53,8 @@ Verified environment: Python 3.9.12, numpy 1.21.5, scipy 1.7.3, pandas 1.4.2, ma
 (`openqcm-x86-64`). Inputs outside this folder: the raw data of `research/air-ipa-water-1920-2026-09-11/`,
 `-09-10/`, `board-125MHz-air-2026-09-03/`, `osl-125MHz-2026-09-03/`, `glucose-2024-05-29/` (or its copy in `data/`),
 `docs/impedance-analysis/reference-sweep/g1.txt`, `software/openQCM/sweep_data/fit_admittance.py` (BVD circle
-estimator) and `software/openQCM/core/constants.py` (plot palettes). Fig. 1 is drawn by hand
+estimator) and `software/openQCM/core/constants.py` (plot palettes, read by `palette.py`, the one place
+where the colours of the figures are defined). Fig. 1 is drawn by hand
 (`figures_v2/fig01_measurement_circuit.svg`, exported with Inkscape). The full DS-3 datalog
 (`2024-May-29_14-21-38_multi_.csv`) is gitignored and absent: the only section that needs it (DS-3 production
 datalog in `results/glucose_tables_<variant>.md`) is reported as not regenerated; no number of the manuscript uses it.

@@ -39,7 +39,7 @@ class PublishResonanceTests(unittest.TestCase):
 
     def setUp(self):
         self.proc = MultiscanProcess(None)
-        self.proc.set_estimator("lorentzian")          # the experimental mode; the default is "argmax"
+        self.proc.set_estimator("lorentzian")          # the fit and its gate
 
     def _run(self, idx, f, g, f_seed, gam_seed):
         out = io.StringIO()

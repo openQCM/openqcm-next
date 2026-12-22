@@ -5,7 +5,7 @@ Shared by the main-window impedance panel and the live fit window, so the two
 views draw the SAME circle for the same sweep and the rule of what is drawn
 lives in one place:
 
-  experimental run  the published fit's own circle. A rotated Lorentzian IS a
+  PS Lorentzian run the published fit's own circle. A rotated Lorentzian IS a
                     circle in the complex plane: diameter G_max, centre at
                     offset + (G_max/2)·e^{jφ}. G_off comes from the fit (in the
                     frame of the shipped, baseline-removed G); B_off was never
@@ -13,7 +13,7 @@ lives in one place:
                     the measured B at f_res, one lookup. Nothing new is
                     estimated: the geometry is the published model.
 
-  standard run      there is no model. A circle is fitted HERE, on the ±Γ core
+  other methods     there is no model. A circle is fitted HERE, on the ±Γ core
                     of the measured locus, in closed form (Taubin). It is drawn
                     and labelled as fitted here; nothing is published from it.
 
@@ -31,7 +31,7 @@ _THETA = np.linspace(0.0, 2.0 * np.pi, 361)
 # the colour of everything that comes from the fit, in both windows
 FIT_COLOUR = "#f44336"
 
-KIND_PUBLISHED = "published"      # the fit's circle, experimental run
+KIND_PUBLISHED = "published"      # the fit's circle, PS Lorentzian run
 KIND_FITTED = "fitted"            # Taubin on the measured core, standard run
 
 
@@ -79,7 +79,7 @@ def no_fit_mode(fit):
     return bool(fit) and fit.get("mode") in NO_FIT_MODES
 
 
-def is_experimental(fit):
+def has_published_model(fit):
     """True when the fit dict carries a published rotated-Lorentzian model."""
     return bool(fit) and not no_fit_mode(fit) and all(
         finite(fit.get(k)) for k in ("gmax_mS", "phi_deg", "g_off_mS"))
@@ -106,7 +106,7 @@ def circle_for(fit, f, g, b, f_pub):
     if len(f) < 8 or len(g) != len(f) or len(b) != len(f):
         return None
 
-    if is_experimental(fit):
+    if has_published_model(fit):
         gmax, phi = float(fit["gmax_mS"]), np.radians(float(fit["phi_deg"]))
         b_at = float(np.interp(f_pub, f, b))          # one lookup, anchors B_off
         b_off = b_at - gmax * np.sin(phi)

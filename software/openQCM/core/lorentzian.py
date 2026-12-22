@@ -200,7 +200,7 @@ def publish(freq, G, f_seed, gamma_seed, estimator=None):
 
     estimator: Constants.IMPEDANCE_ESTIMATOR unless given — "argmax" (the
     standard) publishes the seeds untouched without running the fit;
-    "lorentzian" (experimental) runs the fit and the gate.
+    "lorentzian" (the default method) runs the fit and the gate.
     """
     estimator = Constants.IMPEDANCE_ESTIMATOR if estimator is None else estimator
     if estimator != "lorentzian":

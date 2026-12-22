@@ -14,7 +14,7 @@ estimator was published, f_res, Γ, D, φ, rms, the fallback pair, the phase off
 
 B and the locus are the measurement as shipped. One drawing aid is added on the
 locus, and it is the only thing in this window that is not a shipped number: a
-circle. In an EXPERIMENTAL run it is the circle of the PUBLISHED fit — the rotated
+circle. In a PS Lorentzian run it is the circle of the PUBLISHED fit — the rotated
 Lorentzian is a circle in the complex plane, of diameter G_max centred at
 offset + (G_max/2)·e^{jφ} — with its one unfitted freedom, the vertical offset,
 anchored on the measured B at f_res (the process fits G alone, so B_off was never
@@ -215,8 +215,8 @@ class _FitTab(QtWidgets.QWidget):
         self.markLocusArg = self.pC.plot(pen=None, symbol='x', symbolSize=10,
                                          symbolPen=pg.mkPen(palette["axis"], width=1.5),
                                          symbolBrush=None, name="maximum of G")
-        # the circle: the published fit's own in an experimental run, one fitted
-        # here in a standard run (admittanceCircle -- display only)
+        # the circle: the published fit's own in a PS Lorentzian run, one
+        # fitted here with the other methods (admittanceCircle -- display only)
         self.curveCircle = self.pC.plot(pen=pg.mkPen(FIT_COLOUR, width=1,
                                                      style=QtCore.Qt.DashLine),
                                         name="circle")
@@ -367,10 +367,10 @@ class ImpedanceFitWindow(QtWidgets.QWidget):
         top.addWidget(self.chkPause)
         top.addStretch(1)
         top.addWidget(self.lblStatus)
-        # ⚠️ In a STANDARD run (the Measurement Setup box unchecked) the process
-        # runs no fit: this window then shows the measured G with the published
-        # maximum, and the table says "STANDARD". The fit appears only in an
-        # EXPERIMENTAL run, and only as the process shipped it.
+        # ⚠️ In a STANDARD run (measurement method "Max / half width of G") the
+        # process runs no fit: this window then shows the measured G with the
+        # published maximum, and the table says "STANDARD". The fit appears only
+        # in a PS Lorentzian run, and only as the process shipped it.
 
         self._tabs = QtWidgets.QTabWidget()
         self._menu = PlotMenu(self)
@@ -658,8 +658,8 @@ class ImpedanceFitWindow(QtWidgets.QWidget):
         self._draw_circle(pane, d, b)
 
     def _draw_circle(self, pane, d, b):
-        """The circle over the locus: the published fit's own in an experimental
-        run, one fitted HERE (display only) in a standard run. The geometry and
+        """The circle over the locus: the published fit's own in a PS Lorentzian
+        run, one fitted HERE (display only) with the other methods. The geometry and
         the rule live in admittanceCircle, shared with the main panel, so the
         two views draw the same circle for the same sweep."""
         c = circ.circle_for(d["fit"], d["f"], d["g"], b, d["f_pub"])

@@ -197,8 +197,8 @@ The terms and the definition of D follow Johannsmann, Langhoff and Leppin, *Sens
 </p>
 
 *5th overtone in air, board 1920, 2026-09-11, processed by the chain above. The dashed circle is fitted
-on the ±3Γ core, as a guide only. The peak is skewed: this is the rotation that the experimental
-estimator below models. Reproduced by
+on the ±3Γ core, as a guide only. The peak is skewed: this is the rotation that the phase-shifted
+Lorentzian below models. Reproduced by
 [`make_conductance_figure.py`](docs/impedance-analysis/figures/method/make_conductance_figure.py), which
 first checks the chain against the worked example of `ALGORITHM.md` §11.*
 
@@ -431,7 +431,7 @@ openqcm-next/
 │   │   │   ├── worker.py                      # queues, processes, ring buffers, datalog writer
 │   │   │   ├── constants.py                   # configuration parameters and tunables
 │   │   │   ├── resonance.py                   # peak detection, dissipation band, filtering chain
-│   │   │   ├── lorentzian.py                  # phase-shifted Lorentzian on G (experimental estimator)
+│   │   │   ├── lorentzian.py                  # phase-shifted Lorentzian on G (the default method)
 │   │   │   ├── averaging.py                   # robust averaging of the ring buffers
 │   │   │   ├── logAnalysis.py                 # two-window statistics over a logged run
 │   │   │   └── ringBuffer.py                  # circular buffer for time series

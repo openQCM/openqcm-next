@@ -440,16 +440,16 @@ the default, `Constants.IMPEDANCE_ESTIMATOR`), this one (`argmax`), and `main`'s
 `<ts>_multi_legacy.csv`). In a legacy run G and B are still computed and shown, but the logged F and D do
 not come from them.
 
-### 7.1 The experimental option — the phase-shifted Lorentzian on G
+### 7.1 The default method — the phase-shifted Lorentzian on G
 
 On this instrument the conductance peak is not symmetric: it is a complex Lorentzian rotated by an angle φ
 of −8 → −27° from the fundamental to the 9th overtone, and its maximum sits at `f_res + Γ·tan(φ/2)` — a few
 hertz off in air, a few hundred in liquid (`research/air-ipa-water-1920-2026-09-11/synthesis-two-lorentzians.md`).
-The experimental mode fits the real part of Johannsmann's rotated Lorentzian (*Sensors* 2021, 21, 3490,
+The method fits the real part of Johannsmann's rotated Lorentzian (*Sensors* 2021, 21, 3490,
 eq. 3) to G, five parameters, on ±3 Γ around the maximum (`core/lorentzian.py`, called from
 `Multiscan._publish_resonance()`), and publishes its `(f_res, Γ)` when the fit passes a gate
-(`PSL_RMS_MAX`, `PSL_PHI_MAX_DEG`, `PSL_GAMMA_RATIO`); a sweep that fails falls back to the standard
-estimator, and every fallback is counted and logged. An experimental run writes
+(`PSL_RMS_MAX`, `PSL_PHI_MAX_DEG`, `PSL_GAMMA_RATIO`); a sweep that fails falls back to the maximum
+of G (§7–§8), and every fallback is counted and logged. A run with this method writes
 `<ts>_multi_lorentzian.csv` instead of `<ts>_multi.csv`: the two are not comparable. Offline validation:
 `research/air-ipa-water-1920-2026-09-11/psl-validation.md`; the integration plan and Marco's decisions:
 [`PLAN_psl_live_estimator.md`](PLAN_psl_live_estimator.md); tests: `software/tests/test_lorentzian.py`,
@@ -535,7 +535,7 @@ self._my_list_d[overtone_number].append( _dissipation_ppm )
 self.freq_res_current_array[overtone_number] = published.fres
 ```
 
-(since 2026-09-16; in a standard run `published` is the seed of §7–§8; in an experimental run it is the fit
+(since 2026-09-16; with the `argmax` method `published` is the seed of §7–§8; with `lorentzian` it is the fit
 of §7.1 or, through the gate, the seed.)
 
 **`Dissipation_n` is the dissipation factor D, in units of 10⁻⁶** — changed on 2026-09-02 to the
@@ -636,8 +636,8 @@ published arrays:
 4. Optionally the saturation mask (disabled today, §9).
 5. One overtone per queue message, `[idx, freq, G, B, f_r, Γ, δ, masked_%, f_left, f_right,
    half_level, f_argmax, Γ_hh, fit f_res, fit Γ, fit φ, fit rms, fit G_max (mS), fit G_off (shipped
-   frame), fit cost, source, used, fallback, reason, mode]` — fields 4–5 are the PUBLISHED pair (§7, or §7.1 in an experimental run),
-   field 24 the run's estimator ("argmax" standard, "lorentzian" experimental) —
+   frame), fit cost, source, used, fallback, reason, mode]` — fields 4–5 are the PUBLISHED pair (§7, or §7.1 with the `lorentzian` method),
+   field 24 the run's method ("lorentzian", the default, "argmax" or "legacy") —
    converted to numpy on the consumer side once per sweep. The live fit window and the Data View
    draw these numbers and compute nothing.
 
@@ -736,7 +736,7 @@ The order that matters:
 6. Invert the divider exactly: `M = R17·10^((V_CP−V_MAG)/0.6)`, `Z_q = M·e^{−jφ} − R17` (§5).
 7. Seed: argmax of `G` (§7) and the two-sided half-height width of `G`, baseline removed, crossings
    interpolated (§8).
-8. Standard run: publish the seed. Experimental run: fit the phase-shifted Lorentzian to `G` on ±3 seed-Γ
+8. `argmax`: publish the seed. `lorentzian` (default): fit the phase-shifted Lorentzian to `G` on ±3 seed-Γ
    (§7.1); publish its `f_res` and `Γ` if the gate passes, the seed otherwise; count and log the fallback.
    Publish `D = 2Γ/f_res·10⁶` (§9).
 9. Cross-check against `fit_admittance.py` on the same `g<n>.txt` before believing any of it (§12).

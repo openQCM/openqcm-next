@@ -5,7 +5,7 @@ rotation angle; Python 3.9.12, numpy 1.21.5, pandas 1.4.2, matplotlib 3.5.1).
 Called by make_figures_v2.py, which draws Figs. 2-4 and the SI; can also be run alone:
     python make_figures_v2b.py [--out DIR]          (default ../figures_v2)
 Inputs: results/v2/asis/{shifts,t4_sweep_points,t4_ds2_datalog,phi_all,glucose_xrel,glucose_kg3_crc}.csv, summary.json,
-and the two plot palettes of the instrument software (software/openQCM/core/constants.py, read as literals, no Qt import).
+and the colours of palette.py.
 Reads results only: no fit, no refit. Lines joining points are guides to the eye. All shifts are relative to the air of
 the same dataset. All figures are drawn about 9.2 in wide (Fig. 8: 5.5 in, printed at 0.6 of the line), so that at the
 printed width their text has the size of that of Figs. 2-4. In Fig. 5 the borders between media fall halfway between two
@@ -14,7 +14,6 @@ instrument at the SAME overtone and plots it against the tabulated sqrt(rho*eta)
 glucose, run_glucose_kg3.py); no regression.
 """
 from pathlib import Path
-import ast
 import json
 import argparse
 
@@ -25,22 +24,11 @@ from matplotlib.lines import Line2D
 import numpy as np
 import pandas as pd
 
+from palette import FC, GC, MED, N
+
 HERE = Path(__file__).resolve().parent
-ROOT = HERE.parents[2]
 DATA = HERE / 'results/v2/asis'
 OUT = (HERE / '../figures_v2').resolve()
-N = [1, 3, 5, 7, 9]
-# Read literal palette assignments without importing the application or Qt.
-tree = ast.parse((ROOT / 'software/openQCM/core/constants.py').read_text())
-palettes = {}
-for node in ast.walk(tree):
-    if isinstance(node, ast.Assign):
-        for target in node.targets:
-            if isinstance(target, ast.Name) and target.id in ('plot_color_multi', 'plot_color_multi_diss'):
-                palettes[target.id] = ast.literal_eval(node.value)
-FC = dict(zip(N, [tuple(v / 255 for v in c) for c in palettes['plot_color_multi']]))
-GC = dict(zip(N, [tuple(v / 255 for v in c) for c in palettes['plot_color_multi_diss']]))
-MED = dict(air='#929292', water='#2a78d6', ipa='#159570', gluc05='#ca9500', gluc075='#d66a35', gluc10='#99468c')
 ML = dict(air='Air', water='Water', ipa='Isopropanol', gluc05='Glucose 5%', gluc075='Glucose 7.5%', gluc10='Glucose 10%')
 MK = dict(water='o', ipa='s', gluc05='s', gluc075='D', gluc10='^')
 SH = pd.read_csv(DATA / 'shifts.csv')
