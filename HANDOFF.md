@@ -645,17 +645,24 @@ MAG/PHASE signals (software post-processing; same firmware/protocol as the class
   f / n proper, which also narrows the curves by n (what the AWSensors software draws, judging from the B extremes of
   a screenshot). ⚠️ The amplitude sweep reaches the window as a plain list, G and B as arrays. The locus shows the shipped G and B per
   overtone with one dashed circle each, drawn by `ui/admittanceCircle.py` — the module shared with the
-  live fit window (published fit's circle in a PS Lorentzian run, a display-only Taubin circle on the ±Γ
-  core with the other methods, `LocusFramer` for the range; ⚠️ anchored on the published f_res from
-  `get_fr_G_buffer`, NOT on `peaks_mag`, which is the calibration centre of the sweep and sat ~900 Hz off at
-  the bench — anchoring there gave a circle twice the fit window's). The locus had gone on 2026-09-16
+  live fit window, display only. **PS Lorentzian run** (2026-12-22, `779837e`): the phase-shifted Lorentzian on
+  G and B together, f_res and Γ of the fit, diameter, tilt and position by linear least squares over ±3Γ. The
+  circle of the published G_max and φ, used before, took its height from one point, B at f_res, which in air
+  sits on the step of B at zero: rms distance of the points 18–28 % of the radius in air and 11–29 % in liquid, now
+  2–8 % and 6–22 % (45 sweeps of 2026-09-11). In liquid what is left is the locus itself, not a circle (worst n = 3,
+  the fold question, parked). Its R1 is 5–19 % above 1/G_max in air: the points span less in B than in G. **Other
+  methods**: Taubin on the ±Γ core, which misses by 17 % on n = 1 in air where ±3Γ would give about 4 %; not changed.
+  Black on the light theme, white on the dark one (`theme.PLOT["circle"]`); `LocusFramer` sets the range.
+  ⚠️ The ±Γ core is centred on the published f_res from `get_fr_G_buffer`, NOT on `peaks_mag`, the calibration
+  centre of the sweep, ~900 Hz off at the bench: a circle taken there was twice the fit window's. The locus had gone on 2026-09-16
   morning and returned that evening (Marco). **Tools → Conductance Data** (`actionConductance_Data`, the
   matplotlib/tkinter viewer of `sweep_data/plot_conductance.py`) was removed on 2026-12-17 (`d9edc19`,
   Marco): the three views above replace it.
 - **Console** (2026-10-01, Marco: "il terminale è troppo verboso"): a run with the maximum of G prints no
-  per-overtone line. A PS Lorentzian run reports which estimator published — at the first sweep of
-  each overtone and at every change of source — through `add_message()` only, i.e. once, on the
-  console and in the System Log. The per-overtone `Phase (overtone n): fold, delta …` diagnostic
+  per-overtone line. Since 2026-12-22 (`21df28d`) neither does a published PS Lorentzian fit: only a rejected
+  one is reported, `WARNING: F<n>, Lorentzian fit rejected (<reason>): maximum of G used`, at the first sweep
+  and each time the fit is lost again, through `add_message()` only. The counts are in the tooltip of the source
+  column of the live fit window. The per-overtone `Phase (overtone n): fold, delta …` diagnostic
   (with its circle residual and B jump) prints only with `Constants.LOG_PHASE_DIAGNOSTICS = True`.
 - Data path `Multiscan → Parser.add_GB_multi → Worker.consume_queue_GB_multi → GUI`, one
   overtone per message, `f_r` and Γ travelling with each spectrum.
@@ -866,6 +873,10 @@ MAG/PHASE signals (software post-processing; same firmware/protocol as the class
   G on top — published `f_r` and `f_r ∓ Γ` overlaid — and B below. Same pull model as Raw Data View.
   ⚠️ It reads the acquisition's own G/B buffers and **computes nothing**, so it cannot disagree with
   the instrument; it imports neither `core.resonance` nor `processors`, and a test asserts that.
+- ✅ **The three viewers reduced to what matters** (2026-12-22, Marco). Raw Data View (`d23c23d`): both plots on
+  autoscale, no −0.3 dB band, no D. Impedance Data View (`bd76ed9`): the header is f_res, Γ and D, plus a note only for
+  a rejected fit, a legacy run or a band wider than the sweep. Live fit window (`700b95d`): seven columns (n, f_res, Γ,
+  D, φ, rms, source), no paragraph under the table.
 - ✅ **The phase fold is decided by the depth of the peak, not by a threshold in degrees**
   (2026-09-03). `min(r)` measures `δ`, not the crossing — `ALGORITHM.md` §4.2 — and `δ` is neither
   near zero nor constant: in air on one board the baseline falls 86.2° → 57.8° across the overtones

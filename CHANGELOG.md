@@ -5,6 +5,19 @@ Conventional Commits. Versions are marked by Git tags.
 
 ## [Unreleased] — `impedance-analysis`
 
+### Changed — viewers and messages for the first release, circle through the points (2026-12-22)
+
+- `21df28d`: a published PS Lorentzian fit is no longer logged. A rejected one is, in one short line with the reason,
+  repeated only when the fit is lost again.
+- `d23c23d`: Raw Data View on autoscale; the −0.3 dB band, its threshold line and D are gone (legacy method).
+- `bd76ed9`: the header of the Impedance Data View is f_res, Γ and D; a note only when they need one.
+- `700b95d`: the table of the live fit window goes from ten to seven columns; reason and counts in the tooltip of "source".
+- `779837e`: in a PS Lorentzian run the admittance circle is the phase-shifted Lorentzian on G and B together, with f_res and Γ
+  of the fit, over ±3Γ; before, its height was read off one point. rms distance of the points, % of the radius, on
+  the 45 sweeps of 2026-09-11: air 18–28 → 2–8, liquids 11–29 → 6–22. Black on light, white on dark. Display only: f_res, Γ, D and the
+  datalogs are unchanged. The R1 shown with the circle rises 5–19 % in air.
+- 129 tests OK. Tried on the instrument by Marco.
+
 ### Docs — two sessions in one worktree: commit by name (2026-12-22)
 
 `602bb4b` (`main`: `5384ae4`), `CLAUDE.md`: a session commits only its own files, by name, after reading what is already staged; one session at
