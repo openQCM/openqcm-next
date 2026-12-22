@@ -5,6 +5,12 @@ Conventional Commits. Versions are marked by Git tags.
 
 ## [Unreleased] — `impedance-analysis`
 
+### Research — paper: symbols and legends of the SI (2026-12-22)
+
+`6363105`: Γ_hh, Δf_KG, ε_f and the like, printed with the underscore in text, table headers and axes, are now subscripts; the split
+header of Table S5 is one column; legends of S9 and S12 below the panels, larger. Closes the two cosmetic items left open by `82595eb`.
+Full run on `8e24df2` (`constants.py` changed for `1.0.0-rc.1`): 88 result files identical; main 15 pp., SI 46 pp.
+
 ### Changed — towards the first release, `1.0.0-rc.1` (2026-12-22)
 
 - `b66e127`: the datalog name says the method the same way in both modes. PS Lorentzian: `<ts>_multi.csv`, `<ts>_F<n>.csv`. Maximum of G:

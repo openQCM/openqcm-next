@@ -695,10 +695,10 @@ MAG/PHASE signals (software post-processing; same firmware/protocol as the class
   (1) SI Table S14 (bill of materials, 2026-12-22, `a339484`; S13 until the renumbering of the same day; 234 USD): only
   the suffix of the IM03 relay is open (IM03GR surface mount or IM03TS through hole); (2) before submission: the FAQ entry
   of openqcm.com on admittance spectra to be revised (it does not match the paper), consent and affiliation for the
-  acknowledgment to be confirmed; full text of Landi 2026 (I2MTC) to be read; Scopus and Web of Science not
+  acknowledgment to be confirmed; full text of Landi 2026 (I2MTC) to be read (pending, Marco is looking for it); Scopus and Web of Science not
   searched; (3) optional DS-3 metadata (board and crystal, now "not recorded"; DDS clock 125 MHz, found in the raw sweeps, `b003026`);
   (4) Marco's step-by-step corrections from `main_review.pdf` / `si_review.pdf` (first round, figures and links, done on
-  2026-12-22: `1eaa11f`, `ef641cb`, `96cafb2`, SI figures `49166d8`, `82595eb`; colours in `analysis/palette.py`; main-text figures carry no marks beside the data, the sweep on the fold
+  2026-12-22: `1eaa11f`, `ef641cb`, `96cafb2`, SI figures `49166d8`, `82595eb`, SI symbols and legends `6363105`; colours in `analysis/palette.py`; main-text figures carry no marks beside the data, the sweep on the fold
   threshold is in SI S3 only); (5) `research/paper/REVISION_PLAN_v0.4.md`
   (untracked independent review, fact-checked 2026-12-21: nearly all claims reproduce). Marco chose path A: retrospective
   scope, KG as a consistency check passed with very good agreement, title "…dissipation tested in Newtonian liquids",
