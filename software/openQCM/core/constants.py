@@ -64,9 +64,12 @@ class Constants:
 
     # Firmware version this application expects (exact string match with the
     # board's answer to 'F'; see the Arduino sketch in firmware/).
+    # 0.1.5e (2026-12-22): the DDS tuning word is computed in 64-bit integers;
+    # 0.1.5d and earlier kept it in a float, and the output frequency sat on a
+    # grid of 0.47 Hz (5 MHz) to 3.73 Hz (35 and 45 MHz) instead of 1 Hz steps.
     # 0.1.5d (2026-10-02): the sweep-average sums are reset at every point;
     # 0.1.5c and earlier carried 1/500 of the previous point (+0.2 %).
-    FW_VERSION = '0.1.5d'
+    FW_VERSION = '0.1.5e'
 
     # From firmware 0.1.5c the board sweeps once per command and reads serial
     # only at the top of its loop, so a sweep runs to completion whatever the
