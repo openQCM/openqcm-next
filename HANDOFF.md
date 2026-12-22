@@ -671,8 +671,8 @@ MAG/PHASE signals (software post-processing; same firmware/protocol as the class
   Conclusions re-read. No em dash in text or SI (`32eec1c`); line-numbered `arxiv/si_review.pdf` (`6d12012`); Methods 2.5,
   Data Availability and SI S3/S5 point to the instrument software as the implementation (`impedanceChain.py`,
   `lorentzian.py`; offline values agree to 1e-5 Hz, four documented differences; `d2082f3`). **Next sessions**:
-  (1) SI Table S13 (bill of materials, done 2026-12-22, `a339484`, 238 USD): confirm the X1 part number, relay IC3 and the
-  MTD415T price, then remove the "to be confirmed" line of S12; (2) back-matter placeholders (authors, contributions, funding, conflicts; SI header
+  (1) SI Table S13 (bill of materials, done 2026-12-22, `a339484`; X1, relay and MTD415T settled the same day, 234 USD):
+  only the suffix of the IM03 relay is open (IM03GR surface mount or IM03TS through hole); (2) back-matter placeholders (authors, contributions, funding, conflicts; SI header
   still "working group"); (3) optional DS-3 metadata (board and crystal, now "not recorded"; DDS clock 125 MHz, found in the raw sweeps, `b003026`);
   (4) Marco's step-by-step corrections from `main_review.pdf` / `si_review.pdf`; (5) `research/paper/REVISION_PLAN_v0.4.md`
   (untracked independent review, fact-checked 2026-12-21: nearly all claims reproduce). Marco chose path A: retrospective
