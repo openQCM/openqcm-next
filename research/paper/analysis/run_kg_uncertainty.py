@@ -18,7 +18,8 @@ KG-2  per dataset, liquid, estimator, n = 3–9: free slope of log10(−Δf_n/n)
       standard error (2 degrees of freedom), the slope on the modulus (+0.5 expected), the residuals of the model with
       the slope fixed at −0.5, and the range of the slope when each n is left out.
 Scenarios (not confidence intervals): liquid temperature (SI S2 coefficients: d ln√(ρη)/dT = −1.15 %/K water,
-      −1.6 %/K isopropanol) on the isopropanol/water ratio, and a finite air load (air at 25 °C, ρ = 1.184 kg m⁻³,
+      −1.6 %/K isopropanol) on the isopropanol/water ratio and on one liquid alone (the reference bands and bars of
+      Figs. 6-7), and a finite air load (air at 25 °C, ρ = 1.184 kg m⁻³,
       η = 18.5 µPa s) on ε and on the KG-3 ratios: shifts are measured from air, not from vacuum.
 Outputs: results/v2/review/kg_uncertainty.csv (KG-1 and KG-3), kg2_robust.csv, kg_uncertainty.md.
 """
@@ -139,6 +140,10 @@ def scenarios():
     rows = []
     for dT_ipa, dT_w, label in ((1, 1, "common +1 K"), (2, 2, "common +2 K"), (-2, -2, "common −2 K"), (2, -2, "IPA +2 K, water −2 K"), (-2, 2, "IPA −2 K, water +2 K")):
         rows.append(dict(scenario="temperature", case=label, effect_pct=100 * (DLN_T["ipa"] * dT_ipa - DLN_T["water"] * dT_w)))
+    # one liquid alone, 2 K warmer: the reference bands and bars of main-text Figs. 6-7. The glucose solutions take the
+    # coefficient of water, because their ratio to water changes by about 0.1 %/K only (SI S9).
+    for liq, name in (("water", "water"), ("water", "glucose"), ("ipa", "ipa")):
+        rows.append(dict(scenario="one liquid", case="%s +2 K" % name, effect_pct=200 * DLN_T[liq]))
     sa = math.sqrt(AIR["rho"] * AIR["eta"])
     for liq in ("water", "ipa"):
         sl = math.sqrt(q.LIQUIDS[liq]["rho"] * q.LIQUIDS[liq]["eta"])

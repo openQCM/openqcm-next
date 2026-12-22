@@ -4,6 +4,9 @@ temperature,common +2 K,-0.9000000000000001
 temperature,common −2 K,0.9000000000000001
 temperature,"IPA +2 K, water −2 K",-5.5
 temperature,"IPA −2 K, water +2 K",5.5
+one liquid,water +2 K,-2.3
+one liquid,glucose +2 K,-2.3
+one liquid,ipa +2 K,-3.2
 air load,"ε of water (shift from air, not vacuum)",-0.49683049336874224
 air load,"ε of ipa (shift from air, not vacuum)",-0.37096600119788636
 air load,KG-3 ratio ipa/water,0.12649294770703534
