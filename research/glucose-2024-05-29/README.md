@@ -8,7 +8,7 @@
 
 | | |
 |---|---|
-| instrument | openQCM NEXT, **board not recorded** (serial, DDS clock unknown) |
+| instrument | openQCM NEXT, **board not recorded** (serial unknown); DDS clock 125 MHz, from the period of the frequency rounding in the raw sweeps (2026-12-22, `research/paper/analysis/run_frequency_grid.py`) |
 | sensor | 5 MHz, **not recorded** |
 | software / firmware | 0.1.5 (`main` of 2024) / firmware 0.1.5. The firmware has the sweep-average carry-over of 0.1.5a–c (`HANDOFF.md` §3, "Firmware 0.1.5d"): printed `v_i = m_i + v_(i−1)/500`, +0.2 % on the counts. Verified by Marco in the 0.1.5 sketch (lines 476–477, 897–904). |
 | sequence | air → deionised water → glucose 5 % → 7.5 % → 10 % (w/v), poured in sequence, one acquisition |

@@ -43,7 +43,7 @@ python reproduce.py [--pdf] [--compare REF_RESULTS_DIR]     # ~1.5 min without -
 datalogs → `results/v2/<variant>/`), `run_bias_theory.py`, `run_forward_model.py`, `run_glucose_kg3.py` (glucose
 against the CRC table, both variants), the four analyses of the v0.4 review (`run_sensitivity.py`,
 `run_detector_levels.py`, `run_bias_checks.py`, `run_kg_uncertainty.py` → `results/v2/review/`, summary in
-`notes/review_analyses_v0.5.md`), `make_figures_v2.py` (Figs. 2–8 and SI figures; Figs. 5–8 via
+`notes/review_analyses_v0.5.md`), `run_frequency_grid.py` (frequency steps of the DDS, SI S7), `make_figures_v2.py` (Figs. 2–8 and SI figures; Figs. 5–8 via
 `make_figures_v2b.py`), `make_si.py`, `md2tex.py`; with `--pdf` also pdflatex/bibtex of the four documents in
 `arxiv/`. It stops at the first failing step and writes `results/reproduce_manifest.json` (interpreter and package
 versions, git commit, SHA-256 of every input). `compare_results.py NEW REF` compares two results trees file by file

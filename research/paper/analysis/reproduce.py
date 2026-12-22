@@ -16,10 +16,11 @@ Steps (each a script of this folder, run with this interpreter, cwd = analysis/)
     8  run_detector_levels.py levels at the detector (|H| and |K·H|) and the ADC, inversion round trip → results/v2/review/
     9  run_bias_checks.py     bias law with known vs estimated baseline; Δf_A − Δf_P on the data → results/v2/review/
    10  run_kg_uncertainty.py  KG-1/2/3 with propagated uncertainty, leave-one-out, scenarios → results/v2/review/
-   11  make_figures_v2.py     Figs. 2–8 and the SI figures → ../figures_v2/, provenance → results/v2/figure_provenance_v2.md
-   12  make_si.py             SI tables → ../manuscript/supporting_information.md
-   13  md2tex.py              LaTeX → ../arxiv/
-   14  (--pdf) pdflatex/bibtex of main, si, main_review, si_review in ../arxiv/
+   11  run_frequency_grid.py  requested vs synthesised frequency (float tuning word), effect on A and P → results/v2/review/
+   12  make_figures_v2.py     Figs. 2–8 and the SI figures → ../figures_v2/, provenance → results/v2/figure_provenance_v2.md
+   13  make_si.py             SI tables → ../manuscript/supporting_information.md
+   14  md2tex.py              LaTeX → ../arxiv/
+   15  (--pdf) pdflatex/bibtex of main, si, main_review, si_review in ../arxiv/
 
 Every step reads only the raw data (research/ and docs/impedance-analysis/reference-sweep/), the instrument software
 files named in MANIFEST_INPUTS and the outputs of the steps before it. results/reproduce_manifest.json records the
@@ -42,6 +43,7 @@ PAPER = os.path.dirname(HERE)
 ROOT = os.path.normpath(os.path.join(HERE, "..", "..", ".."))
 STEPS = ["run_estimators.py", "run_glucose.py", "run_v2.py", "run_bias_theory.py", "run_forward_model.py",
          "run_glucose_kg3.py", "run_sensitivity.py", "run_detector_levels.py", "run_bias_checks.py", "run_kg_uncertainty.py",
+         "run_frequency_grid.py",
          "make_figures_v2.py", "make_si.py", "md2tex.py"]
 # Inputs outside analysis/, relative to the repository root; '*' entries are expanded.
 MANIFEST_INPUTS = [

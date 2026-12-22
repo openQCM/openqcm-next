@@ -35,3 +35,9 @@ numbers.
 | −20 to +16 dB | SI S3 | `v2/review/detector_levels.csv` → dB_KH_min/max | −20.12 … +16.25 |
 | 5 % (window) | SI S5 | `v2/review/sensitivity_range.csv` → max relative dG change, win_2 | 4.7 % |
 | < 0.6 Hz (300-point thinning) | SI S5 | offline full grid vs `max_points=300` (commit `d3e2747` message; `sensitivity_shifts.csv` dec300 for shifts) | 0.29/0.47 (DS-2), 0.41/0.53 Hz (DS-3) |
+| 3.7 Hz (largest step) / 0.47, 0.93, 1.86, 3.73, 3.73 Hz | §2.1, SI S7 | `v2/review/frequency_grid.csv` → step_Hz by n | 0.466 / 0.931 / 1.863 / 3.725 / 3.725 |
+| 9700 and 4800 distinct frequencies | SI S7 | same → distinct, n = 5 / n = 7, 9 | 9664–9665 / 4832–4833 |
+| 0.9 / 1.7 Hz / 0.11° (P), 3 / 3.8 Hz (A), no fold change | SI S7 | same → max \|P_df\|, \|P_dG\|, \|P_dphi\|, \|A_df\|, \|A_dG\|; fold_changed | 0.84 / 1.64 / 0.106; 3.0 / 3.78; 0 of 120 |
+| 0.5 / 0.8 Hz on the shifts (P) | SI S7 | `v2/review/frequency_grid_shifts.csv` → max \|P_change_f\|, \|P_change_G\| | 0.46 / 0.72 |
+| at most half (ripple) | SI S7 | `v2/review/frequency_grid_ripple.csv` → max gain | 0.47 |
+| ripple at 3.73 Hz, liquid, n = 7 and 9, both instruments | SI S7 | `v2/review/frequency_grid_ripple.csv`: liquid, n = 7, 9 → snr against local_max and snr_180 | 4.0–5.4 against 1.8–3.2 and 0.2–0.9 |

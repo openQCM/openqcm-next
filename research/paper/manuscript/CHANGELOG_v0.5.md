@@ -31,3 +31,14 @@ carries the argument, details and every number asked for by the review moved to 
 all. Body 4145 → about 3140 words; SI pointers 28 (v0.4) → 22. No claim was strengthened: the main text keeps the
 retrospective scope, the consistency-check framing, the systematic glucose deficit and the robustness of the frequency
 gain, each stated once in words. `notes/number_check_v0.5.md` says where each number is now quoted.
+
+## Frequency steps of the DDS (2026-12-22)
+
+§2.1 said "in 1 Hz steps". That is the step requested by the software; the firmware of both instruments computes the
+tuning word in a 32-bit float, so the synthesised step is 0.47 to 3.73 Hz depending on the overtone. §2.1 now says
+"nominal step of 1 Hz" and states the rounding; SI S7 (renamed "Firmware effects") quantifies it on the 120 sweeps with the new
+`analysis/run_frequency_grid.py`. The results of the paper are unchanged:
+the stored frequency axis is still the requested one, and correcting the raw samples in full moves P by at most 0.9 Hz in
+f_res and 1.7 Hz in Γ (0.5 and 0.8 Hz on the shifts). The ripple of the rounding is found in the raw
+liquid sweeps of both instruments at n = 7 and 9, at the period of a 125 MHz clock: this also settles the DDS clock of DS-3,
+which R8 had left open.

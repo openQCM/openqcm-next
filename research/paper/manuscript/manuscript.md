@@ -40,7 +40,7 @@ The contributions are three:
 
 ## 2.1 Instrument
 
-The instrument is the openQCM NEXT [@openQCMNEXT], low-cost open-source electronics used without added hardware (Fig. 1). An AD9851 direct digital synthesiser, followed by an LC reconstruction filter and a driver, excites a 5 MHz AT-cut crystal on the fundamental and on the overtones $n$ = 3, 5, 7 and 9 (5–45 MHz). The crystal is the series element of a voltage divider loaded by $R_{17} = 52.3\ \Omega$. An AD8302 gain/phase detector compares the node across $R_{17}$ (input A) with the drive, which reaches input B through a resistive attenuator of ratio $K = 10.419$. The two outputs are digitised by the 12-bit ADC of a Teensy 4.0. Each overtone is swept over −12/+6 kHz around its previous resonance in 1 Hz steps, in about 1.8 s, with the sensor held at 25 °C by a Peltier element.
+The instrument is the openQCM NEXT [@openQCMNEXT], low-cost open-source electronics used without added hardware (Fig. 1). An AD9851 direct digital synthesiser, followed by an LC reconstruction filter and a driver, excites a 5 MHz AT-cut crystal on the fundamental and on the overtones $n$ = 3, 5, 7 and 9 (5–45 MHz). The crystal is the series element of a voltage divider loaded by $R_{17} = 52.3\ \Omega$. An AD8302 gain/phase detector compares the node across $R_{17}$ (input A) with the drive, which reaches input B through a resistive attenuator of ratio $K = 10.419$. The two outputs are digitised by the 12-bit ADC of a Teensy 4.0. Each overtone is swept over −12/+6 kHz around its previous resonance at a nominal step of 1 Hz, in about 1.8 s, with the sensor held at 25 °C by a Peltier element. The arithmetic of the firmware rounds the synthesised frequency to a coarser grid, up to 3.7 Hz on the highest overtones, with a negligible effect on the fitted shifts (SI S7).
 
 ![Fig. 1. Measurement circuit: the crystal in a divider with $R_{17}$, read by the AD8302 gain/phase detector (drawn after the openQCM NEXT schematic; the measuring divider in blue).](../figures_v2/fig01_measurement_circuit.svg)
 
@@ -164,7 +164,7 @@ With the fit, the shifts agree closely with the Kanazawa–Gordon response of Ne
 
 # Supplementary Materials
 
-The Supporting Information contains: S1 literature comparison; S2 small-load approximation and Kanazawa–Gordon checks; S3 phase reading, fold and locus; S4 closed-form biases; S5 fitting, gate and repeatability; S6 forward model and resistive standards; S7 firmware carry-over; S8 magnitude-channel estimator and production datalogs; S9 glucose series; S10 Tables S1–S12; S11 further experiments; S12 bill of materials.
+The Supporting Information contains: S1 literature comparison; S2 small-load approximation and Kanazawa–Gordon checks; S3 phase reading, fold and locus; S4 closed-form biases; S5 fitting, gate and repeatability; S6 forward model and resistive standards; S7 firmware effects (carry-over and frequency steps); S8 magnitude-channel estimator and production datalogs; S9 glucose series; S10 Tables S1–S12; S11 further experiments; S12 bill of materials.
 
 # Author Contributions
 
