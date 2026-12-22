@@ -13,6 +13,7 @@ import os
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 import unittest
 import numpy as np
+import pyqtgraph as pg
 
 from PyQt5 import QtWidgets, QtCore
 
@@ -51,6 +52,33 @@ class _Host(object):
         self._numpy_empty = np.array([], dtype=float)
         self.worker = worker
         self.scan_selector = [True] * n
+
+
+class DissipationTitleTests(unittest.TestCase):
+
+    def test_title_axis_and_card_name_the_quantity_shown(self):
+        """The panel shows D or Γ: title, axis and card must say the same one."""
+        canvas = pg.GraphicsLayoutWidget()
+        card = QtWidgets.QGroupBox()
+
+        class Host(object):
+            _diss_quantity = MainWindow._diss_quantity
+            _diss_axis_label = MainWindow._diss_axis_label
+            _diss_axis_units = MainWindow._diss_axis_units
+            _refresh_diss_labels = MainWindow._refresh_diss_labels
+            _nscale_div = staticmethod(lambda index, channel: 1.0)
+
+        host = Host()
+        host._pltD = canvas.addPlot(title="Dissipation")
+        host._pltD.setTitle("Dissipation", color="#123456")
+        host.ui = type("Ui", (), {"groupDissReadout": card})()
+        for mode, name, unit in (("G", "Bandwidth \u0393", "Hz"), ("D", "Dissipation", "ppm")):
+            host._diss_mode = mode
+            host._refresh_diss_labels()
+            self.assertEqual(host._pltD.titleLabel.text, name)
+            self.assertIn(name, host._pltD.getAxis("left").label.toPlainText())
+            self.assertEqual(card.title(), "%s (%s)" % (name, unit))
+            self.assertEqual(host._pltD.titleLabel.opts["color"], "#123456")     # the theme's
 
 
 class MainPanelTests(unittest.TestCase):

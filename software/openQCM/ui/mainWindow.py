@@ -2017,9 +2017,9 @@ class MainWindow(QtGui.QMainWindow):
         self.ui.pltSus.setBackground(background=Constants.plot_background_color)
         self.ui.pltLocus.setBackground(background=Constants.plot_background_color)
 
-        title1 = "Real-Time Plot: Amplitude / Phase"
-        title2 = "Real-Time Plot: Resonance Frequency "
-        title3 = "Real-Time Plot: Temperature"
+        title1 = "Amplitude"
+        title2 = "Resonance Frequency"
+        title3 = "Temperature"
 
         self.ui.plt.setAntialiasing(True)
         self.ui.pltB.setAntialiasing(True)
@@ -2054,7 +2054,7 @@ class MainWindow(QtGui.QMainWindow):
         # multiscan (overtone_axis), the offset from the calibration peak in
         # single mode; _label_sweep_axes names it at START
         self._pltG = self.ui.pltG.addPlot(row=0, col=0,
-                                          title="Conductance G (exact)",
+                                          title="Conductance G",
                                           **{'font-size': '10pt'},
                                           axisItems={"bottom": self._xaxis_G})
         self._pltG.setLabel('bottom', 'Frequency offset', units='Hz')
@@ -2078,7 +2078,7 @@ class MainWindow(QtGui.QMainWindow):
         # sign flip -- while G, even in the phase, hides it. B is drawn as the
         # chain computes it, no baseline removed (D1 of the plan).
         self._pltSus = self.ui.pltSus.addPlot(row=0, col=0,
-                                          title="Susceptance B (exact)",
+                                          title="Susceptance B",
                                           **{'font-size': '10pt'},
                                           axisItems={"bottom": self._xaxis_B})
         self._pltSus.setLabel('bottom', 'Frequency offset', units='Hz')
@@ -2097,7 +2097,7 @@ class MainWindow(QtGui.QMainWindow):
         # range is set over measurement AND circle (LocusFramer), not
         # auto-ranged, or the circle gets cut.
         self._pltLocus = self.ui.pltLocus.addPlot(row=0, col=0,
-                                          title="Admittance locus B vs G (exact)",
+                                          title="Admittance locus B vs G",
                                           **{'font-size': '10pt'})
         self._pltLocus.setLabel('bottom', 'G', units='mS')
         self._pltLocus.setLabel('left', 'B', units='mS')
@@ -2132,7 +2132,7 @@ class MainWindow(QtGui.QMainWindow):
         self._plt2.setMenuEnabled(False)
         self._plt2.scene().contextMenu = None
 
-        self._pltD = self.ui.pltD.addPlot(row=0, col=1, title= "Real-Time Plot: Dissipation", **{'font-size':'12pt'}, axisItems={"bottom":self._xaxisD})
+        self._pltD = self.ui.pltD.addPlot(row=0, col=1, title= self._diss_quantity(), **{'font-size':'12pt'}, axisItems={"bottom":self._xaxisD})
         self._xaxisD.enableAutoSIPrefix(False)
         self._pltD.setLabel('bottom', 'Time (hh:mm:ss)')
         self._pltD.setLabel('left', 'Dissipation', units='')
@@ -4182,9 +4182,13 @@ class MainWindow(QtGui.QMainWindow):
             values = values - ref
         return self._nscaled(index, values, channel="D")
 
+    def _diss_quantity(self):
+        """Name of the quantity the dissipation panel shows: its plot title."""
+        return "Bandwidth \u0393" if self._diss_mode == "G" else "Dissipation"
+
     def _diss_axis_label(self):
         """The dissipation axis caption, for the quantity and the scaling."""
-        base = "Bandwidth \u0393" if self._diss_mode == "G" else "Dissipation"
+        base = self._diss_quantity()
         return ("%s / n" % base) if self._nscale_div(1, "D") != 1.0 else base
 
     def _diss_axis_units(self):
@@ -4192,13 +4196,14 @@ class MainWindow(QtGui.QMainWindow):
         return "Hz" if self._diss_mode == "G" else ""
 
     def _refresh_diss_labels(self):
-        """Axis and card caption follow the selector, together."""
+        """Plot title, axis and card caption follow the selector, together."""
+        self._pltD.setTitle(self._diss_quantity())     # keeps the theme's colour
         self._pltD.setLabel("left", self._diss_axis_label(),
                             units=self._diss_axis_units())
         card = getattr(self.ui, "groupDissReadout", None)
         if card is not None:
-            card.setTitle("Bandwidth \u0393 (Hz)" if self._diss_mode == "G"
-                          else "Dissipation (ppm)")
+            card.setTitle("%s (%s)" % (self._diss_quantity(),
+                                       "Hz" if self._diss_mode == "G" else "ppm"))
 
     def _set_diss_mode(self, index):
         """Switch the dissipation panel between D and Gamma (display only)."""

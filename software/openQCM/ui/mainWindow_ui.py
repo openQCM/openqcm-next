@@ -132,7 +132,7 @@ class Ui_MainWindow(object):
         # carries one label instead of two. `cardCompact` is the property hook in
         # theme.qss; it is set HERE, before the style sheet reaches the widget,
         # because Qt evaluates property selectors at polish time.
-        self.groupImpedance = QtWidgets.QGroupBox("Impedance — exact formula")
+        self.groupImpedance = QtWidgets.QGroupBox("Impedance")
         self.groupImpedance.setObjectName("groupImpedance")
         self.groupImpedance.setProperty("cardCompact", True)
         card = QtWidgets.QVBoxLayout(self.groupImpedance)

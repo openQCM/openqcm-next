@@ -77,7 +77,7 @@ class TecCurrentDialog(QtWidgets.QDialog):
         self._theme = theme_name if theme_name in theme.PLOT else "light"
         palette = theme.PLOT[self._theme]
         self.canvas.setBackground(palette["bg"])
-        self.plot.setTitle("Real-Time Plot: TEC current", color=palette["title"])
+        self.plot.setTitle("TEC current", color=palette["title"])
         self.plot.setLabel("left", "TEC current", units="mA", color=palette["axis"])
         self.plot.setLabel("bottom", "Time (hh:mm:ss)", color=palette["axis"])
         for side in ("left", "bottom"):
