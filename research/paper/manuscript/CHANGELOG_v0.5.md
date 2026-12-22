@@ -68,8 +68,8 @@ SI tables renumbered: the literature table is now Table S1, the old S1–S13 are
   microbalance and to what the search found; new works cited, three rows of Table 1 added or rewritten. The product page of the manufacturer already
   shows the run of the first instrument (conductance maximum) against Kanazawa–Gordon: said in Table 1 and in the Data
   Availability Statement. Search record in `literature/novelty_assessment.md`.
-- **Acknowledgments.** Added, at Marco's request: Qifeng Wang (Northwestern University), for the contribution to the
-  preliminary work on impedance analysis with the NEXT circuit.
+- **Acknowledgments.** Added, at Marco's request: Dr. Qifeng Wang (then at Northwestern University), for the early
+  stage of the work: knowledge and ideas, first data analysis and first Python code for impedance analysis.
 - **SI S1.** The table is in the document (Table S1, with the grade of reading) instead of a path in the repository.
 - **Introduction.** Two general statements narrowed: an oscillator *read by its frequency alone* does not give the
   dissipation; the dissipation is *usually* measured with bench instruments.

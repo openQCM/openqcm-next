@@ -1,5 +1,5 @@
 {
- "started": "2026-12-22T12:35:14",
+ "started": "2026-12-22T12:40:58",
  "versions": {
   "python": "3.9.12",
   "platform": "macOS-27.2-x86_64-i386-64bit",
@@ -9,7 +9,7 @@
   "matplotlib": "3.5.1"
  },
  "git": {
-  "commit": "a2db3ababd3c671377e53bc5b399afd69ed95c28",
+  "commit": "4fdb8e8d211b886a43b34c38277e6195b8dd1d16",
   "dirty": true
  },
  "inputs": {
@@ -35,7 +35,7 @@
   "research/paper/data/bom/openqcm_next_bom.csv": "6ec8a0017437af681edbd9936397fda75b6ca5acc0d38e09dc57609b02e6b4e8",
   "docs/schematic/verification/asbuilt-netlist.json": "9f1414dede7a080352dc0f92b368bada3ad0d78c983f9465c1d687efcb2a5862",
   "research/paper/literature/references.bib": "6678c15857249088a5be4d9c411bc4adf30a76d49dd03db09dbf3de8bf2f32ca",
-  "research/paper/manuscript/manuscript.md": "6febbc05d36a9ff6c49214d6000a2d104301f8e3b357abed4ce95bf0151cf6bc",
+  "research/paper/manuscript/manuscript.md": "b6f70b1c7f79ab9ba932233b3984658802709d9b551f60554a5a9a128a75eb3e",
   "research/paper/manuscript/supporting_information.template.md": "fd06b97c2c340e770a28c0581b1759d6cfd2957c622ea0b8cce35f2e237a4b9e",
   "research/paper/figures_v2/fig01_measurement_circuit.svg": "df6720acc0201ff84d66ba5e5519b5b63b1d68a8ddef6eb78b09205f0600b8c4",
   "research/paper/analysis/compare_results.py": "a03d654aaa950c6343b5abf11a5bf35dc722840a81eb09cfc55c8b735809619a",
@@ -63,18 +63,18 @@
   "research/paper/analysis/run_v2.py": "3cc02cec4a8c234b92f9f5e72b303952bf7b17efe405c61a4d5aaaf194a01928"
  },
  "steps": {
-  "run_estimators.py": 18.0,
-  "run_glucose.py": 35.6,
+  "run_estimators.py": 17.4,
+  "run_glucose.py": 35.5,
   "run_v2.py": 3.5,
-  "run_bias_theory.py": 3.1,
-  "run_forward_model.py": 5.5,
-  "run_glucose_kg3.py": 1.3,
-  "run_sensitivity.py": 7.4,
+  "run_bias_theory.py": 3.0,
+  "run_forward_model.py": 5.4,
+  "run_glucose_kg3.py": 1.2,
+  "run_sensitivity.py": 6.9,
   "run_detector_levels.py": 8.1,
   "run_bias_checks.py": 1.4,
   "run_kg_uncertainty.py": 1.5,
   "run_frequency_grid.py": 16.7,
-  "make_figures_v2.py": 10.5,
+  "make_figures_v2.py": 10.4,
   "make_si.py": 1.3,
   "md2tex.py": 0.1,
   "latex:main": 0.9,
@@ -82,5 +82,5 @@
   "latex:main_review": 0.9,
   "latex:si_review": 1.5
  },
- "finished": "2026-12-22T12:37:15"
+ "finished": "2026-12-22T12:42:57"
 }

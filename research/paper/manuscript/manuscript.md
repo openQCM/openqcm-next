@@ -185,7 +185,7 @@ The reconstruction and the estimators are implemented in the instrument software
 
 # Acknowledgments
 
-The authors thank Qifeng Wang (Northwestern University) for the contribution to the initial, preliminary work on impedance analysis with the openQCM NEXT circuit, which was greatly appreciated.
+The authors warmly thank Dr. Qifeng Wang, Research Associate at Northwestern University at the time, for his generous and valuable contribution to the early stage of this work. He shared his knowledge of the quartz crystal microbalance and his ideas, and worked with us on the first data analysis and the first Python code for impedance analysis.
 
 # Conflicts of Interest
 
