@@ -41,4 +41,4 @@ numbers.
 | 0.5 / 0.8 Hz on the shifts (P) | SI S7 | `v2/review/frequency_grid_shifts.csv` → max \|P_change_f\|, \|P_change_G\| | 0.46 / 0.72 |
 | at most half (ripple) | SI S7 | `v2/review/frequency_grid_ripple.csv` → max gain | 0.47 |
 | ripple at 3.73 Hz, liquid, n = 7 and 9, both instruments | SI S7 | `v2/review/frequency_grid_ripple.csv`: liquid, n = 7, 9 → snr against local_max and snr_180 | 4.0–5.4 against 1.8–3.2 and 0.2–0.9 |
-| about 240 USD; four parts more than three quarters | SI S12 | `../data/bom/openqcm_next_bom.csv` → Σ quantity × unit_price_usd; MTD415T, AD9851, AD8302, Teensy 4.0 | 238.31 USD; 185.29 USD = 77.8 % |
+| about 235 USD; four parts more than three quarters | SI S12 | `../data/bom/openqcm_next_bom.csv` → Σ quantity × unit_price_usd; MTD415T, AD9851, AD8302, Teensy 4.0 | 234.49 USD; 183.43 USD = 78.2 % |

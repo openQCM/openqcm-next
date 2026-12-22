@@ -662,27 +662,25 @@ The repository's two-channel forward model, which fits a BVD crystal through the
 
 # S12. Bill of materials
 
-Table S13 lists the electronics of the instrument: the 85 components of the as-built schematic (`docs/schematic/`) and the Teensy 4.0 board. The prices are public distributor prices for one piece, read on 22 December 2026, before taxes and duties. The schematic gives only the value of resistors, capacitors and inductors, which are priced with a representative part of the same type; the same holds for the sockets and the transistors. The parts cost about 240 USD per instrument, and four of them (Peltier controller, DDS, gain/phase detector and Teensy 4.0) make up more than three quarters of it. Not included: the printed circuit board and its assembly, the quartz crystal, the sensor module with the Peltier element and the thermistor, the measurement cell, the fan and heat sink, the power supply, the enclosure and the cables. The complete list, with one line per value and the link to each price, is `research/paper/data/bom/openqcm_next_bom.csv`.
-
-*To be confirmed before submission: part number of the oscillator X1 (the price is that of an equivalent part), relay IC3, price of the MTD415T.*
+Table S13 lists the electronics of the instrument: the 85 components of the as-built schematic (`docs/schematic/`) and the Teensy 4.0 board. The prices are public distributor prices for one piece, read on 22 December 2026, before taxes and duties. The schematic gives only the value of resistors, capacitors and inductors, which are priced with a representative part of the same type; the same holds for the sockets, the transistors and the relay. The oscillator X1 is out of production and is priced with an equivalent of the same manufacturer (KC5032Z125.000C1JX00). The price of the Peltier controller, 62.99 EUR, is converted at the reference rate of the European Central Bank of 21 December 2026 (1 EUR = 1.0707 USD). The parts cost about 235 USD per instrument, and four of them (Peltier controller, DDS, gain/phase detector and Teensy 4.0) make up more than three quarters of it. Not included: the printed circuit board and its assembly, the quartz crystal, the sensor module with the Peltier element and the thermistor, the measurement cell, the fan and heat sink, the power supply, the enclosure and the cables. The complete list, with one line per value and the link to each price, is `research/paper/data/bom/openqcm_next_bom.csv`.
 
 **Table S13.** Bill of materials of the openQCM NEXT electronics used in this work, in order of cost (TEC: thermoelectric cooler, i.e. the Peltier element).
 
 | reference | function | part | manufacturer | qty | unit price [USD] | cost [USD] | source |
 |---|---|---|---|---|---|---|---|
-| U8 | TEC controller module | MTD415T | Thorlabs | 1 | 69.30 | 69.30 | Thorlabs |
+| U8 | TEC controller module | MTD415T | Thorlabs | 1 | 67.44 | 67.44 | Thorlabs |
 | U1 | Direct digital synthesiser | AD9851BRSZRL | Analog Devices | 1 | 53.61 | 53.61 | DigiKey |
 | U3 | Gain/phase detector | AD8302ARUZ | Analog Devices | 1 | 38.58 | 38.58 | DigiKey |
 | none | Microcontroller board | Teensy 4.0 | PJRC | 1 | 23.80 | 23.80 | SparkFun |
 | U4 U5 | Output amplifiers (phase ×1.5, magnitude ×2) | LM7301IM5/NOPB | Texas Instruments | 2 | 3.96 | 7.92 | DigiKey |
 | U2 | Drive-level digital potentiometer | AD5252BRUZ1 | Analog Devices | 1 | 7.18 | 7.18 | DigiKey |
-| IC3 | TEC supply relay | IMC03TS | TE Connectivity | 1 | 5.54 | 5.54 | DigiKey |
 | U7 | TEC supply overvoltage protection | LTC4360CSC8-1#TRMPBF | Analog Devices | 1 | 4.56 | 4.56 | DigiKey |
+| IC3 | TEC supply relay | IM03, 5 V, DPDT | TE Connectivity (Axicom) | 1 | 3.58 | 3.58 | DigiKey |
 | C33 | TEC supply bulk capacitor | ECASD41E106M040KA0 | Murata | 1 | 2.11 | 2.11 | Mouser |
 | J2 | Sensor-module FFC connector (crystal, TEC, thermistor) | 2005280120 | Molex | 1 | 2.03 | 2.03 | DigiKey |
 | P1 P2 | Sockets for the Teensy 4.0 | 1 × 14 socket, 2.54 mm | any | 2 | 0.87 | 1.74 | DigiKey |
 | U9 | Temperature sensor (I2C) | MCP9808T-E/MC | Microchip | 1 | 1.40 | 1.40 | DigiKey |
-| X1 | DDS reference clock | KC5032A series, 125 MHz | Kyocera | 1 | 1.34 | 1.34 | DigiKey |
+| X1 | DDS reference clock | KC5032A125.000C10E00 | Kyocera | 1 | 1.34 | 1.34 | DigiKey |
 | J1 | TEC power jack, 2 A | 694102304002 | Würth Elektronik | 1 | 1.28 | 1.28 | DigiKey |
 | IC1 | 5 V regulator | MIC5219-5.0YM5-TR | Microchip | 1 | 1.19 | 1.19 | DigiKey |
 | IC2 | 3.3 V regulator | MIC5219-3.3YM5-TR | Microchip | 1 | 1.19 | 1.19 | DigiKey |
@@ -695,4 +693,4 @@ Table S13 lists the electronics of the instrument: the 85 components of the as-b
 | R | Resistors, 0805 | 13 values | any | 30 | 0.10 | 3.00 | DigiKey |
 | C | Ceramic capacitors, 0805 | 10 values | any | 27 | 0.17 to 0.18 | 4.70 | DigiKey |
 | L | Inductors, 0805 (reconstruction filter) | 2 values | any | 3 | 1.34 to 1.68 | 4.70 | DigiKey |
-|  | **Total** |  |  | 86 |  | **238.31** |  |
+|  | **Total** |  |  | 86 |  | **234.49** |  |

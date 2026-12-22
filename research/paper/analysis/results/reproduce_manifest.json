@@ -1,5 +1,5 @@
 {
- "started": "2026-12-22T11:02:03",
+ "started": "2026-12-22T11:36:57",
  "versions": {
   "python": "3.9.12",
   "platform": "macOS-27.2-x86_64-i386-64bit",
@@ -9,7 +9,7 @@
   "matplotlib": "3.5.1"
  },
  "git": {
-  "commit": "be4fd787d61574ba2cb40b596a28ea6393e49af1",
+  "commit": "26b887afc8c4ca0cf49cd9786fcb689066fff5dc",
   "dirty": true
  },
  "inputs": {
@@ -31,12 +31,12 @@
   "research/glucose-2024-05-29/data/2024-May-29_14-21-38_multi_.csv": "absent",
   "docs/impedance-analysis/reference-sweep/g1.txt": "7aa7fce7c13d6451ff030df2c385a59b87bb609b4044db749975db36049478d8",
   "software/openQCM/sweep_data/fit_admittance.py": "5579329f95ced797196cd0239bdad492d6e9a8e9e374af260b5b3f5257ab138c",
-  "software/openQCM/core/constants.py": "063430bcb29d09a1bd0d515dfb9cc9af21e172915acb4aa3eeb6360b5b9ae2db",
-  "research/paper/data/bom/openqcm_next_bom.csv": "03f9f45b2adb22baba3ed07ab7930e74f5d4e236b8e2cf1757f9d049ea7ba1c4",
+  "software/openQCM/core/constants.py": "955a9c34a763a0515d73942f610ba13177eecf8231cadb803e8daf3317395655",
+  "research/paper/data/bom/openqcm_next_bom.csv": "6ec8a0017437af681edbd9936397fda75b6ca5acc0d38e09dc57609b02e6b4e8",
   "docs/schematic/verification/asbuilt-netlist.json": "9f1414dede7a080352dc0f92b368bada3ad0d78c983f9465c1d687efcb2a5862",
   "research/paper/literature/references.bib": "9d0c12b7f76bca50aee919c0e94781d18f55d4151fa6c53f1f29b850e2852f8a",
   "research/paper/manuscript/manuscript.md": "fc742c0079a8ee06674803ef3f792c22b7a28c4034bfbaef9adc0e2d159f7729",
-  "research/paper/manuscript/supporting_information.template.md": "aeef66035a19f79191835acc74fb28e5eb78de16d8de46558e51ac84b85a67c8",
+  "research/paper/manuscript/supporting_information.template.md": "deb17fcd732e996e6f8aa0dac05c15ba47ee30d608968adbed5f9da3503fb2ca",
   "research/paper/figures_v2/fig01_measurement_circuit.svg": "df6720acc0201ff84d66ba5e5519b5b63b1d68a8ddef6eb78b09205f0600b8c4",
   "research/paper/analysis/compare_results.py": "a03d654aaa950c6343b5abf11a5bf35dc722840a81eb09cfc55c8b735809619a",
   "research/paper/analysis/data.py": "21698a09c5d027d52d10f48c2b157b35021e87b35ccfeb58740e95a3ba7422b4",
@@ -63,18 +63,18 @@
   "research/paper/analysis/run_v2.py": "3cc02cec4a8c234b92f9f5e72b303952bf7b17efe405c61a4d5aaaf194a01928"
  },
  "steps": {
-  "run_estimators.py": 18.6,
-  "run_glucose.py": 32.9,
-  "run_v2.py": 3.4,
-  "run_bias_theory.py": 3.0,
+  "run_estimators.py": 18.8,
+  "run_glucose.py": 35.1,
+  "run_v2.py": 3.6,
+  "run_bias_theory.py": 3.1,
   "run_forward_model.py": 5.4,
   "run_glucose_kg3.py": 1.2,
-  "run_sensitivity.py": 6.7,
-  "run_detector_levels.py": 8.1,
+  "run_sensitivity.py": 7.2,
+  "run_detector_levels.py": 8.2,
   "run_bias_checks.py": 1.4,
   "run_kg_uncertainty.py": 1.5,
-  "run_frequency_grid.py": 16.7,
-  "make_figures_v2.py": 10.5,
+  "run_frequency_grid.py": 16.6,
+  "make_figures_v2.py": 10.0,
   "make_si.py": 1.3,
   "md2tex.py": 0.1,
   "latex:main": 0.9,
@@ -82,5 +82,5 @@
   "latex:main_review": 0.9,
   "latex:si_review": 1.5
  },
- "finished": "2026-12-22T11:04:00"
+ "finished": "2026-12-22T11:38:56"
 }
