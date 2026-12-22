@@ -20,12 +20,20 @@ shortcut: the sources are `HANDOFF.md`, the `## [Unreleased]` entries of `CHANGE
 |---|---|
 | `/Users/marco/claude_code/openqcm-next` | `main` — production software |
 | `/Users/marco/claude_code/openqcm-next-impedance` | `impedance-analysis` — experimental impedance analysis |
+| `/Users/marco/claude_code/openqcm-next-paper` | `paper` — the article, `research/paper/` only |
 
 - `main` must NOT contain the impedance analysis. Merging the branch into `main` is Marco's
   decision only; never propose it.
 - Never `git merge main` into the branch (merge base `c83a820` makes git delete the impedance
   code). Shared changes travel by `git cherry-pick <sha>`, one commit at a time; procedure and
   the "deliberately not ported" table in `HANDOFF.md` → "Working with `main`".
+- One session per worktree: two sessions in the same one share files and git index (`49166d8` took 14
+  files of another session). Before a commit read `git diff --cached --name-only`; commit by path,
+  `git commit -- <files>`.
+- `paper` starts from `impedance-analysis`. Its session changes only `research/paper/`, and the sessions
+  on the other branches never do. It logs in `research/paper/manuscript/CHANGELOG_v0.5.md`; `HANDOFF.md` and
+  `CHANGELOG.md` get their line on `impedance-analysis` when the paper is merged there, on Marco's ok.
+  `git merge` is fine between these two, in both directions; never between `paper` and `main`.
 - One commit = one topic. Code commits travel; HANDOFF/CHANGELOG commits conflict by
   construction — write a "Carried from main" entry on the receiving branch instead.
 - Never `git add -A`; always `git add -- <file>`. Never stage these local changes:
@@ -33,7 +41,7 @@ shortcut: the sources are `HANDOFF.md`, the `## [Unreleased]` entries of `CHANGE
   `software/openQCM/config.txt`, the MTD415T lines in `CHANGELOG.md`.
 - Push with the gh credential helper:
   `GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=credential.https://github.com.helper GIT_CONFIG_VALUE_0='!gh auth git-credential' git push origin <branch>`
-- After every commit+push, align `HANDOFF.md` and `CHANGELOG.md`.
+- After every commit+push, align `HANDOFF.md` and `CHANGELOG.md` (not on `paper`, see above).
 
 ## Environment
 
