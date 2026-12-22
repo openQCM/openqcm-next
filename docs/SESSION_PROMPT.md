@@ -133,11 +133,12 @@ attivo solo con `OPENQCM_SWEEP_DUMP=1`, **sovrascritto a ogni sweep**):
 - `Constants.environment` è già al valore di produzione **8**, su **entrambi** i rami
   (2026-10-01, Marco). Se il warm-up risulta troppo lungo si può riabbassare: il costo è
   solo metrologico (la fragilità è stata risolta da `core/averaging.py`).
-- ⚠️ `Constants.accept_test_firmware = True` → **False**, su entrambi i rami. Fa
-  passare il firmware `-TEST` della scheda prototipo.
-- ⚠️ `Constants.plot_reassert_yrange_freq_diss = False` → **True** quando l'asse
-  verticale di frequenza e dissipazione sarà sistemato. **Esiste solo sul ramo
-  `impedance-analysis`**, su `main` la costante non c'è.
+- `Constants.accept_test_firmware`: **False** su `impedance-analysis` dal 2026-12-22; su `main` è ancora
+  `True`. Con `True` passa il firmware `-TEST` della scheda prototipo.
+- La prima release esce da `impedance-analysis`, versione `1.0.0-rc.1`: che cosa è verificato e che cosa
+  manca è in `docs/VERIFICATION_1.0.0.md` (su quel ramo).
+- `Constants.plot_reassert_yrange_freq_diss = False` (solo `impedance-analysis`) resta così: è ciò che conserva
+  lo zoom manuale di frequenza e dissipazione (Marco, 2026-12-22).
 
 ### Aggiornamento firmware
 

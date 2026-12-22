@@ -530,7 +530,7 @@ prototype board answers `0.1.5e-TEST` once reflashed (`0.1.5d-TEST` until 2026-1
 it speaks the whole protocol. The suffix says which board is on the bench, not that the firmware is
 older.
 
-⚠️ **`accept_test_firmware` is a development switch — set it to `False` before a production build.**
+⚠️ **`accept_test_firmware` is a development switch.** `False` on `impedance-analysis` since 2026-12-22 (`14798d3`), still `True` on `main`.
 A shipped instrument must not accept a prototype firmware without saying so. It sits next to
 `FW_VERSION` in `constants.py`, under a banner, and turning it off is one line: the check then
 rejects `-TEST` and everything else that is not an exact match.
@@ -615,7 +615,17 @@ and `'Q'` commands did on 2026-08-31. Production firmware is
 `firmware/openQCM_Next_py_0.1.5e_teensy/` (since 2026-12-22; the integer tuning word went into both sketches,
 as the reset sweep sums did with `0.1.5d`).
 
-## 4. `impedance-analysis` branch (0.1.6G) — detail
+## 4. `impedance-analysis` branch (`1.0.0-rc.1`, formerly 0.1.6G) — detail
+
+**First release** (Marco, 2026-12-22): it comes from this branch, as `1.0.0`. A major because F, D and Peak Detection changed and
+the data are no longer directly comparable with 0.1.5. `Constants.app_version` is the only place that holds the version: window
+title, About, update check. State of the checks and findings: [`docs/VERIFICATION_1.0.0.md`](docs/VERIFICATION_1.0.0.md).
+- **Update check** (`common/updateCheck.py`, `b3ab3ee`): standard library, announces only a newer version, a release candidate comes
+  before its release, no page never stops the launch. `pandas` is no longer a dependency.
+- **Program log**: `logged_data/openqcm-next.log`, 1 MB and three old files (`b66e127`; before, `openQCM Next Python SW.log`, without a limit).
+- **With no resonance the sweep window wanders**, left as it is until tried on the instrument (Marco, 2026-12-22): simulated in single
+  mode, 1–2 kHz per sweep (not 12 kHz per cycle, as noted earlier), and in one case of three it did not come back with the
+  crystal; STOP and START bring it back. Proposal: hold the window when the sweep has no real peak.
 
 **What it is**: impedance measurement via the **conductance spectrum G(f)** derived from the AD8302
 MAG/PHASE signals (software post-processing; same firmware/protocol as the classic method).
@@ -666,14 +676,11 @@ MAG/PHASE signals (software post-processing; same firmware/protocol as the class
   (with its circle residual and B jump) prints only with `Constants.LOG_PHASE_DIAGNOSTICS = True`.
 - Data path `Multiscan → Parser.add_GB_multi → Worker.consume_queue_GB_multi → GUI`, one
   overtone per message, `f_r` and Γ travelling with each spectrum.
-- **Comparison datalog** (`817f847`, `Constants.DATALOG_AMPLITUDE_TOO`, test tool): beside `<ts>_multi.csv`
-  the worker writes `<ts>_multi_amplitude.csv` with exactly `main`'s quantities, same row, same instant.
-  The amplitude pair rides as the third element of the F/D messages; the worker ignores a two-element
-  message, so the flag can go either way. What each column IS, measured on a real sweep:
-  `docs/impedance-analysis/datalog-quantities-2026-09-10.md` — the two Dissipation columns are not
-  the same quantity (width at −0.3 dB of the amplitude / F in ppm -- / 1e6 before 2026-12-18 -- versus
-  D = 2Γ/f with Γ at half height
-  of G), and the two Frequency columns are two estimators 2–18 Hz apart in air.
+- **Datalog names** (`b66e127`, 2026-12-22, Marco), the same in both modes: `<ts>_multi.csv` and `<ts>_F<n>.csv` for the PS Lorentzian fit,
+  `_max` for the maximum of G, `_legacy` for the amplitude method; n = 1, 3, 5, 7, 9 (`Worker._datalog_name`). ⚠️ Up to that day
+  `<ts>_multi.csv` was the maximum of G, the default wrote `<ts>_multi_lorentzian.csv`, and the fundamental was `F0`.
+- **The `_amplitude` comparison datalog is gone** (`6e578ea`, 2026-12-22; it was `817f847`, a test tool with `main`'s pair beside each run). What its
+  columns were: `docs/impedance-analysis/datalog-quantities-2026-09-10.md`. A Legacy run logs the same pair.
 - ⚠️ **Firmware of the datasets below**: every dataset in `research/` was acquired with firmware `0.1.5c`
   or earlier, whose sweep average carried 1/500 of the previous point (+0.2 % on the counts; §3,
   "Firmware 0.1.5d"). The numbers in those pages, `handoff-tables.md` included, contain it; within a
@@ -772,8 +779,7 @@ MAG/PHASE signals (software post-processing; same firmware/protocol as the class
 - **Making the fit the published estimator** (plan of 2026-09-16, `docs/impedance-analysis/PLAN_psl_live_estimator.md`,
   Marco's decisions recorded in its §4): ⚠️ **the standard estimator stays the maximum of G; the fit is an
   experimental per-run mode** (Marco, 2026-09-16 evening, D8–D9 of the plan; superseded 2026-12-17: the fit is
-  now the default of a three-method drop-down, see the exact-inversion entry below), datalog `_multi_lorentzian.csv`,
-  not comparable with `_multi.csv`. T1 ✅ `core/lorentzian.py` with the gate and `tests/test_lorentzian.py`
+  now the default of a three-method drop-down, see the exact-inversion entry below), with its own datalog. T1 ✅ `core/lorentzian.py` with the gate and `tests/test_lorentzian.py`
   (the first versioned tests on this repo: `cd software && PYTHONPATH=. python -m unittest tests.test_lorentzian`);
   T2 ✅ process integration, counters and log line, G/B message fields 11–23 (`Worker.get_fit_G_buffer`); T3 ✅ the main panel shows B(f) under G(f)
   (`pltSus`; B as the chain computes it, no baseline; the old Taubin overlay and its constants are gone —
@@ -834,21 +840,19 @@ MAG/PHASE signals (software post-processing; same firmware/protocol as the class
   `2554f82`, Marco), replacing the 2026-09-16 experimental checkbox. In Marco's order:
   - **`lorentzian`, the default** (`Constants.IMPEDANCE_ESTIMATOR`): the phase-shifted Lorentzian fitted to
     G (`core/lorentzian.py`, `ALGORITHM.md` §7.1), gated by `Constants.PSL_*`, with the maximum of G as
-    fallback, counted and logged; datalog `<ts>_multi_lorentzian.csv`.
-  - **`argmax`**: the maximum of G and the half-height width above; datalog `<ts>_multi.csv`.
+    fallback, counted and logged; datalog `<ts>_multi.csv`.
+  - **`argmax`**: the maximum of G and the half-height width above; datalog `<ts>_multi_max.csv`.
   - **`legacy`**: `main`'s amplitude peak and −0.3 dB `band` (`elaborate_multi`'s `pub_fres`/`pub_gamma`),
     **D = band / f_res in ppm** (Marco's choice "b", 2026-12-17; `main` publishes the same D since
     2026-12-18, `resonance.dissipation_ppm`); datalog
-    `<ts>_multi_legacy.csv`, no `_amplitude` file (`Worker._amplitude_datalog_on`). F equals the
-    `_amplitude` F of the same sweeps exactly (replay: 20 of 20 cycles). G/B and the GB message still carry
+    `<ts>_multi_legacy.csv`. G/B and the GB message still carry
     the maximum of G, with mode `"legacy"`; the views (`admittanceCircle.no_fit_mode`) say the datalog came
     from the amplitude. The tracker follows the legacy F.
   The mode reaches the spawned process through `Worker(estimator=…)` → `set_estimator()` before
   `start()`, never through Constants. The three datalogs are not comparable.
   **Single mode too** (`fe365e5`, 2026-12-17): `SerialProcess` inherits `ImpedanceChain`, runs it on the
   raw counts, ships the G/B message in its overtone's slot and logs `<ts>_F<n>.csv` (PS Lorentzian),
-  `<ts>_F<n>_max.csv` or `<ts>_F<n>_legacy.csv` (Marco's names), plus `_amplitude` beside the first two
-  (`main`'s pair, field 2 of `add3`/`add4`). ⚠️ `<ts>_F<n>.csv` before 2026-12-17 holds the amplitude
+  `<ts>_F<n>_max.csv` or `<ts>_F<n>_legacy.csv` (Marco's names). ⚠️ `<ts>_F<n>.csv` before 2026-12-17 holds the amplitude
   peak and band/1e6. The GUI side is `b672e86`: the drop-down is enabled in single mode, and the impedance panel
   is drawn there through `_update_impedance_panel(..., only=<overtone>)`, called after the G/B drain. The old approximate `parameters_finder_impedance()` and its helpers
   (`_Zabs_Vmag`, `_G_calc`, `_B_calc`) were removed in `be89ac3` (OPTIMIZATION_PLAN E2): nothing called them.
@@ -1325,10 +1329,6 @@ GUI redesign (phased, inspired by openQCM Q-1 v3.0 — reference repo `/Users/ma
   - ~~Dedicated "Advanced Temperature Control" window~~ — **done** as Tools → PID Control, carried
     from `main` on 2026-09-08; the hidden `tab_2` widgets and their three functions removed on
     2026-09-09 (`43483b7`).
-  - **`DATALOG_AMPLITUDE_TOO` at merge time** — Marco's call, 2026-09-10: either it goes with the other
-    test tools, or it stays as a product option ("also write the amplitude datalog", default `False`
-    in production). If it stays, `docs/impedance-analysis/datalog-quantities-2026-09-10.md` must become
-    user documentation: two columns named Dissipation with different meanings need it.
   - **Peak Data View: Y follows only when the gesture stops** — parked 2026-09-09 on `main`
     (Marco's call); the numbers and the design are in `main`'s HANDOFF §5. Shared code: build it on
     `main`, cherry-pick here.

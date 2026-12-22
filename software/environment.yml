@@ -7,8 +7,9 @@
 #
 # Pinned to the tested versions (Python 3.9.12). PyQt is pinned to 5.9.2 because
 # the GUI relies on the classic QtGui widget namespace (see requirements.txt).
-# On Apple Silicon the defaults channel provides osx-64 builds, which run under
-# Rosetta 2 (install Rosetta if prompted).
+# On Apple silicon there is no arm64 build of PyQt 5.9.2: use the osx-64 packages,
+# which run under Rosetta 2 (install Rosetta if prompted):
+#   CONDA_SUBDIR=osx-64 conda env create -f environment.yml
 name: openqcm-next
 channels:
   - defaults

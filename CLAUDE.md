@@ -73,8 +73,8 @@ shortcut: the sources are `HANDOFF.md`, the `## [Unreleased]` entries of `CHANGE
   (`writetimeout` is not a pyserial attribute). Queues are drained only through
   `Worker.consume_all()` (F and D before the temperature message that writes the datalog row).
 - Dissipation: `main` publishes D = amplitude band (0.3 dB below the peak) / F in ppm
-  (`resonance.dissipation_ppm`, since 2026-12-18) -- the branch's `legacy` method and its
-  `_amplitude` file use the same number. It is not 1/Q. Datalogs before that date are in MHz.
+  (`resonance.dissipation_ppm`, since 2026-12-18) -- the branch's `legacy` method uses the same
+  number. It is not 1/Q. Datalogs before that date are in MHz.
 
 ## Open, postponed by Marco (2026-12-18; detail in HANDOFF §5)
 
@@ -85,6 +85,6 @@ shortcut: the sources are `HANDOFF.md`, the `## [Unreleased]` entries of `CHANGE
 
 ## Before a production build
 
-- `Constants.accept_test_firmware` → `False` (both branches).
+- The release comes from `impedance-analysis`; `docs/VERIFICATION_1.0.0.md` there says what is checked and what is open.
+- `Constants.accept_test_firmware` → `False`: done on the branch (2026-12-22), still `True` on `main`.
 - `Constants.environment` is at the production value 8 (both branches).
-- Branch only: `Constants.plot_reassert_yrange_freq_diss` → `True` once the F/D vertical axis is fixed.

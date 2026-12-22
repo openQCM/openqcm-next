@@ -5,6 +5,21 @@ Conventional Commits. Versions are marked by Git tags.
 
 ## [Unreleased] — `impedance-analysis`
 
+### Changed — towards the first release, `1.0.0-rc.1` (2026-12-22)
+
+- `b66e127`: the datalog name says the method the same way in both modes. PS Lorentzian: `<ts>_multi.csv`, `<ts>_F<n>.csv`. Maximum of G:
+  `_max`. Legacy: `_legacy`. ⚠️ Until now `<ts>_multi.csv` was the maximum of G, the default wrote `<ts>_multi_lorentzian.csv` and the
+  fundamental was `F0`, now `F1`. The program log is `openqcm-next.log`, 1 MB and three old files; it never rolled over before.
+- `6e578ea`: the `_amplitude` comparison datalog, a test tool, is removed with its code.
+- `14798d3`: `-TEST` firmware is no longer accepted silently; the F/D vertical axis setting stays as it is.
+- `2385fb4`: plot titles without "Real-Time Plot" and "(exact)"; the title of the dissipation plot follows the quantity shown; the sweep
+  plot is called "Amplitude", which is all it draws.
+- `b3ab3ee`: update check with the standard library (`common/updateCheck.py`). Only a newer version is announced; a missing page no longer
+  stops the launch; Help > Check for Updates always answers. `pandas` is no longer a dependency.
+- `f9221f7`: version `1.0.0-rc.1`, one constant for window title, About and update check.
+- `docs/VERIFICATION_1.0.0.md`: what is verified and what is missing before `1.0.0`. README: the installation command for Apple silicon.
+- 137 tests OK. F, D, G and B identical to the previous version on the sweeps of 2026-09-11, multiscan and single mode.
+
 ### Changed — viewers and messages for the first release, circle through the points (2026-12-22)
 
 - `21df28d`: a published PS Lorentzian fit is no longer logged. A rejected one is, in one short line with the reason,

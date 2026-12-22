@@ -370,6 +370,12 @@ conda activate openqcm-next
 python run.py
 ```
 
+On Apple silicon the first command needs the Intel packages, because PyQt 5.9.2 has no arm64 build (they run under Rosetta 2):
+
+```bash
+CONDA_SUBDIR=osx-64 conda env create -f environment.yml
+```
+
 ### Alternative: pip
 
 ```bash
@@ -467,7 +473,7 @@ openqcm-next/
 │   ├── tests/                                 # unittest suite (PYTHONPATH=. python -m unittest discover tests)
 │   ├── *.ino.hex                              # older firmware release images
 │   └── docs/                                  # sweep file format, license (GPL)
-├── firmware/                                  # Teensy 4.0 sketches: 0.1.5a/b/c/d, -TEST variants, serial-number writer
+├── firmware/                                  # Teensy 4.0 sketches: 0.1.5a/b/c/d/e, -TEST variants, serial-number writer
 ├── docs/
 │   ├── impedance-analysis/                    # ALGORITHM.md, plans, method notes, reference sweep, figures
 │   ├── figures/                               # architecture diagrams
