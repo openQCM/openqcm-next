@@ -129,6 +129,36 @@ DRAIN_LINK_LOST = "link-lost"
 
 # Prefix of this module's console/log lines. Empty on purpose: the System Log
 # already stamps every line with its time.
+def overtone_axis(freq, index, centre):
+    """Frequency axis of the overtone n = 2*index + 1 in a multiscan plot, Hz.
+
+    The sweep is MOVED, not scaled: its resonance ``centre`` is drawn at
+    centre / n, so the 15 MHz sweep appears around 5 MHz, and 1 Hz of the sweep
+    stays 1 Hz on the axis. Widths read as measured (Γ, not Γ/n); a shift of the
+    resonance moves the curve by Δf/n. The overtones of a real crystal are not
+    exact multiples of the fundamental: their peaks land a few kHz apart, not on
+    top of each other.
+
+    ``freq`` is what the worker holds: a list, an array, or 0 before the first
+    sweep, for which a scalar comes back (the callers draw arrays only).
+    """
+    return np.asarray(freq, dtype=float) - centre + centre / (2.0 * index + 1.0)
+
+
+def overtone_centre(worker, index, peak):
+    """The resonance overtone_axis() is centred on: the f_res shipped with the
+    last G and B of the overtone, or the calibration ``peak`` until there is one.
+
+    ⚠️ Not the calibration peak as a rule: on the bench (2026-12-22) it sat 1.7 to
+    3.5 kHz from the resonances, which put n = 9 3 kHz away from its f/n.
+    """
+    try:
+        centre = float(worker.get_fr_G_buffer(index))
+    except (TypeError, ValueError, IndexError):
+        return peak
+    return centre if np.isfinite(centre) and centre > 0 else peak
+
+
 TAG = ""
 
 class LogStream:
@@ -476,6 +506,8 @@ class MainWindow(QtGui.QMainWindow):
             self._ser_error1 = 0
             self._ser_error2 = 0
 
+
+            self._label_sweep_axes(self._get_source() == SourceType.multiscan)
 
             # SINGLE: one overtone, chosen in cBox_Speed
             # -----------------------------------------------------------------
@@ -1984,7 +2016,7 @@ class MainWindow(QtGui.QMainWindow):
         self._xaxis_sweep.enableAutoSIPrefix(False)
 
         # ---------------------------------------------------------------------
-        # AMPLITUDE SWEEP (x = frequency, or offset from the peak in multiscan)
+        # AMPLITUDE SWEEP (x = frequency; in multiscan see overtone_axis)
         # ---------------------------------------------------------------------
         self._plt0 = self.ui.plt.addPlot(row=0, col=0, title= title1, **{'font-size':'10pt'}, axisItems={"bottom":self._xaxis_sweep})
         self._plt0.setLabel('bottom', 'Frequency', units='Hz')
@@ -2005,8 +2037,9 @@ class MainWindow(QtGui.QMainWindow):
         self._xaxis_B = NonScientificAxis(orientation='bottom')
         self._xaxis_B.enableAutoSIPrefix(False)
 
-        # conductance spectrum G(f) — x is the offset from the detected peak,
-        # like the amplitude sweep plot, so all overtones share one axis
+        # conductance spectrum G(f) — x as in the amplitude sweep plot in
+        # multiscan (overtone_axis), the offset from the calibration peak in
+        # single mode; _label_sweep_axes names it at START
         self._pltG = self.ui.pltG.addPlot(row=0, col=0,
                                           title="Conductance G (exact)",
                                           **{'font-size': '10pt'},
@@ -2999,13 +3032,13 @@ class MainWindow(QtGui.QMainWindow):
     def _update_impedance_panel(self, peaks_mag, only=None):
         """Refresh the two right-panel views from the exact G/B spectra.
 
-        Top: conductance G(f); bottom: susceptance B(f); both against the offset
-        from the detected peak so every overtone shares one axis, one curve per
-        overtone in the frequency/dissipation colours, honouring the scan
-        selector. Nothing is computed here: the arrays are the ones the process
-        shipped, the same it read the published frequency and half-bandwidth
-        from. Wrapped in try/except -- a view must never take down the
-        acquisition loop.
+        Top: conductance G(f); bottom: susceptance B(f); one curve per overtone in
+        the frequency/dissipation colours, honouring the scan selector. In
+        multiscan x is overtone_axis(), as in the amplitude plot; in single mode
+        the offset from the calibration peak. Nothing is computed here: the
+        arrays are the ones the process shipped, the same it read the published
+        frequency and half-bandwidth from. Wrapped in try/except -- a view must
+        never take down the acquisition loop.
 
         only: single mode (2026-12-17) -- the one overtone the run measures,
         shown regardless of the multiscan selector, which is hidden there.
@@ -3061,7 +3094,11 @@ class MainWindow(QtGui.QMainWindow):
                     continue
 
                 # already numpy, converted once by the worker on arrival
-                f_np = f_axis - peaks_mag[idx]
+                if only is None:
+                    f_np = overtone_axis(f_axis, idx,
+                                         overtone_centre(self.worker, idx, peaks_mag[idx]))
+                else:
+                    f_np = f_axis - peaks_mag[idx]
 
                 # Adaptive decimation. The producer already clips the spectrum
                 # to a few Gamma around resonance, so the arrays are short in
@@ -3076,7 +3113,7 @@ class MainWindow(QtGui.QMainWindow):
                 # is what the process shipped.
                 # ⚠️ The circle is anchored on the PUBLISHED f_res (get_fr_G_buffer),
                 # not on peaks_mag: peaks_mag is the calibration centre of the
-                # sweep, the origin of the x axis above, and in the 2026-09-16
+                # sweep, the origin of the x axis in single mode, and in the 2026-09-16
                 # bench run it sat ~900 Hz from the resonance. Centring the ±Γ
                 # core there took the tail of the locus and fitted a circle twice
                 # the size of the fit window's for the same sweep (Marco's
@@ -3548,7 +3585,7 @@ class MainWindow(QtGui.QMainWindow):
             # MULTISCAN, reference set
             # -----------------------------------------------------------------
             elif self._get_source() == SourceType.multiscan:
-                # calibration peaks: the amplitude x axis is the offset from them
+                # calibration peaks: where a sweep is drawn before its first f_res
                 peaks_mag = self.load_frequencies_file()
 
                 # AMPLITUDE: after the warm-up, one decimated sweep per overtone;
@@ -3556,7 +3593,8 @@ class MainWindow(QtGui.QMainWindow):
                 # -------------------------------------------------------------
                 if self._ser_control > Constants.environment:
                     for idx in range(self._overtones_number_all):
-                        x_sweep_axis = self.worker.get_F_Sweep_values_buffer(idx) - peaks_mag[idx]
+                        x_sweep_axis = overtone_axis(self.worker.get_F_Sweep_values_buffer(idx), idx,
+                                                     overtone_centre(self.worker, idx, peaks_mag[idx]))
                         y_sweep_axis = self.worker.get_A_values_buffer(idx)
 
                         if isinstance(x_sweep_axis, np.ndarray):
@@ -3725,14 +3763,15 @@ class MainWindow(QtGui.QMainWindow):
             # MULTISCAN, no reference
             # -----------------------------------------------------------------
             elif self._get_source() == SourceType.multiscan:
-               # calibration peaks: the amplitude x axis is the offset from them
+               # calibration peaks: where a sweep is drawn before its first f_res
                peaks_mag = self.load_frequencies_file()
 
                # AMPLITUDE: after the warm-up, one decimated sweep per overtone
                # -------------------------------------------------------------
                if self._ser_control > Constants.environment:
                     for idx in range(self._overtones_number_all):
-                        x_sweep_axis = self.worker.get_F_Sweep_values_buffer(idx) - peaks_mag[idx]
+                        x_sweep_axis = overtone_axis(self.worker.get_F_Sweep_values_buffer(idx), idx,
+                                                     overtone_centre(self.worker, idx, peaks_mag[idx]))
                         y_sweep_axis = self.worker.get_A_values_buffer(idx)
 
                         if isinstance(x_sweep_axis, np.ndarray):
@@ -4556,6 +4595,17 @@ class MainWindow(QtGui.QMainWindow):
         xr, yr = plot.getViewBox().viewRange()
         info["text"].setPos(xr[0] + 0.02 * (xr[1] - xr[0]), yr[1])
         info["text"].setText(text)
+
+    def _label_sweep_axes(self, multiscan):
+        """Name the frequency axis of the amplitude, G and B plots for the run
+        about to start: what x is differs between multiscan and the other modes
+        (see overtone_axis and _update_impedance_panel)."""
+        self._plt0.setLabel('bottom', 'Frequency, overtones at f/n' if multiscan
+                            else 'Frequency', units='Hz')
+        for plot in (self._pltG, self._pltSus):
+            if plot is not None:
+                plot.setLabel('bottom', 'Frequency, overtones at f/n' if multiscan
+                              else 'Frequency offset', units='Hz')
 
     def _build_impedance_curves(self):
         """(Re)create everything drawn in the two impedance panels.

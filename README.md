@@ -295,6 +295,9 @@ The full chain, with every constant, guard and validation, is in
   it showing the live per-overtone values (F0/F3/F5/F7/F9 · D0/D3/D5/D7/D9) with color swatches
 - **Amplitude / Phase** frequency sweep and **Temperature** plots in a **collapsible** top pane
   (hide them to give the frequency/dissipation plots the full height)
+- In multiscan the amplitude, **conductance** and **susceptance** plots draw each overtone around its
+  resonance frequency divided by n: the 15 MHz sweep appears around 5 MHz. The sweep is moved, not
+  scaled, so widths read as measured; a shift Δf moves the curve by Δf/n
 - **Temperature** monitoring, with a dedicated **TEC current** window
 - **Light / dark theme** (toggle from *View → Theme* or the menu-bar corner button), high-performance
   real-time plotting via PyQtGraph (`setData`, 50 ms refresh)

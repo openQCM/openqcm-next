@@ -17,7 +17,7 @@ import numpy as np
 from PyQt5 import QtWidgets, QtCore
 
 from openQCM.ui.mainWindow_ui import Ui_MainWindow
-from openQCM.ui.mainWindow import MainWindow
+from openQCM.ui.mainWindow import MainWindow, overtone_axis, overtone_centre
 from openQCM.ui import admittanceCircle
 from tests.test_fit_window import FakeWorker
 
@@ -135,6 +135,36 @@ class MainPanelTests(unittest.TestCase):
             self.assertGreater(len(gx), 50, mode)
             x0 = host._pltLocus_multiline[0].getData()[0]
             self.assertTrue(x0 is None or len(x0) == 0, mode)      # shipped, but not this run's
+
+    def test_the_multiscan_axis_moves_the_sweep_to_f_over_n_and_does_not_scale_it(self):
+        """2026-12-22 (Marco): 5 MHz stays, 15 MHz / 3 is drawn around 5 MHz, the
+        1 Hz step is untouched."""
+        for idx, fres in enumerate((5000554.0, 14979346.0, 24958976.0, 34937367.0, 44917163.0)):
+            f = fres + np.arange(-3000.0, 3001.0)
+            x = overtone_axis(f, idx, fres)
+            np.testing.assert_allclose(np.diff(x), 1.0, atol=1e-6)
+            self.assertAlmostEqual(x[3000], fres / (2 * idx + 1), places=6)
+            # the amplitude sweep reaches the window as a plain list, and is 0 until the
+            # first one: a list must give the same axis, 0 must not look like a curve
+            np.testing.assert_array_equal(overtone_axis(f.tolist(), idx, float(fres)), x)
+            self.assertNotIsInstance(overtone_axis(0, idx, float(fres)), np.ndarray)
+
+    def test_the_axis_is_centred_on_the_measured_resonance_not_on_the_calibration(self):
+        _, w = self._host("lorentzian")
+        self.assertEqual(overtone_centre(w, 1, 14981000.0), w.fr[1])
+        for missing in (0, float("nan"), None):          # nothing shipped yet
+            w.fr[1] = missing
+            self.assertEqual(overtone_centre(w, 1, 14981000.0), 14981000.0)
+
+    def test_g_and_b_use_that_axis_in_multiscan_and_the_offset_in_single_mode(self):
+        host, w = self._host("lorentzian")
+        peaks = self._peaks(w)
+        step = max(1, len(w.g[1]) // 250)
+        for only, want in ((None, overtone_axis(w.f[1], 1, w.fr[1])), (1, w.f[1] - peaks[1])):
+            host._impedance_panel_seq = [None] * 5
+            MainWindow._update_impedance_panel(host, peaks, only=only)
+            for lines in (host._pltG_multiline, host._pltSus_multiline):
+                np.testing.assert_allclose(lines[1].getData()[0], want[::step], atol=1e-6)
 
     def test_the_locus_is_framed_over_every_overtone_shown_points_and_circles(self):
         host, w = self._host("lorentzian")
