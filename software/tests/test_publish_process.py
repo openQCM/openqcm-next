@@ -186,11 +186,7 @@ class WorkerMessageTests(unittest.TestCase):
             w = Worker(estimator=mode)
             w._csv_filename = "2026-09-16_10-00-00"; w._source = SourceType.multiscan
             self.assertEqual(w.get_csv_filename(), "2026-09-16_10-00-00_%s.csv" % suffix, mode)
-            self.assertEqual(w._amplitude_datalog_name(), "2026-09-16_10-00-00_%s_amplitude" % suffix, mode)
             self.assertEqual(w.get_estimator(), mode or "lorentzian")
-            # a legacy run writes no _amplitude file: its F is the datalog's
-            self.assertEqual(w._amplitude_datalog_on(),
-                             Constants.DATALOG_AMPLITUDE_TOO and mode != "legacy", mode)
 
     def test_the_single_mode_datalog_name_says_which_method_wrote_it(self):
         # Marco, 2026-12-17: the default keeps the plain name
@@ -199,8 +195,6 @@ class WorkerMessageTests(unittest.TestCase):
             w = Worker(estimator=mode, source=SourceType.serial)
             w._csv_filename = "2026-12-17_10-00-00"; w._overtone_name = "F3"
             self.assertEqual(w.get_csv_filename(), "2026-12-17_10-00-00_F3%s.csv" % suffix, mode)
-            self.assertEqual(w._amplitude_datalog_on(),
-                             Constants.DATALOG_AMPLITUDE_TOO and mode != "legacy", mode)
 
     def test_an_older_message_leaves_the_fit_buffer_empty(self):
         self.w._queue_data_GB_multi(self._message(1, with_fit=False))

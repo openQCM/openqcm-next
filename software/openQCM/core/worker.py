@@ -156,9 +156,6 @@ class Worker:
         # Multiscan: latest value per overtone, read by the datalog
         self._F_store = None
         self._D_store = None
-        # main's pair for the comparison datalog (branch, DATALOG_AMPLITUDE_TOO)
-        self._F_store_a = None
-        self._D_store_a = None
         self._time_buffer = None
         self._time_store = None
 
@@ -170,8 +167,6 @@ class Worker:
         self._cycle_end = False
         self._cycle_F = None
         self._cycle_D = None
-        self._cycle_F_a = None
-        self._cycle_D_a = None
 
         # TEC status as last reported by the status queue
         self._TEC_status = 0
@@ -493,23 +488,18 @@ class Worker:
 
     def consume_queue_F_multi(self):
         """F_multi queue (Multiscan): [times us per overtone, frequencies per
-        overtone(, main's frequencies)] -> _F_multi_buffer, _time_buffer,
-        _F_store (and _F_store_a)."""
+        overtone] -> _F_multi_buffer, _time_buffer, _F_store."""
         self._drain(self._queue_F_multi, self._queue_data_F_multi)
 
     def consume_queue_D_multi(self):
-        """D_multi queue (Multiscan): [times, dissipations per overtone(,
-        main's D = band/F ppm)] -> _D_multi_buffer, _D_store (and _D_store_a)."""
+        """D_multi queue (Multiscan): [times, dissipations per overtone] ->
+        _D_multi_buffer, _D_store."""
         self._drain(self._queue_D_multi, self._queue_data_D_multi)
 
     def _queue_data_F_multi(self, data):
         """Append one F_multi message to the per-overtone history and stores."""
         self._store_signal_values(data[1])
         self._store_signal_values_time (data[0])
-        # third element: main's frequency, for the comparison datalog
-        if len(data) > 2 and data[2] is not None and self._F_store_a is not None:
-            for idx, value in enumerate(data[2]):
-                self._F_store_a[idx] = value
 
     def _store_signal_values(self, values):
         """Append each overtone's frequency to its ring buffer and keep it as
@@ -540,10 +530,6 @@ class Worker:
     def _queue_data_D_multi(self, data):
         """Append one D_multi message to the per-overtone history and stores."""
         self._store_signal_values_D(data[1])
-        # third element: main's width at -0.3 dB / 1e6, for the comparison datalog
-        if len(data) > 2 and data[2] is not None and self._D_store_a is not None:
-            for idx, value in enumerate(data[2]):
-                self._D_store_a[idx] = value
 
     def _store_signal_values_D(self, values):
         """Append each overtone's dissipation to its ring buffer and keep it
@@ -741,20 +727,16 @@ class Worker:
         self._data2_buffer = data
 
     def _queue_data3(self,data):
-        """Resonance frequency message [time us, F(, main's F)]: latest value
+        """Resonance frequency message [time us, F]: latest value
         for the datalog, appended to the F / time ring buffers."""
         self._d1_store = data[1] # data
-        # single mode, field 2: main's frequency of the same sweeps (_amplitude datalog)
-        self._d1_store_a = data[2] if len(data) > 2 else float("nan")
         self._t1_buffer.append(data[0])
         self._d1_buffer.append(data[1])
 
     def _queue_data4(self,data):
-        """Dissipation message [time us, D(, main's D = band/F ppm)]: latest value for
-        the datalog, appended to the D / time ring buffers."""
+        """Dissipation message [time us, D]: latest value for the datalog,
+        appended to the D / time ring buffers."""
         self._d2_store = data[1] # data
-        # single mode, field 2: main's D (band/F, ppm) of the same sweeps (_amplitude datalog)
-        self._d2_store_a = data[2] if len(data) > 2 else float("nan")
         self._t2_buffer.append(data[0])
         self._d2_buffer.append(data[1])
 
@@ -762,7 +744,7 @@ class Worker:
         """Temperature message: the datalog clock.
 
         Layout: [time us, temperature (degC)] from Serial; Multiscan adds
-        [overtone, cycle_end, F list, D list(, main's F, main's D)]; Calibration
+        [overtone, cycle_end, F list, D list]; Calibration
         sends [-1, 0] on cancel and [flag, flag2] (error flags) at the end
         of the procedure. Stores the values,
         appends to the temperature ring buffers, fixes the datalog time origin
@@ -784,9 +766,6 @@ class Worker:
         # carries its cycle's values; without them the stores are used
         self._cycle_F = list(data[4]) if len(data) > 5 else None
         self._cycle_D = list(data[5]) if len(data) > 5 else None
-        # fields 6-7 (this branch only): main's pair for the comparison datalog
-        self._cycle_F_a = list(data[6]) if len(data) > 7 else None
-        self._cycle_D_a = list(data[7]) if len(data) > 7 else None
 
         self._t3_buffer.append(data[0])
         self._d3_buffer.append(data[1])
@@ -892,9 +871,8 @@ class Worker:
         """Write the datalog row(s) for the temperature message just stored.
 
         Single: one row per call, <ts>_F<n><suffix>.csv (relative time s,
-        temperature, F, D), plus the _amplitude comparison row and, with
-        export enabled, the raw sweep as TXT. Multiscan: one row per closed
-        cycle, in <ts>_multi<suffix>.csv (+ _amplitude file). (A selectable
+        temperature, F, D) and, with export enabled, the raw sweep as TXT.
+        Multiscan: one row per closed cycle, in <ts>_multi<suffix>.csv. (A selectable
         time-averaged interval existed; its selector had been hidden in the GUI
         and the code was removed on 2026-12-18.)
         Peak Detection writes nothing.
@@ -925,12 +903,6 @@ class Worker:
           self._last_datalog_write = _now
 
           FileStorage.CSVsave(filenameCSV, Constants.csv_export_path, time() - self._timestart, self._d3_store, self._d1_store, self._d2_store)
-          # the comparison row: main's pair (amplitude peak, band/F ppm), same sweeps
-          if self._amplitude_datalog_on():
-              FileStorage.CSVsave(filenameCSV + "_amplitude", Constants.csv_export_path,
-                                  time() - self._timestart, self._d3_store,
-                                  getattr(self, "_d1_store_a", float("nan")),
-                                  getattr(self, "_d2_store_a", float("nan")))
 
           if self._export:
               # raw sweep export: one TXT per sweep in <export path>/<ts>_<overtone>
@@ -990,16 +962,6 @@ class Worker:
                                               self._F_store if self._cycle_F is None else self._cycle_F,
                                               self._D_store if self._cycle_D is None else self._cycle_D,
                                               when_s=time_current/_millisec)
-                    # the comparison row: main's pair, same instant, same temperature --
-                    # from the same clock message (fields 6-7, this branch), so the two
-                    # files describe the same cycle even behind a backlog
-                    if self._amplitude_datalog_on():
-                        FileStorage.CSVsave_Multi(self._amplitude_datalog_name(), Constants.csv_export_path,
-                                                  int((time_current - self._timestart))/_millisec,
-                                                  self._d3_store,
-                                                  self._F_store_a if self._cycle_F_a is None else self._cycle_F_a,
-                                                  self._D_store_a if self._cycle_D_a is None else self._cycle_D_a,
-                                                  when_s=time_current/_millisec)
                     # store the current time for the next row
                     self.time_pre = time_current
 
@@ -1050,16 +1012,6 @@ class Worker:
         single mode, `<ts>_F<n><suffix>` (n = 1, 3, 5, 7, 9)."""
         run = "multi" if self._source == SourceType.multiscan else self._overtone_name
         return "{}_{}{}".format(self._csv_filename, run, self._method_suffix())
-
-    def _amplitude_datalog_on(self):
-        """The `_amplitude` comparison file is written beside the datalog unless the run
-        is legacy: there its frequency and its D (band/F, ppm) ARE the datalog's,
-        same sweep, so the pair adds nothing a second file should hold."""
-        return Constants.DATALOG_AMPLITUDE_TOO and self.get_estimator() != "legacy"
-
-    def _amplitude_datalog_name(self):
-        """`<ts>_multi<suffix>_amplitude`: main's quantities, beside the datalog."""
-        return self._datalog_name() + "_amplitude"
 
     def get_csv_filename(self):
         """File name of the current run's datalog, with extension; "" before
@@ -1199,8 +1151,6 @@ class Worker:
         # latest values
         self._d1_store = 0
         self._d2_store = 0
-        self._d1_store_a = float("nan")
-        self._d2_store_a = float("nan")
         self._d3_store = 0
 
         self._t3_store = 0
@@ -1259,8 +1209,6 @@ class Worker:
         # latest F / D / time per overtone, read by the datalog
         self._F_store = self._zerolistmaker(len(Constants.overtone_dummy))
         self._D_store = self._zerolistmaker(len(Constants.overtone_dummy))
-        self._F_store_a = self._zerolistmaker(len(Constants.overtone_dummy))
-        self._D_store_a = self._zerolistmaker(len(Constants.overtone_dummy))
         self._time_store = self._zerolistmaker(len(Constants.overtone_dummy))
 
     def get_frequency_range(self):

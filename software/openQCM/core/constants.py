@@ -287,8 +287,7 @@ class Constants:
     SAMPLES = int((LEFT + RIGHT)/FREQUENCY_STEP)
 
     # main's bandwidth: width of the amplitude peak at THRESHOLD_DB (dB) below
-    # its maximum (core/resonance.py; the "legacy" estimator and the
-    # _amplitude datalog)
+    # its maximum (core/resonance.py; the "legacy" estimator)
     THRESHOLD_DB = 0.3
 
     # ---- filtering and fitting ----
@@ -447,7 +446,7 @@ class Constants:
     #   Datalog <ts>_multi_max.csv.
     # "legacy" -- main's measurement: the maximum of the fitted amplitude and
     #   its -0.3 dB band; D = band / f_res in ppm (main's D since 2026-12-18).
-    #   Datalog <ts>_multi_legacy.csv, no _amplitude file beside it.
+    #   Datalog <ts>_multi_legacy.csv.
     # The three datalogs are NOT comparable with each other. This value is the
     # default only, for a Worker built without a method: the acquisition
     # process is a separate process and receives the run's method at START.
@@ -651,19 +650,6 @@ class Constants:
     csv_extension = "csv"
     txt_extension = "txt"
     csv_export_path = "logged_data"
-
-    # ⚠️ TEST TOOL, this branch only. While the impedance analysis is under test
-    # the multiscan datalog is written twice per row: the datalog of the chosen
-    # estimator (see IMPEDANCE_ESTIMATOR) and, beside it,
-    # `<ts>_multi[_max]_amplitude.csv` with exactly main's quantities
-    # (Frequency = max of the fitted amplitude, Dissipation = width at -0.3 dB
-    # below it / Frequency, ppm -- band/1e6 before 2026-12-18), same sweep,
-    # same instant, main's header. Not written for a "legacy" run, whose
-    # datalog already holds main's pair (Worker._amplitude_datalog_on). The two Dissipation columns are
-    # different physical quantities: see docs/impedance-analysis/
-    # datalog-quantities-2026-09-10.md before comparing them. Set False to
-    # write the impedance file alone.
-    DATALOG_AMPLITUDE_TOO = True
 
     # folder of the raw sweep dumps (development data, see dev_sweep_dump)
     sweep_export_path = "sweep_data"

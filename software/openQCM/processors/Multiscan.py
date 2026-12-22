@@ -15,9 +15,8 @@ ending in ``s``, converts the AD8302 bits to dB / degrees / volts, and calls
 ``elaborate_multi``:
 
 * magnitude path: baseline (polynomial from Calibration.txt) removed,
-  Savitzky-Golay, spline, peak and -3 dB-style band (core/resonance.py); kept
-  only for the error flags and the optional comparison datalog
-  (``Constants.DATALOG_AMPLITUDE_TOO``);
+  Savitzky-Golay, spline, peak and -0.3 dB band (core/resonance.py); kept only
+  for the error flags and the "legacy" method;
 * impedance path (``ImpedanceChain``, processors/impedanceChain.py, shared with
   single mode): exact conductance G / susceptance B, the PUBLISHED resonance
   frequency and half bandwidth Gamma; D = 2*Gamma/f_res in units of 1e-6.
@@ -170,8 +169,8 @@ class MultiscanProcess(ImpedanceChain, multiprocessing.Process):
         # PARAMETERS FINDER (band threshold: Constants.THRESHOLD_DB)
         # The band walk now lives in core/resonance.py, so the viewers can draw
         # exactly what is measured here instead of re-deriving it. On this branch
-        # the magnitude-path result is kept only for the error flags: what gets
-        # logged is the conductance-derived pair computed below.
+        # the magnitude-path result serves the error flags and the "legacy"
+        # method; the other two log the conductance-derived pair computed below.
         band = resonance.find_peak_and_band(freq_range, mag_result_fit, Constants.THRESHOLD_DB)
 
         # The two flags are sticky: they are cleared only once run() has pushed
@@ -182,14 +181,6 @@ class MultiscanProcess(ImpedanceChain, multiprocessing.Process):
         if band.err_right:
             print(TAG, 'WARNING: Right value not found')
             self._err2 = 1
-        # main's two quantities, exactly as main logs them -- the maximum of
-        # the fitted amplitude and D = the width at -0.3 dB below it / F, in
-        # ppm (main's unit since 2026-12-18; it was the width / 1e6) --
-        # kept for the comparison datalog. Same call, same sweep, same instant
-        # as the impedance pair below. What the GUI shows is unaffected.
-        if Constants.DATALOG_AMPLITUDE_TOO:
-            self._my_list_f_a[overtone_number].append(band.peak_frequency)
-            self._my_list_d_a[overtone_number].append(resonance.dissipation_ppm(band))
 
         # the impedance chain (processors/impedanceChain.py, shared with
         # single mode): G/B to the panel, and the pair this sweep publishes
@@ -249,11 +240,6 @@ class MultiscanProcess(ImpedanceChain, multiprocessing.Process):
            # DISSIPATION (same robust trimmed mean)
            self._diss_mean [overtone_number] = robust_mean(
                self._my_list_d[overtone_number].get_all(), Constants.trim_mean_proportiontocut)
-           if Constants.DATALOG_AMPLITUDE_TOO:
-               self._freq_range_mean_a [overtone_number] = robust_mean(
-                   self._my_list_f_a[overtone_number].get_all(), Constants.trim_mean_proportiontocut)
-               self._diss_mean_a [overtone_number] = robust_mean(
-                   self._my_list_d_a[overtone_number].get_all(), Constants.trim_mean_proportiontocut)
 
            # TEMPERATURE
            if overtone_number == 0:
@@ -307,15 +293,9 @@ class MultiscanProcess(ImpedanceChain, multiprocessing.Process):
 
         self._parser_current_tec.addCurrentTec([self._my_time, self._current_tec])
 
-        # multi-overtone F and D means with the per-overtone time array.
-        # the third element is main's pair for the comparison datalog; the
-        # worker ignores a two-element message, so the flag can go either way
-        if Constants.DATALOG_AMPLITUDE_TOO:
-            self._parser_F_multi.add_F_multi( [ self._my_time_array, self._freq_range_mean, list(self._freq_range_mean_a)] )
-            self._parser_D_multi.add_D_multi( [ self._my_time_array, self._diss_mean, list(self._diss_mean_a)] )
-        else:
-            self._parser_F_multi.add_F_multi( [ self._my_time_array, self._freq_range_mean] )
-            self._parser_D_multi.add_D_multi( [ self._my_time_array, self._diss_mean] )
+        # multi-overtone F and D means with the per-overtone time array
+        self._parser_F_multi.add_F_multi( [ self._my_time_array, self._freq_range_mean] )
+        self._parser_D_multi.add_D_multi( [ self._my_time_array, self._diss_mean] )
 
         # The temperature message is also the DATALOG CLOCK: it carries which
         # overtone this is and whether it is the last of the cycle, and it is
@@ -345,9 +325,6 @@ class MultiscanProcess(ImpedanceChain, multiprocessing.Process):
         clock = [self._my_time_array[overtone_number], self._temperature_mean, overtone_number,
                  overtone_number == self._last_overtone_in_cycle,
                  list(self._freq_range_mean), list(self._diss_mean)]
-        if Constants.DATALOG_AMPLITUDE_TOO:
-            # fields 6-7, this branch only: main's pair for the comparison datalog
-            clock += [list(self._freq_range_mean_a), list(self._diss_mean_a)]
         self._parser5.add5(clock)
 
     def elaborate_ampli_phase_multi(self, overtone_index, poly_coeff, freq_sweep, amp_sweep, phase_sweep):
@@ -434,28 +411,13 @@ class MultiscanProcess(ImpedanceChain, multiprocessing.Process):
         self._frequency_buffer_4   = RingBuffer(self._environment)
         self._dissipation_buffer_4 = RingBuffer(self._environment)
 
-        self._frequency_buffer_0_a   = RingBuffer(self._environment)
-        self._frequency_buffer_1_a  = RingBuffer(self._environment)
-        self._frequency_buffer_2_a = RingBuffer(self._environment)
-        self._frequency_buffer_3_a = RingBuffer(self._environment)
-        self._frequency_buffer_4_a   = RingBuffer(self._environment)
-
         # the buffers by overtone index (0 = fundamental ... 4 = 9th)
         self._my_list_f = [self._frequency_buffer_0, self._frequency_buffer_1, self._frequency_buffer_2, self._frequency_buffer_3, self._frequency_buffer_4]
-        self._my_list_f_a = [self._frequency_buffer_0_a, self._frequency_buffer_1_a, self._frequency_buffer_2_a, self._frequency_buffer_3_a, self._frequency_buffer_4_a]
-        # main's pair, for the comparison datalog (Constants.DATALOG_AMPLITUDE_TOO):
-        # the `_a` frequency buffers above had been declared for this and never
-        # used; the dissipation ones are new
-        self._my_list_d_a = [RingBuffer(self._environment) for _ in range(5)]
-
         self._my_list_d = [self._dissipation_buffer_0, self._dissipation_buffer_1, self._dissipation_buffer_2, self._dissipation_buffer_3, self._dissipation_buffer_4]
 
         # robust means per overtone (published F in Hz, D in 1e-6)
         self._freq_range_mean = [0,0,0,0,0]
         self._diss_mean = [0,0,0,0,0]
-        # main's pair, averaged the same way, published as the third element
-        self._freq_range_mean_a = [0,0,0,0,0]
-        self._diss_mean_a = [0,0,0,0,0]
 
         self._my_time = 0
         self._my_time_array = [0,0,0,0,0]
@@ -561,8 +523,6 @@ class MultiscanProcess(ImpedanceChain, multiprocessing.Process):
             if i not in active:
                 self._freq_range_mean[i] = np.nan
                 self._diss_mean[i] = np.nan
-                self._freq_range_mean_a[i] = np.nan
-                self._diss_mean_a[i] = np.nan
                 print(TAG, "Overtone slot {} was discarded by Peak Detection: "
                       "not swept, logged as nan".format(i))
         return active

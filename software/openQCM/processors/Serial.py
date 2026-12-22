@@ -144,8 +144,7 @@ class SerialProcess(ImpedanceChain, multiprocessing.Process):
         # overtone's slot and returns the pair of the run's method --
         # "lorentzian", "argmax" or "legacy" (the amplitude `band` above) -- with
         # D = 2*Gamma/f_res in ppm, as multiscan logs it. Until 2026-12-17 single
-        # mode logged the amplitude peak and main's band: that pair is still
-        # computed and goes to the _amplitude comparison datalog.
+        # mode logged the amplitude peak and main's band, today's "legacy".
         if bits_mag is not None and bits_ph is not None:
             Vmag_fit, Vphase_fit = self._impedance_inputs(
                 self._Vmag_bit_mag(np.asarray(bits_mag, dtype=float)),
@@ -162,11 +161,6 @@ class SerialProcess(ImpedanceChain, multiprocessing.Process):
             dissipation_ppm = float("nan")
         self._frequency_buffer.append(pub_fres)
         self._dissipation_buffer.append(dissipation_ppm)
-        # main's pair of the same sweep, for the _amplitude comparison datalog:
-        # D = band / F in ppm, as main publishes it since 2026-12-18 (it was
-        # band/1e6, main's old unit)
-        self._frequency_buffer_a.append(frequency_resonance)
-        self._dissipation_buffer_a.append(resonance.dissipation_ppm(band))
 
         self._temperature_buffer.append(temperature)
 
@@ -179,8 +173,6 @@ class SerialProcess(ImpedanceChain, multiprocessing.Process):
         freq_range_mean = np.nan
         diss_mean = np.nan
         temperature_mean = np.nan
-        freq_range_mean_a = np.nan
-        diss_mean_a = np.nan
 
         if self._k>=self._environment:
            # robust trimmed-mean on the raw circular buffer (same
@@ -189,8 +181,6 @@ class SerialProcess(ImpedanceChain, multiprocessing.Process):
            # why it is not scipy's trim_mean.
            freq_range_mean = robust_mean(self._frequency_buffer.get_all(), Constants.trim_mean_proportiontocut)
            diss_mean = robust_mean(self._dissipation_buffer.get_all(), Constants.trim_mean_proportiontocut)
-           freq_range_mean_a = robust_mean(self._frequency_buffer_a.get_all(), Constants.trim_mean_proportiontocut)
-           diss_mean_a = robust_mean(self._dissipation_buffer_a.get_all(), Constants.trim_mean_proportiontocut)
            temperature_mean = robust_mean(self._temperature_buffer.get_all(), Constants.trim_mean_proportiontocut)
 
 
@@ -228,9 +218,8 @@ class SerialProcess(ImpedanceChain, multiprocessing.Process):
         self._parser1.add_A_multi([_freq_list, _amp_list])
         self._parser2.add_P_multi([_freq_list, _phase_list])
         # Adds new calculated data (resonance frequency and dissipation) to internal queues
-        # field 2: main's pair of the same sweeps, for the _amplitude datalog
-        self._parser3.add3([w, freq_range_mean, freq_range_mean_a])
-        self._parser4.add4([w, diss_mean, diss_mean_a])
+        self._parser3.add3([w, freq_range_mean])
+        self._parser4.add4([w, diss_mean])
         self._parser5.add5([w,temperature_mean])
         # TEC current (mA) as read between sweeps by run()
         self._parser_current_tec.addCurrentTec([w, self._current_tec])
@@ -356,14 +345,11 @@ class SerialProcess(ImpedanceChain, multiprocessing.Process):
                 print(TAG,' Buffering and processing early raw data...')
 
                 timestamp = time()
-                # ring buffers of the running means (environment sweeps); the
-                # *_a pair holds main's amplitude estimate for the _amplitude log
+                # ring buffers of the running means (environment sweeps)
                 self._environment = Constants.environment
                 self._frequency_buffer   = RingBuffer(self._environment)
                 self._dissipation_buffer = RingBuffer(self._environment)
                 self._temperature_buffer = RingBuffer(self._environment)
-                self._frequency_buffer_a   = RingBuffer(self._environment)
-                self._dissipation_buffer_a = RingBuffer(self._environment)
 
 
                 while not self._exit.is_set():

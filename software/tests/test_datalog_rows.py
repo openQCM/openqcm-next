@@ -42,21 +42,12 @@ class _Harness(object):
         with contextlib.redirect_stdout(io.StringIO()):
             self.w.reset_buffers(Constants.argument_default_samples)
         self.w._csv_filename = "datalog_rows_test"
-        self.all_rows = []                 # every file: the datalog and, on this branch, its _amplitude twin
+        self.rows = []
         self._saved = W.FileStorage.CSVsave_Multi
         W.FileStorage.CSVsave_Multi = staticmethod(
-            lambda fn, path, t, T, F, D, when_s=None: self.all_rows.append((fn, t, T, list(F), list(D), when_s)))
+            lambda fn, path, t, T, F, D, when_s=None: self.rows.append((fn, t, T, list(F), list(D), when_s)))
         self.first_t = None                # the process time of the first clock message (the run's zero)
         self.end_t = []                    # the process time of each cycle end
-
-    @property
-    def rows(self):
-        """The rows of the datalog itself (the comparison file gets one per row of it)."""
-        return [r for r in self.all_rows if not r[0].endswith("_amplitude")]
-
-    @property
-    def amplitude_rows(self):
-        return [r for r in self.all_rows if r[0].endswith("_amplitude")]
 
     def close(self):
         W.FileStorage.CSVsave_Multi = self._saved
@@ -76,8 +67,6 @@ class _Harness(object):
             self.end_t.append(t)
         if cycle_fields:                   # the datalog clock: overtone, end of cycle, the cycle's F and D
             msg += [k, k == N - 1, list(_f(c, k)), list(d)]
-            if Constants.DATALOG_AMPLITUDE_TOO:
-                msg += [[v + 0.5 for v in _f(c, k)], list(d)]
         self.w._queue5.put(msg)
         self.w._queue6.put([0, 0, c, 0, k, 0, 0])
         time.sleep(0.02)                   # the feeder threads have to land the messages
@@ -138,14 +127,12 @@ class DatalogRowsTests(unittest.TestCase):
             finally:
                 h.close()
 
-    def test_the_comparison_datalog_gets_one_row_per_row_of_the_datalog(self):
+    def test_a_run_writes_one_file(self):
+        """The `_amplitude` comparison file is gone (2026-12-22)."""
         h = _Harness()
         try:
             h.run("per cycle")
-            self.assertEqual(len(h.rows), CYCLES)
-            self.assertEqual(len(h.amplitude_rows), CYCLES if Constants.DATALOG_AMPLITUDE_TOO else 0)
-            for c, row in enumerate(h.amplitude_rows):          # its own cycle's pair, from the same message
-                self.assertEqual(row[3], [v + 0.5 for v in _f(c, N - 1)])
+            self.assertEqual({r[0] for r in h.rows}, {"datalog_rows_test_multi"})
         finally:
             h.close()
 
@@ -202,8 +189,7 @@ class SingleModeWarmupTests(unittest.TestCase):
         files = []
         def _save(fn, path, t, T, F, D):
             files.append(fn)
-            if not fn.endswith("_amplitude"):          # the datalog, not its comparison file
-                rows.append((t, T, F, D))
+            rows.append((t, T, F, D))
         W.FileStorage.CSVsave = staticmethod(_save)
         try:
             nan = float("nan")
@@ -214,9 +200,8 @@ class SingleModeWarmupTests(unittest.TestCase):
             w._queue_data5([_now_us(), 25.0])          # first valid temperature
             w._queue_data5([_now_us(), 25.1])
             self.assertEqual(len(rows), 2)
-            # the default method (PS Lorentzian) keeps the plain name; main's pair beside it
-            self.assertEqual(sorted(set(files)),
-                             ["datalog_single_test_F1", "datalog_single_test_F1_amplitude"])
+            # one file, and the default method (PS Lorentzian) has the plain name
+            self.assertEqual(set(files), {"datalog_single_test_F1"})
             self.assertLess(rows[0][0], 1.0)           # seconds since the run's origin, not the epoch
             self.assertEqual(rows[0][1], 25.0)
         finally:
