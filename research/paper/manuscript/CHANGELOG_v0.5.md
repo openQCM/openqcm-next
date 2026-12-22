@@ -98,3 +98,13 @@ Supersedes the marks added to Figs. 5–7 in the section above. No result change
   says where the sweep shows in Figs. 5–7. The effect of ±2 K on one liquid stays in SI S2.
 - **Links.** Figures, equations, tables and sections cited in the text are links in both PDFs (`md2tex.py`). References
   between the main text and the SI stay plain text: the two PDFs are separate files and the journal renames them.
+
+## SI figures on the same palette (2026-12-22)
+
+All twelve SI figures redrawn with the colours of the main text, now defined in one module (`analysis/palette.py`). No result changed.
+
+- Blue and brown for *V*_MAG and *V*_PHS (S1), *G* and *B* (S2), the shifts of frequency and bandwidth (S12); the shades of the software for
+  the overtones (S8, S9); the media as in Figs. 4 and 7 (S5, S10); the instruments as in Fig. 8 (S11); one colour per estimator (S3–S7).
+- **Fig. S7, defect corrected.** The points of the second instrument were drawn with a white edge and no fill, hence invisible; the values
+  were already in the tables. The caption now names the six estimators and says that five widths of M lie outside the axes.
+- Legends moved off the data (S2, S3, S8, S10); S10 and S11 printed smaller; captions of S2, S11 and S12 completed.

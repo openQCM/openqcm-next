@@ -73,7 +73,7 @@ The derivation of main-text Eqs. (6)–(8) is written out in `notes/derivations.
 
 ![Fig. S1. Raw detector voltages for the fundamental and the 5th overtone in air and for the 5th overtone in water (DS-2). Right axis: the unsigned phase reading. In air the reading folds at zero and overshoots it (the signature of δ); in water it does not reach zero.](../figures_v2/si/fig02_raw_sweeps.png)
 
-![Fig. S2. Reconstructed conductance and susceptance (top) and admittance locus (bottom) on ±4 Γ for the sweeps of Fig. S1. Dotted: the maximum of $G$; marker: $f_\mathrm{res}$ of the phase-shifted fit.](../figures_v2/si/fig03_G_B_locus.png)
+![Fig. S2. Reconstructed conductance and susceptance (top) and admittance locus (bottom) on ±4 Γ for the sweeps of Fig. S1. Dotted line and triangle: the maximum of $G$; dashed line and circle: $f_\mathrm{res}$ of the phase-shifted fit.](../figures_v2/si/fig03_G_B_locus.png)
 
 # S4. Closed-form biases of the simple estimators for a rotated Lorentzian
 
@@ -121,7 +121,7 @@ The repository's two-channel forward model, which fits a BVD crystal through the
 
 **Magnitude-only estimator from the sweeps (M).** Maximum of the divider ratio in dB on the same grid and its −3 dB full width where it exists (Table S4 and Fig. S7): $\epsilon_f$ = +52…+92 % (DS-2) and +50…+116 % (DS-3) on $n$ = 3–9, growing with the overtone; the width is undefined inside the window for $n \ge 7$ in liquid and reaches 6 kHz at $n$ = 5. **Production datalog of the first instrument** (same instants as the impedance datalog, Fig. S8): maximum of the baseline-corrected magnitude and its −0.3 dB width; on the last 10 min of each plateau (95 of 486 rows were exact duplicates written in bursts and were dropped) $\epsilon_f$ = +51, +69, +76, +89 % (water, $n$ = 3–9) and +57, +74, +85, +90 % (isopropanol), against +23, +29, +22, +18 % and +22, +27, +22, +22 % for the live A estimator; the −0.3 dB width changes by 0.8–3.7 kHz (water) and 1.1–6.4 kHz (isopropanol) where the theory's ΔΓ is 1.2–2.7 kHz. The live A estimator reproduces the offline analysis of the dumped sweeps within the plateau drift (Table S12).
 
-![Fig. S7. Error metrics on overtones 3–9 for six estimators on both datasets: $\epsilon_f$, $\epsilon_\Gamma$ (water and isopropanol) and $r_n$ (all liquids).](../figures_v2/si/figS_estimator_errors.png)
+![Fig. S7. Error metrics on overtones 3–9 for six estimators on both datasets: $\epsilon_f$, $\epsilon_\Gamma$ (water and isopropanol) and $r_n$ (all liquids). M, magnitude maximum; A, conductance maximum with half-height width; MP, half-height midpoint; S+, symmetric Lorentzian with linear background; C, Butterworth–Van Dyke circle; P, phase-shifted Lorentzian. The width of M (half of the −3 dB width) exists on some overtones only, and five of its points lie outside the axes.](../figures_v2/si/figS_estimator_errors.png)
 
 ![Fig. S8. The run of the first instrument as logged by the instrument: the impedance chain (left; A live) and the production magnitude chain at the same instants (right); overtone-normalised frequency relative to the air plateau, dissipation factor, and the production −0.3 dB width.](../figures_v2/si/figS_datalogs_0911.png)
 
@@ -135,11 +135,11 @@ The repository's two-channel forward model, which fits a BVD crystal through the
 
 ![Fig. S9. Shifts relative to water of the fitted resonance frequency, half-bandwidth and dissipation against glucose concentration, one line per overtone (least squares with intercept).](../figures_v2/si/figS_glucose_lines.png)
 
-![Fig. S10. The half-height width against the fitted Γ: rotation widens it (air, above the identity), the baseline on the skirt narrows it (liquid, below).](../figures_v2/si/figS_halfheight_width.png)
+![Fig. S10. The half-height width against the fitted Γ: rotation widens it (air, above the identity), the baseline on the skirt narrows it (liquid, below).](../figures_v2/si/figS_halfheight_width.png){width=0.8}
 
-![Fig. S11. The rotation angle against frequency for air and water on both instruments, with the phase of a pure delay for the two delays measured on the resistive standards of the first instrument.](../figures_v2/si/figS_phi_vs_frequency.png)
+![Fig. S11. The rotation angle against frequency for air (open symbols) and water (filled) on both instruments, with the phase of a pure delay for the two delays measured on the resistive standards of the first instrument.](../figures_v2/si/figS_phi_vs_frequency.png){width=0.8}
 
-![Fig. S12. KG-2 on log–log axes: $-\Delta f_n/n$ and $\Delta\Gamma_n/n$ against $n$ for A and P with the fitted slopes on $n$ = 3–9 and the KG line of slope −1/2.](../figures_v2/si/figS_kg2_loglog.png)
+![Fig. S12. KG-2 on log–log axes: $-\Delta f_n/n$ (blue) and $\Delta\Gamma_n/n$ (brown) against $n$ for A (open) and P (filled) with the fitted slopes on $n$ = 3–9 and the KG line of slope −1/2.](../figures_v2/si/figS_kg2_loglog.png)
 
 # S10. Tables
 
