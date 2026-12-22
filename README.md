@@ -303,7 +303,7 @@ The full chain, with every constant, guard and validation, is in
   real-time plotting via PyQtGraph (`setData`, 50 ms refresh)
 - Per-plot **right-click menu** (auto-scale, reset zoom, pan/select, grid toggle), an **Autoscale**
   button (X+Y on all plots), and **Δ cursors** (Δt / ΔF / ΔD) on the frequency and dissipation plots
-- **Raw Data View** — live visualization of the current sweep (Savitzky-Golay filtered points, spline fit, peak marker, bandwidth region)
+- **Raw Data View** — live visualization of the current sweep (samples, Savitzky-Golay + spline curve, peak marker), always on autoscale
 - **Log Data View** — load and visualize previously recorded CSV files (single and multi-overtone formats)
 
 **Peak detection algorithm**

@@ -1,6 +1,6 @@
 """
 Raw Data View: live amplitude and phase sweeps, one tab per overtone, with the
-resonance peak and the dissipation band drawn on top.
+filtered curve and its maximum drawn on top.
 
 Two properties are deliberate, and both come from the design that was proven on
 openQCM Q-1:
@@ -18,10 +18,14 @@ same buffers -- the single process fills its slot the way multiscan fills five.
 separate development tool; deleting it entirely leaves this dialog working and
 unchanged, because the two share no state and no code.
 
-The analysis is recomputed here, in the GUI thread, from core/resonance.py --
-the same function the acquisition measures with, at full sample resolution, so
-the band drawn is the band logged. Only the arrays handed to the plot are
-decimated, exactly as the main window already does for its sweep panel.
+The filtered curve and its maximum are recomputed here, in the GUI thread, from
+core/resonance.py -- the function the acquisition uses for the "legacy" method, at
+full sample resolution. Its -0.3 dB band is not drawn: it belongs to that method
+alone. Only the arrays handed to the plot are decimated, exactly as the main
+window already does for its sweep panel.
+
+Both plots stay on autoscale: the axes follow the sweep until somebody zooms by
+hand, and the right-click menu gives the autoscale back.
 """
 
 import numpy as np
@@ -41,16 +45,10 @@ REFRESH_MS = 300
 
 # A sweep wider than this many points would mean a spline of that size in the
 # GUI thread on every tick. The fit is skipped rather than shortened: shortening
-# it would silently draw a band that differs from the measured one, and a viewer
+# it would silently draw a curve that differs from the measured one, and a viewer
 # that quietly disagrees with the instrument is the thing this whole module
 # exists to prevent.
 MAX_FIT_POINTS = 200000
-
-# First framing of a tab: how much either side of the peak to show, as a
-# multiple of the measured band, with a floor for the case where the band comes
-# out implausibly narrow.
-BAND_ZOOM_FACTOR = 20.0
-MIN_ZOOM_HALF_SPAN_HZ = 200.0
 
 # Savitzky-Golay window and spline smoothing factor per overtone, read from the
 # very constants the acquisition reads (getMultiscanParameters_5Mhz/_10Mhz).
@@ -101,7 +99,7 @@ def _as_sweep(values):
 
 
 class _OvertoneTab(QtWidgets.QWidget):
-    """One tab: amplitude over phase, X axes linked, peak and band overlaid."""
+    """One tab: amplitude over phase, X axes linked, peak overlaid."""
 
     def __init__(self, overtone_index, theme_name, parent=None):
         super(_OvertoneTab, self).__init__(parent)
@@ -140,20 +138,6 @@ class _OvertoneTab(QtWidgets.QWidget):
             pen=pg.mkPen(color=colour, width=Constants.plot_line_width))
         legend.addItem(self.fit, "filtered + spline")
 
-        self.band = pg.LinearRegionItem(
-            values=[0, 0], movable=False,
-            brush=pg.mkBrush(76, 175, 80, 40),
-            pen=pg.mkPen("#4caf50", width=1, style=QtCore.Qt.DashLine))
-        self.band.setZValue(-10)
-        self.band.setVisible(False)
-        self.plt_amp.addItem(self.band)
-
-        self.threshold = pg.InfiniteLine(
-            pos=0, angle=0, movable=False,
-            pen=pg.mkPen("#4caf50", width=1, style=QtCore.Qt.DotLine))
-        self.threshold.setVisible(False)
-        self.plt_amp.addItem(self.threshold)
-
         self.peak = pg.ScatterPlotItem(
             size=11, symbol="d", pen=pg.mkPen("#ffffff", width=1.2),
             brush=pg.mkBrush("#f44336"))
@@ -162,9 +146,6 @@ class _OvertoneTab(QtWidgets.QWidget):
         self.phase = self.plt_phase.plot(
             pen=pg.mkPen(color=colour, width=Constants.plot_line_width))
 
-        # set once, on the first fit, then never again: see frame_once()
-        self._framed = False
-
         self.apply_theme(theme_name)
 
     def apply_theme(self, theme_name):
@@ -172,8 +153,7 @@ class _OvertoneTab(QtWidgets.QWidget):
         labels and pens, the sample dots. Called at construction and again by
         the dialog when the theme changes while it is open -- the application
         QSS repaints the frame around the canvas, never the canvas itself. The
-        overtone colour of the curves and the green of band and threshold are
-        theme-independent and stay."""
+        overtone colour of the curves is theme-independent and stays."""
         palette = theme.PLOT[theme_name if theme_name in theme.PLOT else "light"]
         self.canvas.setBackground(palette["bg"])
         self.plt_amp.setTitle("Amplitude sweep", color=palette["title"])
@@ -190,28 +170,10 @@ class _OvertoneTab(QtWidgets.QWidget):
                 plot.getAxis(axis).setTextPen(palette["axis"])
         self.samples.setBrush(pg.mkBrush(palette["curve"]))
 
-    def frame_once(self, band):
-        """Frame the resonance the first time this tab has a band to show.
-
-        At full sweep scale the band is a sliver -- 62 Hz inside an 18 kHz span
-        on a typical sensor -- so the overlay that this view exists to show would
-        be invisible until the user zoomed in by hand. The range is set only on
-        the first fit: after that the axes belong to whoever is looking, and a
-        view that re-framed itself every 300 ms would be unusable.
-        """
-        if self._framed:
-            return
-        half = max(BAND_ZOOM_FACTOR * band.bandwidth, MIN_ZOOM_HALF_SPAN_HZ)
-        self.plt_amp.setXRange(band.peak_frequency - half,
-                               band.peak_frequency + half, padding=0)
-        self._framed = True
-
     def plots(self):
         return (self.plt_amp, self.plt_phase)
 
     def clear_overlay(self):
-        self.band.setVisible(False)
-        self.threshold.setVisible(False)
         self.peak.setData(x=[], y=[])
 
 
@@ -344,28 +306,8 @@ class RawDataViewDialog(QtWidgets.QDialog):
 
         pane.fit.setData(x=freq_fit[::step], y=amp_fit[::step])
 
-        level = band.peak_value - Constants.THRESHOLD_DB
         pane.peak.setData(x=[band.peak_frequency], y=[band.peak_value])
-        pane.band.setRegion([band.leading_frequency, band.trailing_frequency])
-        pane.band.setVisible(True)
-        pane.threshold.setValue(level)
-        pane.threshold.setVisible(True)
-        pane.frame_once(band)
-
-        truncated = ""
-        if band.err_left or band.err_right:
-            sides = []
-            if band.err_left:
-                sides.append("left")
-            if band.err_right:
-                sides.append("right")
-            truncated = "  |  BAND TRUNCATED ({})".format(", ".join(sides))
-
-        pane.info.setText(
-            "peak {:.1f} Hz  |  band {:.3f} Hz @ peak - {} dB  |  "
-            "D = {:.2f} ppm  |  {} samples{}".format(
-                band.peak_frequency, band.bandwidth, Constants.THRESHOLD_DB,
-                resonance.dissipation_ppm(band), freq.size, truncated))
+        pane.info.setText("amplitude peak {:.1f} Hz".format(band.peak_frequency))
 
     ###########################################################################
     def closeEvent(self, event):
