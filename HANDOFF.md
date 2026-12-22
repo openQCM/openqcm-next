@@ -1548,6 +1548,9 @@ selectable).
 
 ## 6. Conventions and gotchas
 
+- **Licences** (Marco, 2026-12-22): code and firmware GPL-3.0-or-later (`LICENSE`), data and texts CC BY 4.0, schematic
+  CC BY-SA 4.0 (`LICENSES/`). `LICENSING.md` is the same file on both branches: a new third-party library or data sheet
+  goes in its table, with the licence its authors gave it.
 - **No dead code in comments** (since the 2026-12-18 cleanup, CHANGELOG): code that is no longer
   used is deleted, not commented out or parked in a `''' '''` string -- git keeps the history, and
   so no `VER 0.1.x` / `Phase n` tags either. A comment says *why*; every module starts with a

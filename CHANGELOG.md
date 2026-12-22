@@ -5,6 +5,13 @@ Conventional Commits. Versions are marked by Git tags.
 
 ## [Unreleased] — `main`
 
+### Docs — licences (2026-12-22)
+
+`2e6af3f` (cherry-pick of the branch's `1a8f458`), `d44271c`. Marco's decision: code and firmware GPL-3.0 (or later, as the
+existing headers and `software/docs/LICENSE.txt` already say), data and texts CC BY 4.0, schematic CC BY-SA 4.0. `LICENSE` is
+the verbatim GPL text; `LICENSING.md` maps content to licence and lists the third-party files that keep their own. The
+README points there.
+
 ### Carried from `impedance-analysis` — AD9851 supply note (2026-12-22)
 
 `6042a17` (the branch's `2aebba9`): the AD9851 is supplied at 5 V, system clock limit 180 MHz, not at 3.3 V as `CLAUDE.md`
