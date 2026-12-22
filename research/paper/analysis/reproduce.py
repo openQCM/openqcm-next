@@ -114,7 +114,8 @@ def git_commit():
 def run_step(cmd, cwd):
     t0 = time.time()
     print("==>", " ".join(cmd), flush=True)
-    r = subprocess.run(cmd, cwd=cwd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+    # pdflatex wraps its messages at a fixed number of bytes and may cut a UTF-8 character in two: never fail on decoding
+    r = subprocess.run(cmd, cwd=cwd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, encoding="utf-8", errors="replace")
     if r.returncode != 0:
         print(r.stdout[-4000:])
         sys.exit("step failed (exit %d): %s" % (r.returncode, " ".join(cmd)))
