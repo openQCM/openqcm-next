@@ -119,7 +119,7 @@ di scrivere una riga di analisi. In sintesi, `sweep_data/` (dump di sviluppo,
 attivo solo con `OPENQCM_SWEEP_DUMP=1`, **sovrascritto a ogni sweep**):
 
 - `1.txt 3.txt 5.txt 7.txt 9.txt` — nome = **ordine armonico**, 3 colonne, 18001
-  righe, passo 1 Hz. Colonna 2 = canale magnitudine, ⚠️ **attenuatore NON
+  righe, passo **comandato** 1 Hz (quello reale, fino al firmware `0.1.5d`, no: vedi sotto). Colonna 2 = canale magnitudine, ⚠️ **attenuatore NON
   compensato**. Colonna 3 = ⚠️ **`90 − |Δφ|`, non la fase**.
 - `g1.txt … g9.txt` (solo ramo impedenza) — `V_MAG` in volt **già compensato** e
   `V_PHS` in volt.
@@ -141,22 +141,28 @@ attivo solo con `OPENQCM_SWEEP_DUMP=1`, **sovrascritto a ogni sweep**):
 
 ### Aggiornamento firmware
 
-- **Firmware attuale `0.1.5d`** (2026-10-02): le due somme della media di ogni punto
+- **Firmware attuale `0.1.5e`** (2026-12-22): la parola di sintonia del DDS è calcolata con interi a 64 bit.
+  Fino a `0.1.5d` stava in un `float` e il passo reale non era 1 Hz: 1,86 Hz sulla quinta, 3,73 Hz su
+  settima e nona. **Tutti i dataset acquisiti prima ne sono affetti**; l'effetto sul fit è ≤ 0,6 Hz.
+  Dettagli in `HANDOFF.md` §3, "Firmware 0.1.5e". ⚠️ Non ancora provato su una scheda. Le schede vanno riflashate.
+- **Su questo ramo** la versione attesa è `0.1.5e-SEG` (`0.1.5e` più il comando `Z`), con la variante
+  `0.1.5e-SEG-TEST`; `firmware_update/` porta le quattro immagini. Vedi `firmware/README_SEG.md`.
+- Firmware `0.1.5d` (2026-10-02): le due somme della media di ogni punto
   ripartono da zero. Fino a `0.1.5c` (e nelle `-TEST`) non venivano mai azzerate e ogni
   punto conteneva 1/500 del precedente, +0.2 % sui conteggi: **tutti i dataset acquisiti
   prima ne sono affetti**, campagne di `research/` comprese. Dettagli in `HANDOFF.md` §3,
-  "Firmware 0.1.5d". Le schede vanno riflashate.
+  "Firmware 0.1.5d".
 - ✅ **Procedura verificata su macOS** il 2026-09-01: l'updater passa l'hex al
   Teensy Loader, rilascia l'handle, e la finestra va a Disconnected con un popup
-  informativo. `firmware_update/` porta ora **entrambe** le immagini `0.1.5d`
-  (produzione e `-TEST`, dal 2026-10-02; prima `0.1.5c`) e `_firmware_image()` sceglie in base alla versione che la
+  informativo. `firmware_update/` porta ora **entrambe** le immagini `0.1.5e`
+  (produzione e `-TEST`, dal 2026-12-22; prima `0.1.5d`) e `_firmware_image()` sceglie in base alla versione che la
   scheda dichiara.
 - La NEXT di banco (`/dev/tty.usbmodem88377401`, seriale 1) è stata riflashata con `0.1.5d` di
   produzione il 2026-10-23: prima rispondeva `0.1.7-FSHD`, un firmware che non è in nessuno dei due repo.
 - ⚠️ **Il ramo Windows non è mai stato eseguito.** Va provato in fase di produzione.
-- ⚠️ `firmware_update/` contiene ancora l'immagine `0.1.5` (tre versioni indietro),
+- ⚠️ `firmware_update/` contiene ancora l'immagine `0.1.5` (cinque versioni indietro),
   lasciata lì di proposito: decideremo io e te cosa farne.
-- ⚠️ In `firmware/` ci sono **tre coppie** di versioni. `0.1.5a` e `0.1.5b` vanno
+- ⚠️ In `firmware/` ci sono **cinque coppie** di versioni, più le due `-SEG` di questo ramo. Quelle da `0.1.5a` a `0.1.5d` vanno
   cancellate quando nessuna scheda le monta più; la variante `-TEST` senza TEC
   resta finché la scheda prototipo è in uso.
 

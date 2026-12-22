@@ -8,6 +8,25 @@ Conventional Commits. Versions are marked by Git tags.
 Experimental branch from `impedance-analysis` at `59e6b47` (2026-10-25). Full description:
 `docs/impedance-analysis/ADAPTIVE_SWEEP.md`.
 
+### Fixed — firmware 0.1.5e-SEG: the DDS follows the commanded frequency (2026-12-22)
+
+`bb993b5`. `0.1.5d-SEG` and `0.1.5d-SEG-TEST` were built on `0.1.5d` and kept the AD9851 tuning word in a 32-bit `float`,
+24 significant bits for a word that needs up to 31. The output sat on a grid of 0.47 / 0.93 / 1.86 / 3.73 / 3.73 Hz on
+n = 1 / 3 / 5 / 7 / 9, in the plain sweep and in every segment of `Z`, equal on the way up and down. The word is now
+computed in 64-bit integers and rounded to the nearest, 0.015 Hz at most, with the same `SetFreq()` as `0.1.5e`. `Z` and
+everything else are unchanged.
+
+- **Carried from `impedance-analysis`** (PR #10): `e3df829`, a cherry-pick of `69e944f`, the base `0.1.5e` and `0.1.5e-TEST`.
+- **Host** (`e736455`): `Constants.FW_VERSION` is `0.1.5e-SEG`; `firmware_update/` ships the four `0.1.5e` images in place
+  of the `0.1.5d` ones. A board on `0.1.5d-SEG` still runs the adaptive sweep and is offered the update.
+- **Effect.** On the simulated board of `tests/test_adaptive.py`, same crystal and noise seed with the old DDS and the new,
+  the published f and Γ move by ≤ 0.6 Hz (n = 1–9, both estimators).
+- **Docs** (`271c886`): README_SEG, ADAPTIVE_SWEEP, HANDOFF §3 "Firmware 0.1.5e", README, SESSION_PROMPT, ALGORITHM, data format.
+
+Verified without a board: `SetFreq()` of both sketches, run on the host at every integer frequency below 62.5 MHz, sends
+the nearest word every time; no floating-point instruction left in the compiled function; the Teensy 1.59 toolchain used
+here rebuilds the committed `0.1.5d_SEG` images byte for byte; 97 tests, no failures. **Not run on a board yet.**
+
 ### Docs — README: the adaptive conductance sweep, the `Z` firmware and the refined peak detection (2026-10-26)
 
 A new README section, *Adaptive Conductance Sweep*, covers:

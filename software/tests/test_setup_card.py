@@ -14,6 +14,7 @@ import unittest
 
 from PyQt5 import QtWidgets
 
+from openQCM.core.constants import Constants
 from openQCM.ui.mainWindow_ui import Ui_MainWindow
 
 _app = QtWidgets.QApplication.instance() or QtWidgets.QApplication([])
@@ -68,7 +69,7 @@ class SetupCardTests(unittest.TestCase):
         self.assertIs(chk.parent(), self.ui.groupSetup)
         self.assertGreaterEqual(self.ui.gridSetup.indexOf(chk), 0)
         self.assertFalse(chk.isChecked())
-        self.assertIn("0.1.5d-SEG", chk.toolTip())
+        self.assertIn(Constants.FW_VERSION, chk.toolTip())
         self.assertLessEqual(len(chk.text()), 30, chk.text())
 
 

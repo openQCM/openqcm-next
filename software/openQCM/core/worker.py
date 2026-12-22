@@ -193,7 +193,7 @@ class Worker:
         self._estimator = estimator
         # VER 0.1.6G-ADAPTIVE the run's sweep, chosen in the Measurement Setup
         # before START: False the full 1 Hz sweep, True the adaptive sweep
-        # (experimental, needs firmware 0.1.5d-SEG; core/adaptive.py)
+        # (experimental, needs firmware 0.1.5e-SEG; core/adaptive.py)
         self._adaptive = bool(adaptive)
         self.time_elapsed = 0
 

@@ -250,14 +250,14 @@ What is specific to this branch:
   in its own clone, `/Users/marco/claude_code/openqcm-next-sweep-adaptive`. That clone's push URL is
   still `DISABLED-local-only` as a guard, so a push names the URL explicitly. It carries what openQCM
   Lab built on Marco's conductance analysis:
-  - the adaptive sweep, with firmware `0.1.5d-SEG` / `0.1.5d-SEG-TEST` and the `Z` command, and the
+  - the adaptive sweep, with firmware `0.1.5e-SEG` / `0.1.5e-SEG-TEST` and the `Z` command, and the
     fixes from openQCM Lab's review of its PR #2;
   - peak detection that confirms each peak on finer sweeps (`core/peak_refine.py`).
 
   Everything is in `docs/impedance-analysis/ADAPTIVE_SWEEP.md` and in this branch's `[Unreleased]`
   section of the CHANGELOG, summarised with figures in the README's *Adaptive Conductance Sweep*.
   First run on the Q-1 bench board 13131320: 2026-10-25.
-  ⚠️ **Still to run on a board:** the rebuilt `0.1.5d-SEG-TEST` (`Z` validation, not yet flashed) and
+  ⚠️ **Still to run on a board:** `0.1.5e-SEG-TEST` (`Z` validation of 2026-10-26 and DDS fix of 2026-12-22, not yet flashed) and
   the refined peak detection.
 
 ## 3. Current state on `main`
@@ -416,13 +416,16 @@ leading zeros on the series.
 worktrees' sketch) or with `NO_SERIAL` when the magic byte is absent — it never invents or writes
 one.
 
-The command arrived with `0.1.5b`; `0.1.5c` added `'Q'`; the current pair is **`0.1.5d`**, which
-fixed the sweep average (see "Firmware 0.1.5d" below). Each version is its own pair of folders,
+The command arrived with `0.1.5b`; `0.1.5c` added `'Q'`; `0.1.5d` fixed the sweep average; the current pair is
+**`0.1.5e`**, which fixed the DDS frequency (see "Firmware 0.1.5d" and "Firmware 0.1.5e" below). Each version is its own pair of folders,
 production and no-TEC `-TEST`:
 
 | folder | state |
 |---|---|
-| `openQCM_Next_py_0.1.5d_teensy` + `_TEST_` | ⭐ **current** — `'S'`, `'Q'` and the reset sweep sums, what `Constants.FW_VERSION` expects |
+| `openQCM_Next_py_0.1.5e_SEG_teensy` + `_TEST_` | ⭐ **current on this branch** — `0.1.5e` plus the segmented sweep `Z`, what `Constants.FW_VERSION` expects here |
+| `openQCM_Next_py_0.1.5e_teensy` + `_TEST_` | the base: current on `main` and `impedance-analysis` — `'S'`, `'Q'`, the reset sweep sums and the integer DDS tuning word |
+| `openQCM_Next_py_0.1.5d_SEG_teensy` + `_TEST_` | superseded — `Z` with the float DDS tuning word of `0.1.5d`. Delete once no board runs it |
+| `openQCM_Next_py_0.1.5d_teensy` + `_TEST_` | superseded — its DDS tuning word is a float, the frequency step is not 1 Hz. Delete once no board runs it |
 | `openQCM_Next_py_0.1.5c_teensy` + `_TEST_` | superseded — its average carries 1/500 of the previous point. Delete once no board runs it |
 | `openQCM_Next_py_0.1.5b_teensy` + `_TEST_` | superseded — `'S'` only. Delete once no board runs it |
 | `openQCM_Next_py_0.1.5a_teensy` + `_TEST_` | superseded — neither. Delete once no board runs it |
@@ -478,7 +481,7 @@ other.
 
 ⚠️ **`Constants.FW_VERSION` moves with the firmware.** The host compares the reply to `'F'` against
 that string and pops a firmware-update warning when it does not match, so a version bump that stops
-at the sketch turns into a warning on every connect. It is `'0.1.5d'` now (since 2026-10-02).
+at the sketch turns into a warning on every connect. It is `'0.1.5e-SEG'` on this branch (since 2026-12-22).
 
 #### Bench verification — complete, 2026-09-01
 
@@ -515,7 +518,7 @@ wrong answer and no answer at all looked identical from outside — they log the
 The comparison is `_firmware_is_current()`, **one function** — the check appears four times in
 `get_firmware_version` and a rule spelled out four times is a rule that drifts. It accepts
 `FW_VERSION` and, while `Constants.accept_test_firmware` is on, `FW_VERSION + '-TEST'`: the
-prototype board answers `0.1.5d-TEST` (until 2026-10-02 `0.1.5c-TEST`) and used to raise the update warning on every connect, though
+prototype board answers `0.1.5e-SEG-TEST` once reflashed and used to raise the update warning on every connect, though
 it speaks the whole protocol. The suffix says which board is on the bench, not that the firmware is
 older.
 
@@ -553,8 +556,43 @@ Within one sweep the recursion is exact and can be undone offline: `m_i = v_i �
 counts or on V_PHS and `V_MAG + 0.61069 V`, which are proportional to them (the first point only up to
 1/500 of the previous sweep's last point; the firmware prints two decimals).
 
+### Firmware 0.1.5e — the DDS follows the commanded frequency (2026-12-22)
+
+Up to `0.1.5d`, `-TEST` and `-SEG` variants and the 2022 `0.1.5` included, `SetFreq()` kept the AD9851 tuning word,
+`frequency · 2^32 / 125 MHz`, in a 32-bit `float`. A float has 24 significant bits and the word needs up to
+31, so it was rounded to a multiple of 16 … 128 and the output frequency to a grid. A sweep commanded at
+1 Hz per point was really:
+
+| overtone | grid [Hz] | steps between points [Hz] | distinct frequencies of 18 001 | max error [Hz] |
+|---|---|---|---|---|
+| 1 | 0.47 | 0.93 or 1.40 | 18 001 | 0.23 |
+| 3 | 0.93 | 0.93 or 1.86 | 18 001 | 0.47 |
+| 5 | 1.86 | 0 or 1.86 | 9 665 | 0.93 |
+| 7 | 3.73 | 0 or 3.73 | 4 833 | 1.86 |
+| 9 | 3.73 | 0 or 3.73 | 4 832 | 1.86 |
+
+The mean step is 1 Hz, so the axis does not drift. `0.1.5e` computes the word in 64-bit integers, rounded to
+the nearest: at most 0.015 Hz from the command (half a DDS step). Nothing else changes: sweep, averaging, wire
+format, commands. Peak Detection (500 Hz steps) was never affected in practice.
+
+**Verified without a board**: the sketch's own `SetFreq()`, run on the host at every integer frequency below
+62.5 MHz, sends the nearest word every time (the `0.1.5d` one does on 3 % of them); the compiled function has no
+floating-point instruction left; the same toolchain rebuilds the committed `0.1.5d` images byte for byte.
+The same holds for `0.1.5e-SEG` and `-SEG-TEST`, built with Teensy core 1.59 as the `0.1.5d-SEG` images.
+⚠️ **Not run on a board yet**: to do at the first reflash — `'F'` answers `0.1.5e-SEG`, Peak Detection and a
+multiscan run as before, sweep time unchanged. Boards must be reflashed; until then the software offers the update.
+
+⚠️ **Every dataset acquired before 0.1.5e carries it.** Standard sweep: the real axis of old dumps, and its effect on
+the 2026-09-11 campaign (≤ 1 Hz on the maximum of G, ≤ 0.6 Hz on the fitted f_res and Γ), are in the HANDOFF of
+`impedance-analysis`, same section.
+
+**Adaptive sweep.** `Z` goes through the same `SetFreq()`, so a fine zone's 1 Hz steps had the same staircase, equal on
+the way up and down: averaging the two passes does not cancel it. On the simulated board of `tests/test_adaptive.py`
+(same crystal and noise seed, old DDS against new, n = 1–9, Γ 40–110 Hz and 1.2 kHz at n = 9, both estimators, five
+crystals each) the published f moves by ≤ 0.6 Hz and Γ by ≤ 0.6 Hz (`dds_step_adaptive_effect.py`, audit harness).
+
 ### ⚠️ TEST-ONLY firmware variant (no-TEC board) — temporary, will be removed
-`firmware/openQCM_Next_py_0.1.5d_TEST_teensy/` (`0.1.5d-TEST`) is a **throwaway internal
+`firmware/openQCM_Next_py_0.1.5e_TEST_teensy/` (`0.1.5e-TEST`) is a **throwaway internal
 variant** for a special bench board that **does not mount the TEC section**. It is a copy of the
 production firmware of the same version with all MTD415T/Serial1, MCP9808, fan and TEC-pin code removed (on a
 no-TEC board those blocking Serial1 reads stall the sweep), and the temperature field **simulated**
@@ -565,7 +603,8 @@ accepted as no-ops. **Do not build features on this variant.** It exists for a p
 will be deleted once that board is retired — but it is **kept in step with production while that
 board is in use**: a change to the host/firmware protocol goes into both sketches, as the `'S'`
 and `'Q'` commands did on 2026-08-31. Production firmware is
-`firmware/openQCM_Next_py_0.1.5d_teensy/` (since 2026-10-02; the reset sweep sums went into both sketches).
+`firmware/openQCM_Next_py_0.1.5e_teensy/` (since 2026-12-22; the integer tuning word went into both sketches,
+as the reset sweep sums did with `0.1.5d`).
 
 ## 4. `impedance-analysis` branch (0.1.6G) — detail
 
@@ -1190,7 +1229,7 @@ Quick wins:
   ours was a board still streaming the rest of its sweep. The cure is `_drain_serial()`, the `'Q'`
   command and `_board_busy()`; see §3, "Asking the board a question while it may still be talking".
 - ~~**Firmware updater .hex is two versions behind**~~ — done on 2026-09-01. `firmware_update/`
-  now carries both `0.1.5d` images (`0.1.5c` until 2026-10-02) and `_firmware_image()` chooses between them from the version the
+  now carries the four `0.1.5e` images, with and without `-SEG` (`0.1.5d` until 2026-12-22), and `_firmware_image()` chooses between them from the version the
   board just reported, so the loader opens with the image already in it. What follows is kept
   because the reasoning is the reusable part. The folder used to ship the `0.1.5` image (POT 180)
   while the software expected **`0.1.5c`** (`'S'` and `'Q'`), so anyone who ran the

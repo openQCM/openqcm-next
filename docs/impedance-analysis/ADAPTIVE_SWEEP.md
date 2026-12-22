@@ -35,7 +35,7 @@ on the fundamental in air.
      says so once.
    - **A band, but no room for the fine zone** (the resonance at the window's edge): the full sweep
      is published, as the standard sweep would.
-2. **Each following sweep** is one `Z` command of the firmware (0.1.5d-SEG), with its segments in
+2. **Each following sweep** is one `Z` command of the firmware (0.1.5e-SEG), with its segments in
    this order:
    - the window's first point, after a wait of `ADAPTIVE_SETTLE_TAU` = 3 τ (see below);
    - coarse points, 100 Hz apart, over the rest of the −12/+6 kHz window, for the two baselines:
@@ -99,8 +99,8 @@ one-overtone run with the same overtone measured in multiscan.
 
 | Folder | Version | For |
 |---|---|---|
-| `firmware/openQCM_Next_py_0.1.5d_SEG_teensy/` | `0.1.5d-SEG` | Next with TEC: 0.1.5d plus `Z` |
-| `firmware/openQCM_Next_py_0.1.5d_SEG_TEST_teensy/` | `0.1.5d-SEG-TEST` | no-TEC boards and the openQCM Q-1 used as a bench board: 0.1.5d-TEST plus `Z`, and the MCP9808's temperature when the board has one |
+| `firmware/openQCM_Next_py_0.1.5e_SEG_teensy/` | `0.1.5e-SEG` | Next with TEC: 0.1.5e plus `Z` |
+| `firmware/openQCM_Next_py_0.1.5e_SEG_TEST_teensy/` | `0.1.5e-SEG-TEST` | no-TEC boards and the openQCM Q-1 used as a bench board: 0.1.5e-TEST plus `Z`, and the MCP9808's temperature when the board has one |
 
 The command:
 
@@ -118,7 +118,14 @@ The command:
   that is not a whole number and a start or stop outside 1 Hz–60 MHz.
 - The plain `start;stop;step` sweep is untouched.
 
-`Constants.FW_VERSION` is `0.1.5d-SEG`, so the firmware check offers these images (they are in
+**0.1.5e-SEG (2026-12-22): the DDS follows the commanded frequency.** `0.1.5d-SEG` kept the DDS tuning word in a float,
+as every firmware before `0.1.5e`: the output sat on a grid of 0.47 Hz (F0), 0.93 Hz (F3), 1.86 Hz (F5) and 3.73 Hz
+(F7, F9), in the coarse points and in the fine zone, equal on the way up and down, so the mean of the two passes kept
+it. Now it is within 0.015 Hz. On the simulated board of `tests/test_adaptive.py` the published f and Γ move by at most
+0.6 Hz between the two (n = 1–9, both estimators). The bench results below were taken before the fix. Details:
+`HANDOFF.md` §3, "Firmware 0.1.5e".
+
+`Constants.FW_VERSION` is `0.1.5e-SEG`, so the firmware check offers these images (they are in
 `software/openQCM/firmware_update/`). The standard sweep runs on either firmware.
 
 With the box checked in multiscan, a board without `-SEG` is **refused**, as openQCM Lab refuses
@@ -223,7 +230,7 @@ GUI and Wi2. The refusal to start without `Z` followed on the same day (see Firm
 
 ## Remaining, for the test session
 
-- Flash the bench board with `0.1.5d-SEG-TEST`. Run peak detection, then multiscan with the box
+- Flash the bench board with `0.1.5e-SEG-TEST`. Run peak detection, then multiscan with the box
   off and with the box on. Compare f and Γ, and look at the panel, the amplitude plot and the
   datalog.
 - **Cycle time.** Between two sweeps `_between_sweeps` still waits about 0.2 s (TEC current `A`)
@@ -232,4 +239,4 @@ GUI and Wi2. The refusal to start without `Z` followed on the same day (see Firm
 - **Amplitude plot.** It starts after `Constants.environment` (8) cycles, as before.
 - One-overtone run against multiscan (the settling wait).
 - A moving resonance on the bench (breath or vapour).
-- A Next with TEC, with `0.1.5d-SEG`.
+- A Next with TEC, with `0.1.5e-SEG`.
