@@ -5,6 +5,11 @@ Conventional Commits. Versions are marked by Git tags.
 
 ## [Unreleased] — `main`
 
+### Carried from `impedance-analysis` — AD9851 supply note (2026-12-22)
+
+`6042a17` (the branch's `2aebba9`): the AD9851 is supplied at 5 V, system clock limit 180 MHz, not at 3.3 V as `CLAUDE.md`
+and `docs/SESSION_PROMPT.md` said. The boards run 125 MHz direct. Documentation only.
+
 ### Fixed — firmware 0.1.5e: the DDS follows the commanded frequency (2026-12-22)
 
 `adca06d`, `f6a0890` (cherry-picks of the branch's `69e944f`, `3ebbd30`, PR #10). Up to `0.1.5d` (and the `-TEST`
