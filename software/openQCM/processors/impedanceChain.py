@@ -362,10 +362,10 @@ class ImpedanceChain(object):
     # published pair is the seed itself, untouched: the estimator of before.
     #
     # ⚠️ The fallback is never silent. Per overtone this keeps a count of sweeps
-    # published by the fit and by the fallback; the first sweep of an overtone
-    # and every CHANGE of source write one line to the System Log (and to the
-    # console) with the reason and the numbers, and the counts travel to the
-    # live fit window in the G/B message. A path with a fallback that returns a
+    # published by the fit and by the fallback; a rejected fit writes one line to
+    # the System Log (and to the console) with the reason, not repeated while the
+    # fallback lasts, and the counts travel to the live fit window in the G/B
+    # message. A path with a fallback that returns a
     # plausible number needs a witness that says which path ran, or it is not
     # verifiable (HANDOFF §6).
     def set_estimator(self, mode):
@@ -382,7 +382,7 @@ class ImpedanceChain(object):
     def _publish_resonance(self, overtone_number, freq, G, f_argmax, gamma_hh):
         """Run core/lorentzian.publish() on G (S) seeded with the maximum
         f_argmax and the half-height width gamma_hh (Hz); count fit/fallback per
-        overtone and log the source on change (PS Lorentzian runs only).
+        overtone and log a rejected fit once (PS Lorentzian runs only).
         Returns (published, fit) as lorentzian.publish() gives them."""
         mode = self.estimator_mode()
         published, fit = lorentzian.publish(freq, G, f_argmax, gamma_hh, estimator=mode)
@@ -396,29 +396,15 @@ class ImpedanceChain(object):
             else:
                 fallen += 1
             self._psl_counts[overtone_number] = (used, fallen)
-        # the source line is for a run with the PS Lorentzian method only: there
-        # it says which estimator published (the fit or the fallback), at the
-        # first sweep of each overtone and at every change -- a fallback is never
-        # silent. The other methods have nothing to report (Marco, 2026-10-01:
-        # the terminal was too verbose).
-        key = (mode, published.source)
-        if mode == "lorentzian" and self._psl_source.get(overtone_number) != key:
-            self._psl_source[overtone_number] = key
-            if published.source == lorentzian.SOURCE_FIT:
-                line = ("Resonance (overtone %d): published by the phase-shifted "
-                        "Lorentzian fit -- f_res %.1f Hz, Gamma %.1f Hz, phi %+.1f deg, "
-                        "rms %.2f %% of range, %d points, %.1f ms"
-                        % (overtone_number, fit.fres, fit.gamma, fit.phi_deg,
-                           100.0 * fit.rms_rel, fit.n_fit, fit.cost_ms))
-            else:
-                detail = ("" if fit is None else
-                          " (fit gave f_res %.1f Hz, Gamma %.1f Hz, phi %+.1f deg, "
-                          "rms %.2f %%)" % (fit.fres, fit.gamma, fit.phi_deg,
-                                            100.0 * fit.rms_rel))
-                line = ("Resonance (overtone %d): published by the FALLBACK, maximum "
-                        "of G %.1f Hz and half-height width %.1f Hz -- %s%s"
-                        % (overtone_number, f_argmax, gamma_hh, published.reason,
-                           detail))
+        # Only a rejected fit is reported, at the first sweep of an overtone and each
+        # time the fit is lost again: a fallback is never silent. A published fit is
+        # counted and shown by the live fit window, not logged (Marco, 2026-12-22).
+        previous = self._psl_source.get(overtone_number)
+        self._psl_source[overtone_number] = published.source
+        if (mode == "lorentzian" and published.source != lorentzian.SOURCE_FIT
+                and previous != published.source):
+            line = ("WARNING: F%d, Lorentzian fit rejected (%s): maximum of G used"
+                    % (2 * overtone_number + 1, published.reason))
             # ⚠️ One path only. The GUI prints what add_message() queues, so a
             # print() here as well wrote every line twice on the console.
             if getattr(self, "_parser6", None) is not None:

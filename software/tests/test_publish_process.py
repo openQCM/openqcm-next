@@ -47,38 +47,39 @@ class PublishResonanceTests(unittest.TestCase):
             pub, fit = self.proc._publish_resonance(idx, f, g, f_seed, gam_seed)
         return pub, fit, out.getvalue()
 
-    def test_a_good_sweep_is_published_by_the_fit_and_logged_once(self):
+    def test_a_good_sweep_is_published_by_the_fit_and_logs_nothing(self):
         f, g = _synthetic(24971700.0, 1600.0, -24.0, 0.5e-3, 0.3e-3)
         idx, f_seed, gam_seed = 2, float(f[np.argmax(g)]), 1580.0
         pub, fit, text = self._run(idx, f, g, f_seed, gam_seed)
         self.assertEqual(pub.source, L.SOURCE_FIT)
         self.assertLess(abs(pub.fres - 24971700.0), 3.0)
-        self.assertIn("published by the phase-shifted Lorentzian fit", text)
-        self.assertIn("overtone 2", text)
+        self.assertEqual(text, "")
         self.assertEqual(self.proc.psl_counts(idx), (1, 0))
-        # the second sweep of the same overtone with the same outcome: counted, not logged again
         pub2, fit2, text2 = self._run(idx, f, g, f_seed, gam_seed)
         self.assertEqual(text2, "")
         self.assertEqual(self.proc.psl_counts(idx), (2, 0))
 
-    def test_a_flat_sweep_falls_back_with_the_reason_and_the_change_is_logged(self):
+    def test_a_flat_sweep_falls_back_and_logs_the_reason_each_time_the_fit_is_lost(self):
         f = np.arange(0.0, 18001.0) + 5.0e6
         g = 1e-3 + np.random.default_rng(4).normal(0.0, 1e-6, f.size)
         pub, fit, text = self._run(0, f, g, 5.012e6, 100.0)
         self.assertEqual(pub.source, L.SOURCE_FALLBACK)
         self.assertEqual((pub.fres, pub.gamma), (5.012e6, 100.0))
-        self.assertIn("FALLBACK", text)
+        self.assertIn("F1, Lorentzian fit rejected", text)
         self.assertIn(pub.reason, text)
         self.assertEqual(self.proc.psl_counts(0), (0, 1))
         # same outcome again: silent
         _, _, text2 = self._run(0, f, g, 5.012e6, 100.0)
         self.assertEqual(text2, "")
         self.assertEqual(self.proc.psl_counts(0), (0, 2))
-        # a good sweep on the same overtone: the change of source is logged
+        # a good sweep on the same overtone: counted, not logged
         f2, g2 = _synthetic(5.006e6, 60.0, -8.0, 20e-3, 1e-3)
         _, _, text3 = self._run(0, f2, g2, float(f2[np.argmax(g2)]), 60.0)
-        self.assertIn("published by the phase-shifted Lorentzian fit", text3)
+        self.assertEqual(text3, "")
         self.assertEqual(self.proc.psl_counts(0), (1, 2))
+        # the fit lost again: logged again
+        _, _, text4 = self._run(0, f, g, 5.012e6, 100.0)
+        self.assertIn(pub.reason, text4)
 
     def test_standard_mode_publishes_the_seed_and_runs_no_fit(self):
         self.proc.set_estimator("argmax")
@@ -100,11 +101,12 @@ class PublishResonanceTests(unittest.TestCase):
             def add_message(self, text):
                 self.lines.append(text)
         self.proc._parser6 = _Parser()
-        f, g = _synthetic(24971700.0, 1600.0, -24.0, 0.5e-3, 0.3e-3)
-        _, _, text = self._run(2, f, g, float(f[np.argmax(g)]), 1580.0)
+        f = np.arange(0.0, 18001.0) + 5.0e6
+        g = 1e-3 + np.random.default_rng(4).normal(0.0, 1e-6, f.size)
+        _, _, text = self._run(2, f, g, 5.012e6, 100.0)
         self.assertEqual(text, "")
         self.assertEqual(len(self.proc._parser6.lines), 1)
-        self.assertIn("published by the phase-shifted Lorentzian fit", self.proc._parser6.lines[0])
+        self.assertIn("F5, Lorentzian fit rejected", self.proc._parser6.lines[0])
 
     def test_the_default_mode_is_the_lorentzian_fit(self):
         proc = MultiscanProcess(None)                              # no set_estimator()
