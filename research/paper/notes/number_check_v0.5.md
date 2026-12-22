@@ -10,17 +10,17 @@ numbers.
 |---|---|---|---|
 | 20–36 % (A, water, ε_f) | §3.3, Conclusions | `v2/asis/shifts.csv`: liquid = water, A → eps_f min/max | 19.5 … 36.4 % |
 | −7…+6 % (A, water, ε_Γ) | §3.3 | same, eps_G | −6.6 … +6.3 % |
-| 0.71–0.85 (A, KG-1) | SI Table S4 | same, r_KG1 | 0.710 … 0.855 |
+| 0.71–0.85 (A, KG-1) | SI Table S5 | same, r_KG1 | 0.710 … 0.855 |
 | −1…+13 % / −4…+9 % (P, water) | §3.3, Conclusions | same with P, eps_f / eps_G | −1.4 … +13.1 / −4.4 … +9.3 % |
 | 0.86–1.02 (all liquids) | §3.4, Conclusions | P, r_KG1, water / all liquids | 0.861 … 1.011 / 0.861 … 1.021 |
 | 12 % between instruments | §3.3 | P, water, eps_f(DS-3) − eps_f(DS-2) per n | up to 11.6 pp in f; −11.0 pp in Γ at n = 3 |
 | 7.5–8.0 % vs 26–27 %, 8/8, 3–6 of 8 ("robust" in §3.3) | SI S5 | `v2/review/sensitivity_checks.csv`, kind = rule or base | 7.50–7.98 / 25.97–27.38; 8; 3–6 |
 | 45 Hz, ε_Γ +7…+13 % | SI S5 | `v2/review/sensitivity_range.csv`: DS-2 water 3 P → dG and eps_G rule min/max | 1251.3–1320.5 Hz (base 1275.4); +7.3 … +13.2 % |
-| −0.45 … −0.62 (KG-2) | SI Table S5 | `v2/asis/kg2_slopes.csv`: fit n=3-9, P → b_df, b_dG | −0.625 … −0.454 |
+| −0.45 … −0.62 (KG-2) | SI Table S6 | `v2/asis/kg2_slopes.csv`: fit n=3-9, P → b_df, b_dG | −0.625 … −0.454 |
 | +0.38 … +0.55, 1.3 SE ("within the scatter" in §3.4) | SI S5 | `v2/review/kg2_robust.csv`: P → slope_modulus, t_vs_half | +0.375 … +0.546; DS-3 \|t\| ≤ 1.3 |
 | isopropanol 4 % (f) / 5 % (Γ) | §3.4, Conclusions | `v2/review/kg_uncertainty.csv`: DS-2 ipa P → dev_f, dev_G | −4.0 … +0.5 / −3.8 … +5.3 % |
-| −4…+9 % (absolute, water and isopropanol) | SI Table S4 | `v2/asis/shifts.csv` P, water and ipa, eps_f, eps_G | −4.4 … +9.3 % |
-| 3.0–4.0 % / 1.7–2.0 % (glucose mean) | SI S9, Table S12 | `v2/asis/glucose_kg3_crc.csv`, n ≥ 3, by conc_wv → mean dev_f, dev_G | −2.96/−3.52/−4.00; −1.75/−1.82/−1.95 % |
+| −4…+9 % (absolute, water and isopropanol) | SI Table S5 | `v2/asis/shifts.csv` P, water and ipa, eps_f, eps_G | −4.4 … +9.3 % |
+| 3.0–4.0 % / 1.7–2.0 % (glucose mean) | SI S9, Table S13 | `v2/asis/glucose_kg3_crc.csv`, n ≥ 3, by conc_wv → mean dev_f, dev_G | −2.96/−3.52/−4.00; −1.75/−1.82/−1.95 % |
 | 59–72 % (increment) | SI S9 | same → mean incr_f | 0.591 / 0.675 / 0.721 |
 | 2–5 % (glucose) | §3.4, Conclusions | same → dev_f min/max | −5.2 … −1.9 % |
 | 10–44 standard uncertainties ("systematic" in §3.4) | SI S5 | `v2/review/kg_uncertainty.csv`: DS-3 glucose P → \|dev_f/u_dev_f\| | 9.7 … 43.7 |

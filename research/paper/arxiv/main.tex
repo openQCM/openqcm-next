@@ -15,8 +15,8 @@
 \setlength{\tabcolsep}{3pt}
 \setlength{\emergencystretch}{3em}
 \title{QCM impedance analysis with a DDS and a gain--phase detector: admittance reconstruction, overtone frequency and dissipation tested in Newtonian liquids}
-\author{openQCM NEXT impedance-analysis working group\thanks{Author list and affiliations to be finalised.}}
-\date{Draft v0.5, 2026-12-21}
+\author{Marco Mauro (mauro@novaetech.com) \and Raffaele Battaglia (battaglia@novaetech.com)\\[3pt]\normalsize Novaetech S.r.l., Piazza Bartolo Longo 28, 80045 Pompei (NA), Italy\\\normalsize Correspondence: info@openqcm.com}
+\date{Draft v0.5, 2026-12-22}
 \begin{document}
 \maketitle
 \begin{abstract}
@@ -25,11 +25,11 @@ Quartz crystal microbalances (QCM) report frequency and dissipation on several o
 
 \section{Introduction}
 
-A quartz crystal microbalance (QCM) is an AT-cut quartz disc driven in thickness-shear resonance at a fundamental frequency, typically 5 MHz, and at its odd overtones $n$ = 3, 5, 7, \ldots{} . A rigid film lowers the resonance frequency in proportion to its mass \citep{Sauerbrey1959}; a liquid lowers it and damps it by an amount set by the product of its density and viscosity \citep{KanazawaGordon1985AC}; soft layers do both in proportions fixed by their mechanical properties \citep{Johannsmann2021}. The QCM therefore reports two numbers per overtone: the shift of the resonance frequency $\Delta f$ and the shift of the half-bandwidth $\Delta\Gamma$, or of the dissipation $D = 2\Gamma/f_\mathrm{res}$. The second separates a rigid film from a viscoelastic one and a Newtonian liquid from a structured one, and an oscillator circuit does not provide it \citep{Arnau2008, RodriguezPardo2004}. Measuring it requires a ring-down instrument \citep{Rodahl1995} or an impedance analyser fitted on the admittance trace \citep{Martin1991, Johannsmann2021, JohannsmannReviakine2024}: bench instruments.
+A quartz crystal microbalance (QCM) is an AT-cut quartz disc driven in thickness-shear resonance at a fundamental frequency, typically 5 MHz, and at its odd overtones $n$ = 3, 5, 7, \ldots{} . A rigid film lowers the resonance frequency in proportion to its mass \citep{Sauerbrey1959}; a liquid lowers it and damps it by an amount set by the product of its density and viscosity \citep{KanazawaGordon1985AC}; soft layers do both in proportions fixed by their mechanical properties \citep{Johannsmann2021}. The QCM therefore reports two numbers per overtone: the shift of the resonance frequency $\Delta f$ and the shift of the half-bandwidth $\Delta\Gamma$, or of the dissipation $D = 2\Gamma/f_\mathrm{res}$. The second separates a rigid film from a viscoelastic one and a Newtonian liquid from a structured one, and an oscillator read by its frequency alone does not provide it \citep{Arnau2008, RodriguezPardo2004}. It is usually measured with a ring-down instrument \citep{Rodahl1995} or with an impedance analyser and a fit of the admittance trace \citep{Martin1991, Johannsmann2021, JohannsmannReviakine2024}: bench instruments.
 
 Compact sweep-based instruments excite the crystal with a direct digital synthesiser (DDS) and read it with a scalar detector. The open-source openQCM NEXT \citep{openQCMNEXT} places the crystal in a resistive divider read by an AD8302 gain/phase detector \citep{AD8302Datasheet}, whose outputs are the logarithmic amplitude ratio and the \emph{modulus} of the phase difference of its inputs. Its software takes the resonance at the maximum of the magnitude and the dissipation from its width a fixed number of decibels below it. The magnitude of a divider transfer function is not the conductance of the crystal, and in liquid this reading overshoots the Kanazawa--Gordon frequency shift by more than half on the overtones (SI S8). The phase channel, which would make a vector measurement possible, has been left unused because its sign is lost, its output folds at zero and it carries an offset; derivatives of the instrument replaced the detector with a logarithmic amplifier \citep{Horst2022} or a vector network analyser \citep{Munoz2023, Hardware2026NanoVNA}.
 
-We show that this is not necessary. The two detector outputs, inverted in closed form through the known divider, give the complex admittance of the crystal, and its conductance needs only the unsigned phase. A fit of the phase-shifted Lorentzian \citep{Johannsmann2015, Leppin2020, Johannsmann2021} to the conductance yields the frequency and the half-bandwidth of each overtone. The building blocks are known: the phase-shifted Lorentzian is also the background-phase model of microwave-resonator circle fits \citep{Gao2008, PetersanAnlage1998, Khalil2012, Probst2015}; the AD8302 reads complex impedances through a known resistor in bioimpedance spectroscopy \citep{Yang2006Bioimpedance, Mohamadou2018, Zompanti2026}, and its sign ambiguity has been resolved in hardware with a quadrature reference \citep{McDermott2004, Grossmann2016, Mlynek2017}; it has displayed $\lvert Z\rvert$ and phase of a QCM in air \citep{Sakti2019}; and a sampled divider has been inverted to fit the Butterworth--Van Dyke model on the fundamental \citep{Burda2022a, Burda2022b}. To our knowledge, neither the inversion of a scalar gain/phase detector to $G + jB$ on a resonator nor a quantitative multi-overtone comparison with Kanazawa--Gordon on this class of instrument has been reported (Table 1; full table in SI S1).
+We show that this is not necessary. The two detector outputs, inverted in closed form through the known divider, give the complex admittance of the crystal, and its conductance needs only the unsigned phase. A fit of the phase-shifted Lorentzian \citep{Johannsmann2015, Leppin2020, Johannsmann2021} to the conductance yields the frequency and the half-bandwidth of each overtone. The building blocks are known: the phase-shifted Lorentzian is also the background-phase model of microwave-resonator circle fits \citep{Gao2008, PetersanAnlage1998, Khalil2012, Probst2015}; gain--phase detectors read complex impedances through a known resistor in bioimpedance spectroscopy \citep{Yang2006Bioimpedance, Mohamadou2018, Zompanti2026}, on piezoelectric transducers \citep{Khmelev2018, Huang2020EMI} and on a surface-acoustic-wave resonator in liquid \citep{Nguyen2017SAW}; the sign ambiguity of the AD8302 has been resolved in hardware with a quadrature reference \citep{McDermott2004, Grossmann2016, Mlynek2017}. On quartz crystals the AD8302 has displayed $\lvert Z\rvert$ and phase without a liquid \citep{Sakti2019} and the magnitude in water \citep{Demir2024}; in liquid, the admittance of the fundamental has been obtained from amplitude detectors and an analogue multiplier \citep{Ahumada2016} and from a sampled divider \citep{Burda2022a, Burda2022b}. We found no publication that inverts the two outputs of a gain--phase detector to the admittance of a quartz crystal microbalance, nor one that compares both shifts with Kanazawa--Gordon on several overtones for a low-cost sweep-based instrument; the closest comparison is that of a network-analyser instrument on the fundamental \citep{SoaresDeCarvalho2026} (Table 1; full table and searches in SI S1).
 
 The contributions are three:
 
@@ -40,17 +40,19 @@ The contributions are three:
 \end{itemize}
 
 \begin{table}[htbp]\centering\footnotesize
-\caption{QCM interrogation schemes in liquid against the two features of this work; architectures, estimators and the verification grade of every entry are in the full table, SI S1.}
+\caption{QCM interrogation schemes in liquid against the two features of this work. KG, Kanazawa--Gordon; ``not reported'', not stated in the source. Architectures, estimators and the grade of reading of every source are in SI Table S1.}
 \begin{tabularx}{\linewidth}{>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X}\toprule
 system & complex admittance & quantitative multi-overtone KG test in liquid \\\midrule
-ring-down QCM-D \citep{Rodahl1995, Dixon2008} & no (time domain) & yes (vendor) \\
-impedance analyser or multi-tone lock-in \citep{Johannsmann2021, Leppin2020} & yes, vector & yes, $n$ = 3--9 \\
-PC virtual impedance analyser \citep{Burda2022a, Burda2022b} & yes, from a sampled divider & no: fundamental, KG cited \\
-VNA-based low-cost QCM-D \citep{Munoz2023, Hardware2026NanoVNA} & yes, $S_{11}$ & no: KG cited only \\
-DDS + AD8302 \citep{Sakti2019} & partly: $\lvert Z\rvert$ and phase & no: air only \\
-DDS + log amplifier \citep{Horst2022} & no & no: qualitative \\
-openQCM NEXT, published software \citep{openQCMNEXT, openQCMDissipationPost2025} & no & no \\
-\textbf{this work} & \textbf{yes, scalar detector inverted} & **yes, $n$ = 3--9, two instruments** \\
+ring-down QCM-D & no: time domain \citep{Rodahl1995} & yes, $n$ = 1--13: sucrose solutions relative to water \citep{Zhao2015} \\
+impedance analyser or multi-tone lock-in & yes, measured \citep{Johannsmann2021, Leppin2020} & yes: up to eight overtones in hydrocarbons \citep{Daridon2011}, $n$ = 3--9 on droplets \citep{Leppin2020} \\
+PC virtual impedance analyser & yes, from a sampled divider \citep{Burda2022a, Burda2022b} & not reported: fundamental only \citep{Burda2022a, Burda2022b} \\
+low-cost vector network analyser & yes: $S_{11}$ measured, admittance computed from it \citep{Munoz2023, Hardware2026NanoVNA, SoaresDeCarvalho2026} & not reported: compared on the fundamental only \citep{SoaresDeCarvalho2026} \\
+amplitude detectors and analogue multiplier & yes, conductance and susceptance \citep{Ahumada2016} & not reported: fundamental only \citep{Ahumada2016} \\
+synthesiser + AD8302, on a QCM & partly: $\lvert Z\rvert$ and phase, separately \citep{Sakti2019}; magnitude \citep{Demir2024} & not reported: no liquid \citep{Sakti2019}, one overtone \citep{Demir2024} \\
+gain--phase detector, on other resonators & yes, impedance \citep{Khmelev2018, Nguyen2017SAW} or admittance \citep{Huang2020EMI} & not applicable \\
+DDS + log amplifier & no: amplitude only \citep{Horst2022} & not reported: water, qualitative \citep{Horst2022} \\
+openQCM NEXT, published software & no: phase acquired, not used \citep{openQCMNEXT, openQCMDissipationPost2025} & no; the product page shows the run of the first instrument of this work, read with the conductance maximum \citep{openQCMNEXTProduct} \\
+\textbf{this work} & \textbf{yes, scalar detector inverted} & \textbf{yes, $n$ = 3--9, two instruments} \\
 \bottomrule
 \end{tabularx}\end{table}
 
@@ -155,12 +157,12 @@ The inversion yields a conductance and a susceptance of the expected resonant fo
 
 \begin{figure}[htbp]\centering
 \includegraphics[width=\linewidth]{figures/fig02_raw_admittance.pdf}
-\caption{5th overtone in air (a, c) and in water (b, d). (a, b) Detector outputs: $V_\mathrm{MAG}$ (left axis, attenuator removed) and $V_\mathrm{PHS}$ (right axis; dashed, zero phase difference). (c, d) Conductance $G$ and susceptance $B$ reconstructed by Eqs. (2)--(3).}
+\caption{First instrument, 5th overtone, first sweep in air (a, c) and in water (b, d). (a, b) Detector outputs: $V_\mathrm{MAG}$ (left axis, attenuator removed) and $V_\mathrm{PHS}$ (right axis; dashed, zero phase difference). (c, d) Conductance $G$ and susceptance $B$ reconstructed by Eqs. (2)--(3).}
 \end{figure}
 
 \begin{figure}[htbp]\centering
 \includegraphics[width=\linewidth]{figures/fig03_psl_fit.pdf}
-\caption{Fit of Eq. (4) (solid) to the reconstructed conductance (dots), 5th overtone in air (a) and in water (b). Vertical lines: $f_\mathrm{res}$ (solid) and maximum of $G$ (dotted); circles, $f_\mathrm{res} \pm \Gamma$ on the fit; dashed, half-height width $2\Gamma_\mathrm{hh}$. Below, the residual in percent of the range of $G$.}
+\caption{Fit of Eq. (4) (solid) to the reconstructed conductance (dots) of the sweeps of Fig. 2, in air (a) and in water (b). Vertical lines: $f_\mathrm{res}$ (solid) and maximum of $G$ (dotted); circles, $f_\mathrm{res} \pm \Gamma$ on the fit; dashed, half-height width $2\Gamma_\mathrm{hh}$. Below, the residual in percent of the range of $G$.}
 \end{figure}
 
 \subsection{The rotation accounts for the error of the conductance maximum}
@@ -180,32 +182,32 @@ Both instruments give plateaus whose shifts grow with the overtone order (Fig. 5
 
 \begin{figure}[htbp]\centering
 \includegraphics[width=\linewidth]{figures/fig05_time_traces.pdf}
-\caption{$\Delta f_n/n$ (top) and $\Delta\Gamma_n/n$ (bottom) relative to air against time, first (a) and second (b) instrument, phase-shifted Lorentzian; shading marks the media. Lines are guides to the eye.}
+\caption{$\Delta f_n/n$ (top) and $\Delta\Gamma_n/n$ (bottom) relative to air against time, first (a) and second (b) instrument, phase-shifted Lorentzian. Time is that of the saved sweep files; 1--3, the three sweeps of each medium, joined to guide the eye. Shading spans the saved sweeps of a medium; the medium was changed in the gaps, at times that were not recorded. Red ring, a sweep on the threshold of the fold rule (SI S3).}
 \end{figure}
 
 \begin{figure}[htbp]\centering
 \includegraphics[width=\linewidth]{figures/fig06_water_estimators.pdf}
-\caption{Water, first (a) and second (b) instrument. Top: error against Kanazawa--Gordon of the frequency (blue) and half-bandwidth (brown) shifts. Bottom: $\Delta\Gamma_n/(-\Delta f_n)$; dashed line, unity. Open triangles, conductance maximum with half-height width (A); filled circles, phase-shifted Lorentzian (P). Error bars, replica scatter; grey band, the fundamental.}
+\caption{Water, first (a) and second (b) instrument. Top: error against Kanazawa--Gordon of the frequency (blue) and half-bandwidth (brown) shifts. Bottom: $\Delta\Gamma_n/(-\Delta f_n)$; dashed line, unity. Open triangles, conductance maximum with half-height width (A); filled circles, phase-shifted Lorentzian (P). Error bars, replica standard deviation of liquid and air combined; beige band, change of the Kanazawa--Gordon shift for $\pm$2 K on the temperature of the water, which was not measured; asterisk, the plateau with the sweep on the fold threshold (Fig. 5); grey band, the fundamental.}
 \end{figure}
 
 \subsection{Kanazawa--Gordon tests}
 
-With the fit, the data agree closely with the three tests in all the liquids of both instruments (Fig. 7). KG-1: $\Delta\Gamma_n/(-\Delta f_n)$ lies between 0.86 and 1.02, with an overtone pattern shared by the liquids of each instrument. KG-2: both shifts scale as $\sqrt n$ within the scatter of four overtones (SI Table S5). KG-3: the ratios to water follow the tabulated $\sqrt{\rho\eta}$ (Fig. 7c); isopropanol is reproduced within 4--5 \%, and the glucose ratios follow the three concentrations on every overtone but lie 2--5 \% below the prediction. This deficit is systematic, larger than the replica scatter and growing with the concentration; the reference values and a common temperature change do not account for it, while the temperature of each pour, the composition of the solutions and the instrument remain open (SI S9).
+With the fit, the data agree closely with the three tests in all the liquids of both instruments (Fig. 7). KG-1: $\Delta\Gamma_n/(-\Delta f_n)$ lies between 0.86 and 1.02, with an overtone pattern shared by the liquids of each instrument. KG-2: both shifts scale as $\sqrt n$ within the scatter of four overtones (SI Table S6). KG-3: the ratios to water follow the tabulated $\sqrt{\rho\eta}$ (Fig. 7c); isopropanol is reproduced within 4--5 \%, and the glucose ratios follow the three concentrations on every overtone but lie 2--5 \% below the prediction. This deficit is systematic, larger than the replica scatter and growing with the concentration; the reference values and a common temperature change do not account for it, while the temperature of each pour, the composition of the solutions and the instrument remain open (SI S9).
 
 The steps of 2.5 \% w/v between glucose solutions exceed the replica scatter by more than 30 standard deviations (SI S9): within a session the method resolves small changes of $\sqrt{\rho\eta}$ easily, and the accuracy of a liquid property read through Kanazawa--Gordon is limited by the systematic deviations, not by the noise.
 
 \begin{figure}[htbp]\centering
 \includegraphics[width=\linewidth]{figures/fig07_kg_validation.pdf}
-\caption{Kanazawa--Gordon tests, phase-shifted Lorentzian. (a, b) KG-1 for the liquids of the first and of the second instrument; dashed line, unity; grey band, the fundamental. (c) KG-3: liquid-to-water shift ratio at the same overtone, $R_{f,n}$ (filled) and $R_{\Gamma,n}$ (open), $n$ = 3--9, against the tabulated $\sqrt{\rho\eta}/\sqrt{\rho\eta}_w$ (isopropanol at 25 \textdegree{}C; glucose \citep{CRC84}); line, identity. Below, the deviation in percent.}
+\caption{Kanazawa--Gordon tests, phase-shifted Lorentzian. (a, b) KG-1 for the liquids of the first and of the second instrument; dashed line, unity; error bars, grey band and asterisk as in Fig. 6. (c) KG-3: liquid-to-water shift ratio at the same overtone, $R_{f,n}$ (filled, drawn slightly to the left) and $R_{\Gamma,n}$ (open, to the right), $n$ = 3--9 by marker, against the tabulated $\sqrt{\rho\eta}/\sqrt{\rho\eta}_w$ (isopropanol at 25 \textdegree{}C; glucose \citep{CRC84}); line, identity. Below, the deviation in percent. Bars and boxes, change of the reference for $\pm$2 K on that liquid alone.}
 \end{figure}
 
 \subsection{Rotation angle}
 
-The fitted angle depends mainly on the frequency and little on the load (Fig. 8): it grows in magnitude from about $-$8\textdegree{} at 5 MHz to about $-$28\textdegree{} at 45 MHz in air on both instruments, repeats within a few tenths of a degree over almost every plateau, and changes by about 2\textdegree{} between liquids. It is not a constant, however: it differs between air and liquid by several degrees on some overtones and between the two boards by up to 5\textdegree{} (SI S5, Table S9). Since $\varphi$ is fitted on every sweep, these changes do not enter $f_\mathrm{res}$ and $\Gamma$: no calibration of $\varphi$ is needed, and no fixed value may be assumed.
+The fitted angle depends mainly on the frequency and little on the load (Fig. 8): it grows in magnitude from about $-$8\textdegree{} at 5 MHz to about $-$28\textdegree{} at 45 MHz in air on both instruments, repeats within a few tenths of a degree over almost every plateau, and changes by about 2\textdegree{} between liquids. It is not a constant, however: it differs between air and liquid by several degrees on some overtones and between the two boards by up to 5\textdegree{} (SI S5, Table S10). Since $\varphi$ is fitted on every sweep, these changes do not enter $f_\mathrm{res}$ and $\Gamma$: no calibration of $\varphi$ is needed, and no fixed value may be assumed.
 
 \begin{figure}[htbp]\centering
 \includegraphics[width=0.6\linewidth]{figures/fig08_phi.pdf}
-\caption{Fitted rotation angle against frequency, both instruments: air (open symbols, dashed) and mean over the liquids (filled symbols, solid; bar, range between liquids).}
+\caption{Fitted rotation angle against frequency, both instruments: air (open symbols, dashed) and mean over the liquids (filled symbols, solid; bar, range between the liquid means; the scatter within a plateau is at most 0.2\textdegree{}, except 2.5\textdegree{} on the plateau with the sweep on the fold threshold).}
 \end{figure}
 
 \section{Discussion}
@@ -224,23 +226,27 @@ With the fit, the shifts agree closely with the Kanazawa--Gordon response of New
 
 \section*{Supplementary Materials}
 
-The Supporting Information contains: S1 literature comparison; S2 small-load approximation and Kanazawa--Gordon checks; S3 phase reading, fold and locus; S4 closed-form biases; S5 fitting, gate and repeatability; S6 forward model and resistive standards; S7 firmware effects (carry-over and frequency steps); S8 magnitude-channel estimator and production datalogs; S9 glucose series; S10 Tables S1--S12; S11 further experiments; S12 bill of materials.
+The Supporting Information contains: S1 literature comparison; S2 small-load approximation and Kanazawa--Gordon checks; S3 phase reading, fold and locus; S4 closed-form biases; S5 fitting, gate and repeatability; S6 forward model and resistive standards; S7 firmware effects (carry-over and frequency steps); S8 magnitude-channel estimator and production datalogs; S9 glucose series; S10 Tables S2--S13; S11 further experiments; S12 bill of materials.
 
 \section*{Author Contributions}
 
-\noindent\emph{To be completed (CRediT taxonomy).}
+The two authors contributed equally to this work.
 
 \section*{Funding}
 
-\noindent\emph{To be completed.}
+This research received no external funding.
 
 \section*{Data Availability Statement}
 
-The reconstruction and the estimators are implemented in the instrument software of the openQCM NEXT repository, \texttt{impedance-analysis} branch (\texttt{software/\allowbreak{}openQCM/\allowbreak{}processors/\allowbreak{}impedanceChain.py}, \texttt{software/\allowbreak{}openQCM/\allowbreak{}core/\allowbreak{}lorentzian.py}), together with the firmware. Raw sweeps and datalogs are in \texttt{research/\allowbreak{}air-ipa-water-1920-2026-09-11/\allowbreak{}} (first instrument) and \texttt{research/\allowbreak{}glucose-2024-05-29/\allowbreak{}} (second instrument); the open, short and 50 $\Omega$ sweeps of the first instrument are in \texttt{research/\allowbreak{}osl-125MHz-2026-09-03/\allowbreak{}}, and none exist for the second. \texttt{research/\allowbreak{}paper/\allowbreak{}analysis/\allowbreak{}} contains the plateau statistics, the Kanazawa--Gordon tests, the sensitivity and uncertainty analyses and the figures, all regenerated by \texttt{reproduce.py} (results in \texttt{results/\allowbreak{}v2/\allowbreak{}}), and an independent re-implementation of the chain written from the equations, which reproduces the full-grid fit of the instrument code to $10^{-5}$ Hz. Repository: https://github.com/openQCM/openqcm-next.
+The reconstruction and the estimators are implemented in the instrument software of the openQCM NEXT repository, \texttt{impedance-analysis} branch (\texttt{software/\allowbreak{}openQCM/\allowbreak{}processors/\allowbreak{}impedanceChain.py}, \texttt{software/\allowbreak{}openQCM/\allowbreak{}core/\allowbreak{}lorentzian.py}), together with the firmware. Raw sweeps and datalogs are in \texttt{research/\allowbreak{}air-ipa-water-1920-2026-09-11/\allowbreak{}} (first instrument) and \texttt{research/\allowbreak{}glucose-2024-05-29/\allowbreak{}} (second instrument); the open, short and 50 $\Omega$ sweeps of the first instrument are in \texttt{research/\allowbreak{}osl-125MHz-2026-09-03/\allowbreak{}}, and none exist for the second. The run of the first instrument, as logged by the instrument with the conductance maximum, is also shown on the product page of the manufacturer \citep{openQCMNEXTProduct}. \texttt{research/\allowbreak{}paper/\allowbreak{}analysis/\allowbreak{}} contains the plateau statistics, the Kanazawa--Gordon tests, the sensitivity and uncertainty analyses and the figures, all regenerated by \texttt{reproduce.py} (results in \texttt{results/\allowbreak{}v2/\allowbreak{}}), and an independent re-implementation of the chain written from the equations, which reproduces the full-grid fit of the instrument code to $10^{-5}$ Hz. The software, the firmware and the analysis code are released under the GNU General Public License, version 3 or later; the data and the texts under CC BY 4.0; the schematic under CC BY-SA 4.0. Repository: https://github.com/openQCM/openqcm-next.
+
+\section*{Acknowledgments}
+
+The authors thank Qifeng Wang (Northwestern University) for the contribution to the initial, preliminary work on impedance analysis with the openQCM NEXT circuit, which was greatly appreciated.
 
 \section*{Conflicts of Interest}
 
-\noindent\emph{To be completed.}
+Marco Mauro and Raffaele Battaglia are co-founders of the openQCM project and are affiliated with Novaetech S.r.l., which develops and sells the openQCM NEXT. The authors declare no other conflicts of interest.
 
 \bibliographystyle{unsrtnat}
 \bibliography{references}

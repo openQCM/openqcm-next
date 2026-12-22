@@ -73,6 +73,9 @@ def cites(t):
 
 def inline(t):
     """Prose with inline math, citations, bold, italic, code."""
+    bold = re.split(r"(\*\*(?=\S)[^*]+(?<=\S)\*\*)", t)          # a bold span may contain math: convert its content on its own
+    if any(k % 2 and "$" in b for k, b in enumerate(bold)):
+        return "".join("\\textbf{%s}" % inline(b[2:-2]) if k % 2 else inline(b) for k, b in enumerate(bold))
     parts = re.split(r"(\$[^$]+\$)", t)
     out = []
     for k, p in enumerate(parts):
@@ -96,13 +99,17 @@ def inline(t):
     return "".join(out)
 
 
-def table_tex(lines, caption=None):
+def table_tex(lines, caption=None, cols=None):
     rows = [[c.strip() for c in l.strip().strip("|").split("|")] for l in lines if not re.match(r"^\s*\|?\s*-{3,}", l)]
     rows = [r for r in rows if not all(set(c) <= set("-: ") for c in r)]
     ncol = max(len(r) for r in rows)
     small = ncol > 7; wide = ncol >= 8
-    env = "longtable" if len(rows) > 25 or wide else "tabular"
+    env = "longtable" if len(rows) > 25 or wide or cols else "tabular"
     spec = "l" * ncol if not small else "@{}" + "l" * ncol + "@{}"
+    if cols:                                        # {cols=a,b,...}: landscape long table with wrapping columns, fractions of the line
+        assert len(cols) == ncol, "cols: %d widths for %d columns" % (len(cols), ncol)
+        wide = small = True
+        spec = "@{}" + "".join(">{\\raggedright\\arraybackslash}p{%.3f\\linewidth}" % w for w in cols) + "@{}"
     L = []
     if env == "tabular":
         # main-text tables: tabularx with wrapping columns so that long cells never overflow the line
@@ -115,6 +122,7 @@ def table_tex(lines, caption=None):
             L.append("\\begin{tabular}{%s}\\toprule" % spec)
     else:
         L.append(("\\begin{landscape}" if wide else "") + "{" + ("\\scriptsize\\setlength{\\tabcolsep}{2pt}" if small else "\\small"))
+        if cols: L.append("\\setlength{\\LTcapwidth}{\\linewidth}\\renewcommand{\\arraystretch}{1.25}")
         L.append("\\begin{longtable}{%s}" % spec)
         if caption: L.append("\\caption{%s}\\\\" % caption)
         L.append("\\toprule")
@@ -136,10 +144,13 @@ def convert(md_path, figprefix="figures/", si=False):
         end = s.index("\n---", 3); fm = s[3:end]; s = s[end + 4:]
         m = re.search(r'title:\s*"(.*)"', fm); meta["title"] = m.group(1) if m else ""
         m = re.search(r'date:\s*"(.*)"', fm); meta["date"] = m.group(1) if m else ""
+        m = re.search(r'author:\s*\n((?:\s+-\s*".*"\n)+)', fm); meta["authors"] = re.findall(r'"(.*)"', m.group(1)) if m else []
+        for key in ("affiliation", "correspondence"):
+            m = re.search(key + r':\s*"(.*)"', fm); meta[key] = m.group(1) if m else ""
         m = re.search(r"abstract:\s*\|\n((?:  .*\n?)+)", fm); meta["abstract"] = " ".join(l.strip() for l in m.group(1).splitlines()) if m else ""
     out = []
     blocks = re.split(r"\n\s*\n", s.strip())
-    pending_caption = None
+    pending_caption = pending_cols = None
     for b in blocks:
         b = b.strip()
         if not b:
@@ -148,7 +159,7 @@ def convert(md_path, figprefix="figures/", si=False):
             t = b[2:].strip(); t = re.sub(r"^(\d+|S\d+)\.\s*", "", t)
             if t.lower().startswith("references"):
                 continue
-            star = "*" if t.lower().startswith(("data and code", "references", "supplementary materials", "author contributions", "funding", "data availability", "conflicts of interest")) else ""   # MDPI back matter: unnumbered
+            star = "*" if t.lower().startswith(("data and code", "references", "supplementary materials", "author contributions", "funding", "data availability", "acknowledgments", "conflicts of interest")) else ""   # MDPI back matter: unnumbered
             out.append("\\section%s{%s}" % (star, inline(t)))
         elif b.startswith("## "):
             t = b[3:].strip(); t = re.sub(r"^\d+\.\d+\s*", "", t)
@@ -173,8 +184,10 @@ def convert(md_path, figprefix="figures/", si=False):
             sub = "si/" if "/si/" in path else ""
             out.append("\\begin{figure}[htbp]\\centering\n\\includegraphics[width=%s\\linewidth]{%s%s%s}\n\\caption{%s}\n\\end{figure}" % (wfrac or "", figprefix, sub, fn, inline(cap)))
         elif b.startswith("|"):
-            out.append(table_tex(b.splitlines(), pending_caption)); pending_caption = None
+            out.append(table_tex(b.splitlines(), pending_caption, pending_cols)); pending_caption = pending_cols = None
         elif re.match(r"^\*\*Table S?\d+\.\*\*", b):
+            m = re.search(r"\s*\{cols=([0-9.,]+)\}$", b)
+            if m: pending_cols = [float(w) for w in m.group(1).split(",")]; b = b[:m.start()]
             pending_caption = inline(re.sub(r"^\*\*Table S?\d+\.\*\*\s*", "", b))
         elif re.match(r"^(\d+\.|-)\s", b):
             items = re.split(r"\n(?=(?:\d+\.|-)\s)", b)
@@ -204,7 +217,7 @@ PREAMBLE = r"""\documentclass[11pt,a4paper]{article}
 \setlength{\tabcolsep}{3pt}
 \setlength{\emergencystretch}{3em}
 \title{%s}
-\author{openQCM NEXT impedance-analysis working group\thanks{Author list and affiliations to be finalised.}}
+\author{%s}
 \date{%s}
 \begin{document}
 \maketitle
@@ -218,7 +231,10 @@ def write(md, tex, figprefix="figures/", si=False, review=False):
     meta, body = convert(md, figprefix, si)
     title = inline(meta.get("title", ""))
     date = meta.get("date", "") + (", review copy with line numbers" if review else "")
-    head = PREAMBLE % (os.path.basename(md), title, esc_text(date))
+    author = " \\and ".join(esc_text(a) for a in meta["authors"])
+    if meta["affiliation"]: author += "\\\\[3pt]\\normalsize " + esc_text(meta["affiliation"])
+    if meta["correspondence"]: author += "\\\\\\normalsize Correspondence: " + esc_text(meta["correspondence"])
+    head = PREAMBLE % (os.path.basename(md), title, author, esc_text(date))
     if review:
         head = head.replace("\\usepackage{hyperref}\n", REVIEW + "\\usepackage{hyperref}\n").replace("\\begin{document}\n", "\\begin{document}\n\\linenumbers\n")
     if si:                                          # SI numbering: Section S1, Fig. S1, Table S1, as cited in the text
