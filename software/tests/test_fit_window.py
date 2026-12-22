@@ -34,7 +34,6 @@ class FakeWorker(object):
         self.b = [None] * n
         self.fr = [0.0] * n
         self.gam = [0.0] * n
-        self.delta = [0.0] * n
         self.fit = [None] * n
 
     def ship(self, idx, fres, gamma, phi_deg, gmax_S, g_off_S, source="fit", reason="ok",
@@ -52,7 +51,7 @@ class FakeWorker(object):
         G_mS = G * 1e3; baseline = float(np.mean(G_mS[:100])); keep = np.abs(f - f_arg) <= 3 * gam_hh
         self.f[idx] = f[keep]; self.g[idx] = (G_mS - baseline)[keep]; self.b[idx] = (B * 1e3)[keep]
         pub_f, pub_g = (fres, gamma) if source == "fit" else (f_arg, gam_hh)
-        self.fr[idx] = pub_f; self.gam[idx] = pub_g; self.delta[idx] = 4.1 if idx < 3 else 0.0
+        self.fr[idx] = pub_f; self.gam[idx] = pub_g
         nan = float("nan")
         if mode == "argmax":          # a STANDARD run: the process shipped no fit numbers, but G and B as always
             self.fit[idx] = dict(f_argmax=f_arg, gamma_hh=gam_hh, fres=nan, gamma=nan, phi_deg=nan,
@@ -72,7 +71,6 @@ class FakeWorker(object):
     def get_F_G_values_buffer(self, idx): return self.f[idx]
     def get_fr_G_buffer(self, idx): return self.fr[idx]
     def get_gamma_G_buffer(self, idx): return self.gam[idx]
-    def get_delta_G_buffer(self, idx): return self.delta[idx]
     def get_fit_G_buffer(self, idx): return self.fit[idx]
 
 
@@ -115,17 +113,13 @@ class FitWindowTests(unittest.TestCase):
 
     def test_the_table_reports_the_source_and_the_published_pair(self):
         t = self.win.table
-        self.assertTrue(t.item(2, 1).text().startswith("fit"))
-        self.assertIn("41 fit / 0 fallback", t.item(2, 1).text())
-        self.assertEqual(t.item(2, 2).text(), "24972090.0")
-        self.assertEqual(t.item(2, 3).text(), "1646.0")
-        self.assertEqual(t.item(2, 5).text(), "-24.0")
-        self.assertEqual(t.item(2, 6).text(), "0.21")
-        self.assertTrue(t.item(3, 1).text().startswith("FALLBACK: rms 7.3 %"))
-        self.assertEqual(float(t.item(3, 2).text()), self.w.fr[3])           # the fallback pair is what is published
-        self.assertEqual(t.item(4, 1).text(), "maximum of G (no fit shipped)")
-        self.assertEqual(t.item(0, 9).text(), "+4.10")
-        self.assertEqual(t.item(4, 9).text(), "no fold")
+        row = lambda i: [t.item(i, c).text() for c in range(t.columnCount())]
+        self.assertEqual(row(2), ["5", "24972090.0", "1646.0", "131.83", "-24.0", "0.21", "fit"])
+        self.assertEqual(t.item(2, 6).toolTip(), "41 sweeps by the fit, 0 by the maximum of G")
+        self.assertEqual(t.item(3, 6).text(), "max of G, fit rejected")
+        self.assertIn("rms 7.3 % of range > 5 %", t.item(3, 6).toolTip())
+        self.assertEqual(float(t.item(3, 1).text()), self.w.fr[3])           # the fallback pair is what is published
+        self.assertEqual(row(4)[4:], ["-", "-", "max of G"])                 # no fit shipped
 
     def test_the_visible_tab_draws_the_published_marker_at_zero_and_the_window(self):
         self.win._tabs.setCurrentIndex(2)
@@ -148,9 +142,9 @@ class FitWindowTests(unittest.TestCase):
         w = FakeWorker(); w.ship(1, 14988740.0, 76.0, -14.5, 19e-3, 1.0e-3, mode="argmax")
         win = W.ImpedanceFitWindow(w, 5, theme_name="light"); win._tick()
         try:
-            self.assertTrue(win.table.item(1, 1).text().startswith("STANDARD"))
-            self.assertEqual(win.table.item(1, 5).text(), "-")           # no phi in a standard run
-            self.assertEqual(float(win.table.item(1, 2).text()), w.fr[1])
+            self.assertEqual(win.table.item(1, 6).text(), "max of G")
+            self.assertEqual(win.table.item(1, 4).text(), "-")           # no phi in a standard run
+            self.assertEqual(float(win.table.item(1, 1).text()), w.fr[1])
             win._tabs.setCurrentIndex(1)
             x, y = win._panes[1].curveFit.getData()
             self.assertTrue(x is None or len(x) == 0)
@@ -308,7 +302,7 @@ class FitWindowTests(unittest.TestCase):
         np.testing.assert_array_equal(before if before is not None else np.array([]),
                                       after if after is not None else np.array([]))
         # but its row in the table did move: the numbers are collected for all
-        self.assertIn("2 fallback", self.win.table.item(3, 1).text())
+        self.assertIn("2 by the maximum of G", self.win.table.item(3, 6).toolTip())
 
     def test_the_table_sits_under_a_movable_divider_and_can_be_collapsed(self):
         sp = self.win._splitter

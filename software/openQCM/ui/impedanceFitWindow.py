@@ -8,9 +8,9 @@ the exact conductance G(f) the process shipped, the phase-shifted Lorentzian the
 process FITTED to it (core/lorentzian.py) drawn from the parameters it shipped,
 the published f_res, the maximum of G that is the fallback, the ±band·Γ window the
 fit ran on, the residual, and the susceptance B(f) beneath; on the right the
-admittance locus B vs G. A table with the numbers of every overtone: which
-estimator was published, f_res, Γ, D, φ, rms, the fallback pair, the phase offset
-δ the chain applied.
+admittance locus B vs G. Under them a table with one row per overtone: f_res, Γ
+and D as published, φ and rms of the fit, and whether the pair is the fit's or the
+maximum of G (why, and how many times, in the tooltip of that cell).
 
 B and the locus are the measurement as shipped. One drawing aid is added on the
 locus, and it is the only thing in this window that is not a shipped number: a
@@ -68,8 +68,10 @@ from openQCM.ui import admittanceCircle as circ
 
 TAG = "[ImpedanceFit]"
 
-COLUMNS = ("n", "published by", "f_res [Hz]", "Gamma [Hz]", "D [ppm]", "phi [deg]",
-           "rms [% range]", "f argmax [Hz]", "Gamma half height [Hz]", "delta [deg]")
+# The published result, the two numbers the fit is judged on, and where the pair came
+# from. The reason of a rejection and the counts are the tooltip of the last column.
+COLUMNS = ("n", "f_res [Hz]", "Γ [Hz]", "D [ppm]", "φ [deg]", "rms [% of range]", "source")
+COL_PHI, COL_RMS, COL_SOURCE = 4, 5, 6
 
 # Colour of everything DERIVED from the measurement (the fit, the published
 # marker): Raw Data View paints the sweep in the overtone's colour and the
@@ -354,7 +356,7 @@ class ImpedanceFitWindow(QtWidgets.QWidget):
 
         self.setWindowTitle("openQCM NEXT — live fit (what the acquisition publishes)")
         # sized so that the locus pane is about square at the default split:
-        # 1180 x 860 minus the toolbar and a 200 px table leaves ~600 px for the
+        # 1180 x 860 minus the toolbar and a 170 px table leaves ~630 px for the
         # plots, and the locus gets ~480 of the 1180 in width
         self.resize(1180, 860)
 
@@ -369,7 +371,7 @@ class ImpedanceFitWindow(QtWidgets.QWidget):
         top.addWidget(self.lblStatus)
         # ⚠️ In a STANDARD run (measurement method "Max / half width of G") the
         # process runs no fit: this window then shows the measured G with the
-        # published maximum, and the table says "STANDARD". The fit appears only
+        # published maximum, and the table says "max of G". The fit appears only
         # in a PS Lorentzian run, and only as the process shipped it.
 
         self._tabs = QtWidgets.QTabWidget()
@@ -402,43 +404,21 @@ class ImpedanceFitWindow(QtWidgets.QWidget):
             self.table.item(row, 0).setText(str(2 * row + 1))
         self.table.clicked.connect(lambda i: self._tabs.setCurrentIndex(i.row()))
 
-        lo, hi = Constants.PSL_GAMMA_RATIO
-        note = QtWidgets.QLabel(
-            "Everything here is what the acquisition process used: G as shipped (mS, constant "
-            "baseline removed), the phase-shifted Lorentzian it fitted on the ±%.0fΓ window "
-            "(dashed, evaluated from the shipped parameters; nothing is refitted here), the "
-            "published f_res and the maximum of G, which is the fallback. Γ is the half width at "
-            "half maximum; D = 2Γ/f_res.  THE GATE, Constants.PSL_*: the fit is published when "
-            "rms ≤ %.0f %% of the range of G, |φ| ≤ %.0f° and Γ is within %.1f–%.1f× the half-height "
-            "width; otherwise the maximum of G is published, the sweep is counted as a fallback and "
-            "a line goes to the System Log. These three limits are parameters of the measurement.  "
-            "δ is the phase offset the chain applied (\"no fold\": the phase never crossed zero)."
-            % (Constants.PSL_BAND_GAMMA, 100.0 * Constants.PSL_RMS_MAX,
-               Constants.PSL_PHI_MAX_DEG, lo, hi))
-        note.setWordWrap(True)
-        note.setStyleSheet("color: %s; font-size: 11px;" % self._palette["muted"])
-
-        # The table and its note sit under a movable divider, so the plots can be
-        # given the whole window and the table dragged shut (Marco, 2026-09-16).
-        self._below = QtWidgets.QWidget()
-        below = QtWidgets.QVBoxLayout(self._below)
-        below.setContentsMargins(0, 0, 0, 0)
-        below.setSpacing(4)
-        below.addWidget(self.table)
-        below.addWidget(note)
+        # The table sits under a movable divider, so the plots can be given the
+        # whole window and the table dragged shut (Marco, 2026-09-16).
 
         self._splitter = QtWidgets.QSplitter(QtCore.Qt.Vertical)
         self._splitter.setObjectName("fitSplitter")
         self._splitter.setChildrenCollapsible(True)
         self._splitter.addWidget(self._tabs)
-        self._splitter.addWidget(self._below)
+        self._splitter.addWidget(self.table)
         # the plots keep the room when the window is resized; the table can be
         # collapsed to nothing by dragging the handle down
         self._splitter.setStretchFactor(0, 1)
         self._splitter.setStretchFactor(1, 0)
         self._splitter.setCollapsible(0, False)
         self._splitter.setCollapsible(1, True)
-        self._splitter.setSizes([600, 200])
+        self._splitter.setSizes([630, 170])
 
         lay = QtWidgets.QVBoxLayout(self)
         lay.addLayout(top)
@@ -551,16 +531,12 @@ class ImpedanceFitWindow(QtWidgets.QWidget):
         f_pub = float(self.worker.get_fr_G_buffer(idx))
         gam_pub = float(self.worker.get_gamma_G_buffer(idx))
         try:
-            delta = float(self.worker.get_delta_G_buffer(idx))
-        except Exception:
-            delta = float("nan")
-        try:
             fit = self.worker.get_fit_G_buffer(idx)
         except Exception:
             fit = None
         self._last[idx] = dict(f=np.asarray(f, dtype=float), g=np.asarray(g, dtype=float),
                                b=None if b is None else np.asarray(b, dtype=float),
-                               f_pub=f_pub, gam_pub=gam_pub, delta=delta, fit=fit)
+                               f_pub=f_pub, gam_pub=gam_pub, fit=fit)
         self._update_row(idx, self._last[idx])
         return True
 
@@ -570,40 +546,34 @@ class ImpedanceFitWindow(QtWidgets.QWidget):
         fit = d["fit"]
         f_pub, gam_pub = d["f_pub"], d["gam_pub"]
         D = 2.0 * gam_pub / f_pub * 1e6 if f_pub else float("nan")
-        delta_txt = ("-" if not circ.finite(d["delta"]) else
-                     "no fold" if d["delta"] == 0.0 else "%+.2f" % d["delta"])
-        standard = circ.no_fit_mode(fit)
-        if fit is None or standard:
-            vals = ("%d" % (2 * idx + 1),
-                    "LEGACY run: logged from the amplitude; G maximum shown"
-                    if standard and fit.get("mode") == "legacy" else
-                    "STANDARD: maximum of G, half-height width" if standard
-                    else "maximum of G (no fit shipped)",
-                    "%.1f" % f_pub, "%.1f" % gam_pub, "%.2f" % D, "-", "-",
-                    "%.1f" % f_pub, "%.1f" % gam_pub, delta_txt)
-            colour = self._palette["text"] if standard else self._palette["muted"]
+        ok, _, bad = self.GRADES[self.theme]
+        phi = rms = tip = ""
+        if circ.no_fit_mode(fit):
+            legacy = fit.get("mode") == "legacy"
+            source = "max of G, not logged" if legacy else "max of G"
+            tip = "legacy run: F and D in the datalog come from the amplitude" if legacy else ""
+            colour = self._palette["text"]
+        elif fit is None:
+            source, colour = "max of G", self._palette["muted"]
         else:
-            src = ("fit  (%d fit / %d fallback)" % (fit["used"], fit["fallback"])
-                   if fit["source"] == "fit" else
-                   "FALLBACK: %s  (%d fit / %d fallback)"
-                   % (fit["reason"], fit["used"], fit["fallback"]))
-            vals = ("%d" % (2 * idx + 1), src,
-                    "%.1f" % f_pub, "%.1f" % gam_pub, "%.2f" % D,
-                    "%+.1f" % fit["phi_deg"] if circ.finite(fit["phi_deg"]) else "-",
-                    "%.2f" % (100.0 * fit["rms_rel"]) if circ.finite(fit["rms_rel"]) else "-",
-                    "%.1f" % fit["f_argmax"], "%.1f" % fit["gamma_hh"], delta_txt)
-            colour = (self.GRADES[self.theme][0] if fit["source"] == "fit"
-                      else self.GRADES[self.theme][2])
-        for col, v in enumerate(vals):
+            by_fit = fit["source"] == "fit"
+            source, colour = ("fit", ok) if by_fit else ("max of G, fit rejected", bad)
+            tip = "%d sweeps by the fit, %d by the maximum of G" % (fit["used"], fit["fallback"])
+            if not by_fit:
+                tip = "%s\n%s" % (fit["reason"], tip)
+            phi = "%+.1f" % fit["phi_deg"] if circ.finite(fit["phi_deg"]) else ""
+            rms = "%.2f" % (100.0 * fit["rms_rel"]) if circ.finite(fit["rms_rel"]) else ""
+        for col, v in enumerate(("%d" % (2 * idx + 1), "%.1f" % f_pub, "%.1f" % gam_pub,
+                                 "%.2f" % D, phi or "-", rms or "-", source)):
             self.table.item(idx, col).setText(v)
-        self.table.item(idx, 1).setForeground(QtGui.QColor(colour))
-        self.table.item(idx, 1).setTextAlignment(QtCore.Qt.AlignLeft | QtCore.Qt.AlignVCenter)
-        if fit is not None and circ.finite(fit["rms_rel"]):
-            rms = 100.0 * fit["rms_rel"]
+        self.table.item(idx, COL_SOURCE).setForeground(QtGui.QColor(colour))
+        self.table.item(idx, COL_SOURCE).setToolTip(tip)
+        if rms:
             lim = 100.0 * Constants.PSL_RMS_MAX
-            self.table.item(idx, 6).setForeground(QtGui.QColor(self._grade(rms, 0.4 * lim, lim)))
-        if fit is not None and circ.finite(fit["phi_deg"]):
-            self.table.item(idx, 5).setForeground(QtGui.QColor(
+            self.table.item(idx, COL_RMS).setForeground(
+                QtGui.QColor(self._grade(100.0 * fit["rms_rel"], 0.4 * lim, lim)))
+        if phi:
+            self.table.item(idx, COL_PHI).setForeground(QtGui.QColor(
                 self._grade(abs(fit["phi_deg"]), 0.5 * Constants.PSL_PHI_MAX_DEG,
                             Constants.PSL_PHI_MAX_DEG)))
 
