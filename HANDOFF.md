@@ -681,7 +681,7 @@ MAG/PHASE signals (software post-processing; same firmware/protocol as the class
   test bug `d3e2747`, R1 pipeline `d5e79c1` (`analysis/reproduce.py`, `compare_results.py`), review analyses
   `dc75e9b` `8b15843` (`notes/review_analyses_v0.5.md`), text **v0.5** `1ab55d5` and regenerated outputs `59f7c52`, all done
   2026-12-21; review versioned `47d0aba`. Main text then simplified (`782a189`, details to the SI, body ≈3140 words). Still open from the
-  review: SI S1 table inline, Table 1 per-entry sources, back matter, licence + release tag, R9.3 figure items.
+  review: SI S1 table inline, Table 1 per-entry sources, back matter, release tag (not for now), R9.3 figure items; licence settled 2026-12-22, §6.
   v0.3 archived and zipped in
   `~/Documents/openqcm-paper-backup_v0.3_2aa144d_2026-12-21.zip`. The v0.3 entry below still describes the pipeline.
 - **Manuscript v0.3** (2026-12-18, `f67d6dc`): `research/paper/` — main text for Sensors (MDPI, Communication), SI,
@@ -1354,6 +1354,9 @@ selectable).
 
 ## 6. Conventions and gotchas
 
+- **Licences** (Marco, 2026-12-22): code and firmware GPL-3.0-or-later (`LICENSE`), data and texts CC BY 4.0, schematic
+  CC BY-SA 4.0 (`LICENSES/`). `LICENSING.md` is the same file on both branches: a new third-party library or data sheet
+  goes in its table, with the licence its authors gave it.
 - **PyQt5 = 5.9.2 is mandatory**: the GUI uses the classic `QtGui` widget namespace
   (`QtGui.QMainWindow`, `QtGui.QPushButton`…); PyQt5 ≥5.11 moves widgets to `QtWidgets` and breaks the
   app. **Python 3.9.12**. Tested on macOS Intel and Apple Silicon. Conda is the reproducible route

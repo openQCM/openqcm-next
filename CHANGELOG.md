@@ -5,6 +5,13 @@ Conventional Commits. Versions are marked by Git tags.
 
 ## [Unreleased] — `impedance-analysis`
 
+### Docs — licences (2026-12-22)
+
+`1a8f458` (on `main` as `2e6af3f`), `884bc9f`. Marco's decision: code and firmware GPL-3.0 (or later, as the existing headers and
+`software/docs/LICENSE.txt` already say), data and texts CC BY 4.0, schematic CC BY-SA 4.0. `LICENSE` is the verbatim
+GPL text; `LICENSING.md` maps content to licence and lists the third-party files that keep their own (three firmware
+libraries, data sheets, the Johannsmann 2021 excerpt). README and `docs/schematic/README.md` point there.
+
 ### Research — paper: real sweep step, bill of materials; as-built schematic (2026-12-22)
 
 `b003026`: §2.1 says "nominal step of 1 Hz" and SI S7 gives the DDS rounding of firmware up to `0.1.5d` and its effect on
