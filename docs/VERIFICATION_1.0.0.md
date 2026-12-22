@@ -8,6 +8,23 @@ by Marco before the run, not after.
 
 ✅ passed · ⏳ to run · ⚠️ open, needs a decision
 
+## Next session — start here
+
+Postponed by Marco on 2026-12-22 for lack of time. Ask before starting a run on the instrument.
+
+1. **Decisions (Marco).**
+   - The *proposed* limits of B3 and B5: F within 1 ppm, D within 3 %.
+   - F2: START refuses a measurement when no Peak Detection was made, and says so. Yes or no; small change, not in the measurement code.
+   - Linux (C4): try it, or take it out of the README badge.
+2. **Runs Claude can do alone: B2, B3, B4, B7 (the 20 START/STOP).** Needed: the program closed (port free), the crystal in air,
+   the temperature control on, one night for B2. STOP turns the temperature control off: switch it on again between runs.
+3. **Runs that need Marco's hands: B5 (crystal out and back), B6 (liquids), B7 (cable), B8, B9.** B6 matters most: firmware `0.1.5e` and the
+   new default method have not seen a liquid yet. B5 decides whether the sweep window needs the "hold" rule, that is rc.2.
+4. **Windows (C1–C3)**, then the release steps (D).
+
+Clean-up listed on 2026-12-22 and not decided: old `.hex` files of 0.1.5 and 0.1.5a, seven copies of `favicon.ico`, "shipped" and
+"STANDARD" in the live fit window, "Monitoring Monitoring!" in the status bar, D1…D9 on the readout card while it shows Γ, service lines in the log.
+
 ## A. Without the instrument
 
 | # | Check | Passes when | Result (2026-12-22) |
@@ -27,7 +44,7 @@ by Marco before the run, not after.
 | B1 | Peak Detection, 5 MHz crystal | five overtones found, the first START measures on all five | ✅ 2026-12-22 16:06 |
 | B2 | Multiscan, PS Lorentzian, air, one night (≥ 12 h) | one row per cycle, no NaN, no gap longer than two cycles, no steady memory growth, descriptors back to ≤ 21 before the next START, log ≤ 4 files of 1 MB | ⏳ first 16 min: 118 rows, step 7.93–8.34 s, no NaN, no rejected fit |
 | B3 | Single mode, PS Lorentzian, n = 1, 3, 5, 7, 9, 5 min each, TEC on | *proposed:* F within 1 ppm and D within 3 % of the multiscan at the same set point | ⏳ |
-| B4 | Maximum of G and Legacy, multiscan and single, 5 min each | files `_max` and `_legacy`, no error in the log | ⏳ Legacy multiscan started 2026-12-22 16:43 |
+| B4 | Maximum of G and Legacy, multiscan and single, 5 min each | files `_max` and `_legacy`, no error in the log | ⏳ Legacy multiscan ✅ 2026-12-22: 37 min, 273 rows, step 7.87–8.34 s, no NaN, no error. The other three to run |
 | B5 | **Lost resonance**: single mode, crystal out for 20 sweeps, then back; the same in multiscan | *proposed:* F back within 1 ppm without STOP | ⏳ simulation: the window drifts 1–2 kHz per sweep and in one case of three never comes back. A failure decides the "hold the window" rule and gives rc.2 |
 | B6 | Air → water → isopropanol → air, as on 2026-09-11 | Δf and ΔΓ within 8 % of Kanazawa–Gordon on n = 3–9 | ⏳ firmware `0.1.5e` and the new default have not seen a liquid yet |
 | B7 | START/STOP 20 times; USB cable pulled out during a run | no crash, descriptors constant, message shown, reconnection works, datalog closed | ⏳ |

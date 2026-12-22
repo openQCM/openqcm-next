@@ -620,6 +620,7 @@ as the reset sweep sums did with `0.1.5d`).
 **First release** (Marco, 2026-12-22): it comes from this branch, as `1.0.0`. A major because F, D and Peak Detection changed and
 the data are no longer directly comparable with 0.1.5. `Constants.app_version` is the only place that holds the version: window
 title, About, update check. State of the checks and findings: [`docs/VERIFICATION_1.0.0.md`](docs/VERIFICATION_1.0.0.md).
+**Next session: its section "Next session — start here"** (three decisions, then the runs on the instrument).
 - **Update check** (`common/updateCheck.py`, `b3ab3ee`): standard library, announces only a newer version, a release candidate comes
   before its release, no page never stops the launch. `pandas` is no longer a dependency.
 - **Program log**: `logged_data/openqcm-next.log`, 1 MB and three old files (`b66e127`; before, `openQCM Next Python SW.log`, without a limit).
