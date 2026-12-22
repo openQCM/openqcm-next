@@ -546,7 +546,11 @@ Selected planned work (non-exhaustive):
 
 ## License
 
-This project is distributed under the [GNU General Public License v3.0](https://www.gnu.org/licenses/gpl-3.0). See the license text under `software/openQCM/docs/`.
+- Software, firmware and analysis scripts: [GNU General Public License v3.0](LICENSE) or later.
+- Measured data and documentation: [CC BY 4.0](LICENSES/CC-BY-4.0.txt).
+- Electronic schematic (`docs/schematic/`): [CC BY-SA 4.0](LICENSES/CC-BY-SA-4.0.txt).
+
+Details and third-party material: [`LICENSING.md`](LICENSING.md).
 
 ---
 

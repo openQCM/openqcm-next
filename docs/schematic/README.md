@@ -45,3 +45,7 @@ connected to P2-3 only, as in the original. The paths inside `reconstruction-rep
   (SOT-363). Unresolved.
 - KiCad footprints are empty (the original names are in `Source_Footprint`) and there is no PCB layout.
 - Off-board parts (Teensy 4.0, sensor module with Peltier element and thermistor, fan, supply) are not in the schematic.
+
+## Licence
+
+CC BY-SA 4.0 ([text](../../LICENSES/CC-BY-SA-4.0.txt)); attribution and the licences of the rest of the repository in [`LICENSING.md`](../../LICENSING.md).
