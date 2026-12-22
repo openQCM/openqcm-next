@@ -51,6 +51,7 @@ from openQCM.common.logger import Logger as Log
 from openQCM.common import sweepDump as SweepDump
 from openQCM.common import runtimeFiles
 from openQCM.common import fdLimit
+from openQCM.common import updateCheck
 from openQCM.common.tecStatus import decode_error_register
 from openQCM.common.tecReset import reset_sequence
 
@@ -62,6 +63,7 @@ import tempfile
 import re
 
 import time
+from http.client import HTTPException
 from types import SimpleNamespace
 from numpy import loadtxt
 
@@ -276,8 +278,6 @@ class MainWindow(QtGui.QMainWindow):
         self._tec_reset_pending_until = 0.0
         # GUI: intended state of the single Temperature ON/OFF toggle
         self._tec_on = False
-
-        self._internet_connected = False
 
         # Reference (zero) of the F/D plots, and plot display options
         self._reference_flag = False
@@ -4927,59 +4927,36 @@ class MainWindow(QtGui.QMainWindow):
         self._reference_value_frequency_array = [0, 0, 0, 0, 0]
         self._reference_value_dissipation_array = [0, 0, 0, 0, 0]
 
-    def internet_on(self):
-       """True when https://openqcm.com/ answers within 2 s."""
-       from urllib.request import urlopen
-       try:
-           url = "https://openqcm.com/"
-           urlopen(url, timeout = 2)
-           return True
-       except:
-           return False
-
     def get_web_info(self, autoMode):
-        """Compare Constants.app_version with the version published on the
-        openQCM website (an HTML table read with pandas) and say when a newer
-        one exists. autoMode True = start-up check, pop-up only for an update;
-        False = Help > Software, always answers. Silent when offline."""
-        html_address_next_version = 'https://openqcm.com/shared/next/openqcm_next_software_version.html'
+        """Say when the openQCM website publishes a newer version than this one.
 
-        import pandas as pd
-        self._internet_connected = self.internet_on()
+        autoMode True = start-up: a pop-up only for a newer version. False =
+        Help > Check for Updates: always answers. No network, no page or an
+        unreadable one is a console line at start-up, never an error.
+        """
+        link = ("<br><br><a href='https://openqcm.com/openqcm-next-software/'>"
+                "openQCM NEXT software webpage</a>")
+        try:
+            published = updateCheck.published_version()
+        except (OSError, ValueError, HTTPException) as e:
+            print(TAG, "Software update check not available: {}".format(e))
+            if not autoMode:
+                PopUp.info_not_blocking_rtf(
+                    self, "Software update",
+                    "The openQCM website could not be checked.<br>"
+                    "This is version {}.".format(Constants.app_version) + link)
+            return
 
-        if self._internet_connected:
-
-            labelweb2 = 'ONLINE'
-            print (TAG,'Checking your internet connection {} '.format(labelweb2))
-
-            # row 1 of the table: software version, firmware version
-            data_frame_table = pd.read_html(html_address_next_version)
-            software_version = data_frame_table[0].iloc[1][0]
-            firmware_version = data_frame_table[0].iloc[1][1]
-
-            if (software_version != Constants.app_version):
-
-                print ("SOFTWARE UPDATE")
-                PopUp.info_not_blocking_rtf(self, "UPDATE SOFTWARE",
-                                            "Update Software new version " + str(software_version) + "<br>" + "<br>" +
-                                            "Please visit the openQCM Webpage and download the latest version of the opeQCM python software" + "<br>" + "<br>" +
-                                            "<a href='https://openqcm.com/openqcm-next-software/'>openQCM NEXT Software webpage</a>")
-
-            elif (software_version == Constants.app_version):
-                if (autoMode == True):
-                    print ("openQCM Next python software version " + str(Constants.app_version))
-                else:
-                    print ("openQCM Next python software version " + str(Constants.app_version))
-                    PopUp.info_not_blocking_rtf(self, "Software Information",
-                                                "Software Version " +  str(Constants.app_version) + "<br>"
-                                                "openQCM Next most recent software. " + "<br>"  + "<br>"
-                                                "For more info please visit " + "<br>"
-                                                "<a href='https://openqcm.com/openqcm-next-software/'>openQCM NEXT Software webpage</a>"
-                                                )
-
-        else:
-            labelweb2 = 'OFFLINE'
-            print (TAG,'Checking your internet connection {} '.format(labelweb2))
+        if updateCheck.version_key(published) > updateCheck.version_key(Constants.app_version):
+            print(TAG, "Software update available: version {}".format(published))
+            PopUp.info_not_blocking_rtf(
+                self, "Software update",
+                "Version {} is available. This is version {}.".format(
+                    published, Constants.app_version) + link)
+        elif not autoMode:
+            PopUp.info_not_blocking_rtf(
+                self, "Software update",
+                "Version {} is up to date.".format(Constants.app_version) + link)
 
     def _open_tec_current_view(self):
         """Tools > Tec Current: the TEC drive current, live (ui/tecCurrentView.py)."""

@@ -55,8 +55,9 @@ class Constants:
 
     # ---- application and firmware ----
     app_title = "openQCM Next Python SW"
-    # the string compared by the software-update check
-    app_version = '0.1.5'
+    # Software version (window title, About, update check), "X.Y.Z" or, for a
+    # release candidate, "X.Y.Z-rc.N" (common/updateCheck.version_key).
+    app_version = '1.0.0-rc.1'
     # labels of the Source combo box, in SourceType order
     app_sources = ["Peak Detection", "Single Measurement", "Multiscan Measurement"]
     app_encoding = "utf-8"
