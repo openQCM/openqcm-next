@@ -19,7 +19,7 @@ agree. The lag scales with kappa = rate / (2 pi Gamma^2).
 
 HOW (Constants.ADAPTIVE_*). One full sweep locates the resonance; it is never
 published (it lags). Then each sweep is one 'Z' command of the firmware
-(0.1.5d-SEG), its segments in this order:
+(0.1.5e-SEG), its segments in this order:
   1. coarse points (100 Hz) over the rest of the window, for the baselines:
      the phase far from the resonance, G at the low end of the window;
   2. a lead-in of 3 tau below the fine zone, for the jump's transient to die out;
@@ -87,7 +87,7 @@ class SweepPlan(object):
     """The segments of one adaptive sweep, in the order they are swept: (start,
     stop, step, dwell_us), stop included, upwards (step > 0) or downwards
     (step < 0), with a wait of dwell_us at each of its points. The firmware's 'Z'
-    command (0.1.5d-SEG) sweeps exactly these points. `fine` lists the passes of
+    command (0.1.5e-SEG) sweeps exactly these points. `fine` lists the passes of
     the fine zone, each analysed on its own."""
 
     def __init__(self, segments, fine):

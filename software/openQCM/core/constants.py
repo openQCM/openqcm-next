@@ -40,16 +40,19 @@ class Constants:
     
     # VER 0.1.5 Firmware version compatible with the current application
     # check for more information the arduino source code attached
+    # 0.1.5e (2026-12-22): the DDS tuning word is computed in 64-bit integers;
+    # 0.1.5d and earlier kept it in a float, and the output frequency sat on a
+    # grid of 0.47 Hz (5 MHz) to 3.73 Hz (35 and 45 MHz) instead of 1 Hz steps.
     # VER 0.1.5d (2026-10-02) the sweep-average sums are reset at every point;
     # 0.1.5c and earlier carried 1/500 of the previous point (+0.2 %).
-    FW_VERSION = '0.1.5d'
+    FW_VERSION = '0.1.5e'
     # VER 0.1.6G-ADAPTIVE (branch impedance-analysis-sweep-adaptive, 2026-10-25):
-    # 0.1.5d plus the segmented sweep 'Z' the adaptive sweep needs (firmware/
-    # openQCM_Next_py_0.1.5d_SEG_teensy; the no-TEC bench variant reports
-    # '0.1.5d-SEG-TEST'). Everything else is 0.1.5d, so the standard sweep runs
+    # 0.1.5e plus the segmented sweep 'Z' the adaptive sweep needs (firmware/
+    # openQCM_Next_py_0.1.5e_SEG_teensy; the no-TEC bench variant reports
+    # '0.1.5e-SEG-TEST'). Everything else is 0.1.5e, so the standard sweep runs
     # on either; the adaptive one only on a firmware that has 'Z' (checked by the
     # acquisition process at START, see core/adaptive.py).
-    FW_VERSION = '0.1.5d-SEG'
+    FW_VERSION = '0.1.5e-SEG'
     FW_SEGMENTED_TAG = '-SEG'
 
     # VER 0.1.5c the board sweeps once per command and reads serial only at the

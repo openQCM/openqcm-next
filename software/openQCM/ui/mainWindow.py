@@ -1473,7 +1473,7 @@ class MainWindow(QtGui.QMainWindow):
                    if reported.endswith(Constants.FW_VERSION_TEST_SUFFIX)
                    else "")
         # VER 0.1.6G-ADAPTIVE the sketch folders use '_' where the version has '-'
-        # (0.1.5d-SEG -> openQCM_Next_py_0.1.5d_SEG_teensy)
+        # (0.1.5e-SEG -> openQCM_Next_py_0.1.5e_SEG_teensy)
         name = "openQCM_Next_py_{}{}_teensy.ino.TEENSY40.hex".format(
             Constants.FW_VERSION.replace("-", "_"), variant)
         path = directory + name

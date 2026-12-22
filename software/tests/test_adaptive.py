@@ -48,7 +48,7 @@ class Board(object):
     (its envelope relaxing and turning with the detuning, as a resonator's does);
     `drift`: the resonance moves (Hz/s of the board's own clock)."""
 
-    def __init__(self, crystal, lag=True, drift=0.0, version="0.1.5d-SEG", refuse_z=False, seed=1):
+    def __init__(self, crystal, lag=True, drift=0.0, version="0.1.5e-SEG", refuse_z=False, seed=1):
         self.crystal, self.lag, self.drift, self.version = crystal, lag, drift, version
         self.refuse_z = refuse_z
         self.commands = []        # every command received, as sent
@@ -410,7 +410,7 @@ class AdaptiveSweepTests(unittest.TestCase):
 
     def test_without_the_segmented_sweep_the_run_is_refused_and_says_so(self):
         # no fallback to the full sweep: its datalog would be named _adaptive
-        for version in ("0.1.5d", "0.1.5d-TEST", ""):
+        for version in ("0.1.5e", "0.1.5e-TEST", "0.1.5d", ""):
             board = Board(Crystal(), version=version)
             proc, rec = process(board)
             proc.set_adaptive(True)
@@ -420,11 +420,11 @@ class AdaptiveSweepTests(unittest.TestCase):
             self.assertEqual([c for c in board.commands if c.strip() != "F"], [])   # nothing swept
 
     def test_with_the_segmented_sweep_or_without_the_box_nothing_is_refused(self):
-        proc, _ = process(Board(Crystal(), version="0.1.5d-SEG-TEST"))
+        proc, _ = process(Board(Crystal(), version="0.1.5e-SEG-TEST"))
         proc.set_adaptive(True)
         self.assertIsNotNone(proc._start_adaptive())
         self.assertFalse(proc._adaptive_refused)
-        proc, _ = process(Board(Crystal(), version="0.1.5d"))
+        proc, _ = process(Board(Crystal(), version="0.1.5e"))
         self.assertIsNone(proc._start_adaptive())
         self.assertFalse(proc._adaptive_refused)
 
@@ -436,14 +436,15 @@ class StartRefusalTests(unittest.TestCase):
         from openQCM.core.constants import SourceType
         from openQCM.ui.mainWindow import _adaptive_refusal
         multi = SourceType.multiscan
-        for version in ("0.1.5d", "0.1.5d-TEST", "", None):
+        for version in ("0.1.5e", "0.1.5e-TEST", "0.1.5d", "", None):
             message = _adaptive_refusal(multi, True, version)
             self.assertIsNotNone(message)
-            self.assertIn("0.1.5d-SEG-TEST", message)
-        self.assertIsNone(_adaptive_refusal(multi, True, "0.1.5d-SEG"))
-        self.assertIsNone(_adaptive_refusal(multi, True, "0.1.5d-SEG-TEST"))
-        self.assertIsNone(_adaptive_refusal(multi, False, "0.1.5d"))            # box off
-        self.assertIsNone(_adaptive_refusal(SourceType.serial, True, "0.1.5d"))  # not multiscan
+            self.assertIn("0.1.5e-SEG-TEST", message)
+        self.assertIsNone(_adaptive_refusal(multi, True, "0.1.5e-SEG"))
+        self.assertIsNone(_adaptive_refusal(multi, True, "0.1.5e-SEG-TEST"))
+        self.assertIsNone(_adaptive_refusal(multi, True, "0.1.5d-SEG"))          # has 'Z' too: runs, update offered
+        self.assertIsNone(_adaptive_refusal(multi, False, "0.1.5e"))            # box off
+        self.assertIsNone(_adaptive_refusal(SourceType.serial, True, "0.1.5e"))  # not multiscan
 
     def test_an_overtone_not_read_leaves_its_cell_empty_and_the_row_is_written(self):
         crystal = Crystal()
