@@ -5,6 +5,24 @@ Conventional Commits. Versions are marked by Git tags.
 
 ## [Unreleased] — `main`
 
+### Fixed — firmware 0.1.5e: the DDS follows the commanded frequency (2026-12-22)
+
+`adca06d`, `f6a0890` (cherry-picks of the branch's `69e944f`, `3ebbd30`, PR #10). Up to `0.1.5d` (and the `-TEST`
+variants, and the 2022 `0.1.5`) `SetFreq()` kept the AD9851 tuning word in a 32-bit `float`, 24 significant bits for a
+word that needs up to 31. The output sat on a grid of 0.47 / 0.93 / 1.86 / 3.73 / 3.73 Hz on n = 1 / 3 / 5 / 7 / 9: the
+sweep commanded at 1 Hz was a staircase from the 5th overtone up, up to 1.86 Hz from the command. The word is now
+computed in 64-bit integers and rounded to the nearest: 0.015 Hz at most. Nothing else changes in the firmware.
+
+- **Host**: `Constants.FW_VERSION` is `0.1.5e`; `firmware_update/` ships the two `0.1.5e` images in place of `0.1.5d`.
+  ⚠️ A board on `0.1.5d` is now offered the update.
+- **Existing data**: every sweep acquired so far carries the staircase. On the 45 sweeps of 2026-09-11, through this
+  branch's chain, the full correction moves the amplitude peak by ≤ 2 Hz and the −0.3 dB band by ≤ 2.6 Hz (n = 9).
+- **Docs** (`a95c971`): HANDOFF §3 "Firmware 0.1.5e", README, SESSION_PROMPT, CLAUDE, the data format, the optimization
+  plan (which already listed the defect), the serial protocol figure.
+
+Verified without a board: images rebuilt from these sources byte for byte, 42 tests OK, and the checks on `SetFreq()`
+described in HANDOFF. **Not run on a board yet.**
+
 ### Fixed — frequency-axis ticks below 1 Hz no longer all read "0" (2026-12-21)
 
 `29aa8b3`. `NonScientificAxis` truncated every tick label to an integer. With a reference set, shifts

@@ -113,7 +113,8 @@ Status values: `planned`, `in progress`, `done (main <sha>, branch <sha>)`, `dro
   - safe cleanup: dead globals, and eight identical copies of `src/ADC`;
   - bit-identical micro-gains: one print per point, an integer sum;
   - **data-changing**, so not done here: `readSynchronizedContinuous` does not wait for a new conversion; the
-    tuning word goes through a 32-bit `float`, so the real step is 0.5–3.7 Hz rather than 1 Hz.
+    tuning word goes through a 32-bit `float`, so the real step is 0.5–3.7 Hz rather than 1 Hz
+    (✅ the tuning word: fixed in firmware `0.1.5e`, 2026-12-22; the ADC read is unchanged).
 
 ## Defects met on the way (not optimisation — for a separate decision)
 
