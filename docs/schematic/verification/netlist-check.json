@@ -1,0 +1,905 @@
+{
+  "passed": true,
+  "tool": "Eeschema 10.0.6 kicad-cli sch export netlist --format kicadxml",
+  "components": 85,
+  "pins": 312,
+  "nets": 94,
+  "connectivity_matches_source": true,
+  "missing_nets": [],
+  "extra_nets": [],
+  "unexpected_net_names": [],
+  "required_value_difference": {
+    "ref": "X1",
+    "expected": "KC5032A30",
+    "actual": "KC5032A 125MHz"
+  },
+  "component_value_differences": [
+    {
+      "ref": "X1",
+      "expected": "KC5032A30",
+      "actual": "KC5032A 125MHz"
+    }
+  ],
+  "source_field_differences": [],
+  "symbol_mismatches": [],
+  "x1_hidden_mpn_tbc": true,
+  "schematic_sha256": "8cb794e7e0bdfbbdfad5c096f99261d99ca12202b1d904551687ea1bf68b4f1d",
+  "matched_nets": [
+    {
+      "source": "+3V3",
+      "kicad": "/+3V3",
+      "pins": [
+        "C1-1",
+        "C32-1",
+        "C36-1",
+        "IC2-5",
+        "U9-8",
+        "X1-1",
+        "X1-4"
+      ]
+    },
+    {
+      "source": "+5V",
+      "kicad": "/+5V",
+      "pins": [
+        "C14-1",
+        "C15-1",
+        "C16-1",
+        "C17-1",
+        "C18-1",
+        "C21-2",
+        "C22-1",
+        "C8-1",
+        "C9-2",
+        "D1-2",
+        "IC1-5",
+        "Q2-3",
+        "R1-2",
+        "R10-2",
+        "R2-2",
+        "R6-2",
+        "R8-2",
+        "U1-11",
+        "U1-18",
+        "U1-23",
+        "U1-3",
+        "U1-4",
+        "U1-6",
+        "U2-1",
+        "U2-3",
+        "U3-4",
+        "U4-5",
+        "U5-5"
+      ]
+    },
+    {
+      "source": "+5V_TEENSY",
+      "kicad": "/+5V_TEENSY",
+      "pins": [
+        "IC1-1",
+        "IC1-3",
+        "IC2-1",
+        "IC2-3",
+        "P2-1"
+      ]
+    },
+    {
+      "source": "2(FQ_UD)",
+      "kicad": "/2(FQ_UD)",
+      "pins": [
+        "P1-4",
+        "U1-8"
+      ]
+    },
+    {
+      "source": "3(W_CLK)",
+      "kicad": "/3(W_CLK)",
+      "pins": [
+        "P1-5",
+        "R1-1",
+        "U1-7"
+      ]
+    },
+    {
+      "source": "3V3_TEENSY",
+      "kicad": "/3V3_TEENSY",
+      "pins": [
+        "P2-3"
+      ]
+    },
+    {
+      "source": "4(SLD)",
+      "kicad": "/4(SLD)",
+      "pins": [
+        "P1-6",
+        "R2-1",
+        "U1-25"
+      ]
+    },
+    {
+      "source": "5(RGB_RED)",
+      "kicad": "/5(RGB_RED)",
+      "pins": [
+        "P1-7",
+        "R34-2"
+      ]
+    },
+    {
+      "source": "6(RGB_GREEN)",
+      "kicad": "/6(RGB_GREEN)",
+      "pins": [
+        "P1-8",
+        "R33-2"
+      ]
+    },
+    {
+      "source": "7(RGB_BLUE)",
+      "kicad": "/7(RGB_BLUE)",
+      "pins": [
+        "P1-9",
+        "R32-2"
+      ]
+    },
+    {
+      "source": "8(PWM_COOL_FAN)",
+      "kicad": "/8(PWM_COOL_FAN)",
+      "pins": [
+        "J3-4",
+        "P1-10"
+      ]
+    },
+    {
+      "source": "9(STATUS_TEC)",
+      "kicad": "/9(STATUS_TEC)",
+      "pins": [
+        "P1-11",
+        "U8-11"
+      ]
+    },
+    {
+      "source": "10(CTRL_SWITCH)",
+      "kicad": "/10(CTRL_SWITCH)",
+      "pins": [
+        "P1-12",
+        "R41-1"
+      ]
+    },
+    {
+      "source": "11(ENABLE_TEC)",
+      "kicad": "/11(ENABLE_TEC)",
+      "pins": [
+        "P1-13",
+        "U8-10"
+      ]
+    },
+    {
+      "source": "14(RPM_COOL_FAN)",
+      "kicad": "/14(RPM_COOL_FAN)",
+      "pins": [
+        "J3-3",
+        "P1-14"
+      ]
+    },
+    {
+      "source": "A3(PHASE)",
+      "kicad": "/A3(PHASE)",
+      "pins": [
+        "P2-10",
+        "R20-2",
+        "U4-1"
+      ]
+    },
+    {
+      "source": "A4(SDA)",
+      "kicad": "/A4(SDA)",
+      "pins": [
+        "P2-9",
+        "R10-1",
+        "U2-7",
+        "U9-1"
+      ]
+    },
+    {
+      "source": "A5(SCL)",
+      "kicad": "/A5(SCL)",
+      "pins": [
+        "P2-8",
+        "R8-1",
+        "U2-9",
+        "U9-2"
+      ]
+    },
+    {
+      "source": "A9(GAIN)",
+      "kicad": "/A9(GAIN)",
+      "pins": [
+        "P2-4",
+        "R21-2",
+        "U5-1"
+      ]
+    },
+    {
+      "source": "GAIN",
+      "kicad": "/GAIN",
+      "pins": [
+        "U3-12",
+        "U3-13",
+        "U5-3"
+      ]
+    },
+    {
+      "source": "GND",
+      "kicad": "/GND",
+      "pins": [
+        "C1-2",
+        "C10-2",
+        "C12-1",
+        "C13-1",
+        "C14-2",
+        "C15-2",
+        "C16-2",
+        "C17-2",
+        "C18-2",
+        "C20-2",
+        "C21-1",
+        "C22-2",
+        "C3-2",
+        "C31-1",
+        "C32-2",
+        "C33--",
+        "C34-2",
+        "C35-2",
+        "C36-2",
+        "C4-2",
+        "C5-2",
+        "C6-2",
+        "C8-2",
+        "C9-1",
+        "IC1-2",
+        "IC2-2",
+        "J1-2",
+        "J1-3",
+        "J2-1",
+        "J2-10",
+        "J2-12",
+        "J2-3",
+        "J2-MP1",
+        "J2-MP2",
+        "J3-2",
+        "J3-G",
+        "P1-1",
+        "Q1-2",
+        "Q3-2",
+        "R13-1",
+        "R14-2",
+        "R17-1",
+        "R19-2",
+        "R22-1",
+        "R23-1",
+        "R24-2",
+        "R3-2",
+        "R4-2",
+        "R42-1",
+        "R5-2",
+        "U1-1",
+        "U1-10",
+        "U1-15",
+        "U1-16",
+        "U1-19",
+        "U1-2",
+        "U1-22",
+        "U1-24",
+        "U1-26",
+        "U1-27",
+        "U1-28",
+        "U1-5",
+        "U2-10",
+        "U2-11",
+        "U2-2",
+        "U2-5",
+        "U2-8",
+        "U3-1",
+        "U3-7",
+        "U4-2",
+        "U5-2",
+        "U7-2",
+        "U7-3",
+        "U7-4",
+        "U7-6",
+        "U8-3",
+        "U8-9",
+        "U9-4",
+        "U9-5",
+        "U9-6",
+        "U9-7",
+        "X1-2"
+      ]
+    },
+    {
+      "source": "INPA",
+      "kicad": "/INPA",
+      "pins": [
+        "C11-1",
+        "R12-1",
+        "R17-2"
+      ]
+    },
+    {
+      "source": "INPB",
+      "kicad": "/INPB",
+      "pins": [
+        "C19-1",
+        "R11-1",
+        "R19-1"
+      ]
+    },
+    {
+      "source": "IOUT",
+      "kicad": "/IOUT",
+      "pins": [
+        "C3-1",
+        "L1-1",
+        "R4-1",
+        "U1-21"
+      ]
+    },
+    {
+      "source": "NetC2_1",
+      "kicad": "/LPF_OUT",
+      "pins": [
+        "C2-1",
+        "C6-1",
+        "L3-2",
+        "R3-1"
+      ]
+    },
+    {
+      "source": "NetC4_1",
+      "kicad": "/LPF_1",
+      "pins": [
+        "C4-1",
+        "L1-2",
+        "L2-1"
+      ]
+    },
+    {
+      "source": "NetC5_1",
+      "kicad": "/LPF_2",
+      "pins": [
+        "C5-1",
+        "L2-2",
+        "L3-1"
+      ]
+    },
+    {
+      "source": "NetC7_1",
+      "kicad": "/QCM_AC",
+      "pins": [
+        "C7-1",
+        "R37-2"
+      ]
+    },
+    {
+      "source": "NetC7_2",
+      "kicad": "/DRIVE_AC",
+      "pins": [
+        "C7-2",
+        "R7-2"
+      ]
+    },
+    {
+      "source": "NetC10_1",
+      "kicad": "/MAG_FILTER",
+      "pins": [
+        "C10-1",
+        "U3-14"
+      ]
+    },
+    {
+      "source": "NetC11_2",
+      "kicad": "/DET_IN_A",
+      "pins": [
+        "C11-2",
+        "U3-2"
+      ]
+    },
+    {
+      "source": "NetC12_2",
+      "kicad": "/OFFSET_A",
+      "pins": [
+        "C12-2",
+        "U3-3"
+      ]
+    },
+    {
+      "source": "NetC13_2",
+      "kicad": "/OFFSET_B",
+      "pins": [
+        "C13-2",
+        "U3-5"
+      ]
+    },
+    {
+      "source": "NetC19_2",
+      "kicad": "/DET_IN_B",
+      "pins": [
+        "C19-2",
+        "U3-6"
+      ]
+    },
+    {
+      "source": "NetC20_1",
+      "kicad": "/PHASE_FILTER",
+      "pins": [
+        "C20-1",
+        "U3-8"
+      ]
+    },
+    {
+      "source": "NetC31_2",
+      "kicad": "/TEC_PROTECTED",
+      "pins": [
+        "C31-2",
+        "F1-1",
+        "U6-2",
+        "U7-7"
+      ]
+    },
+    {
+      "source": "NetC34_1",
+      "kicad": "/BYP_5V",
+      "pins": [
+        "C34-1",
+        "IC1-4"
+      ]
+    },
+    {
+      "source": "NetC35_1",
+      "kicad": "/BYP_3V3",
+      "pins": [
+        "C35-1",
+        "IC2-4"
+      ]
+    },
+    {
+      "source": "NetD1_1",
+      "kicad": "Net-(D1-BLUE_K)",
+      "pins": [
+        "D1-1",
+        "R32-1"
+      ]
+    },
+    {
+      "source": "NetD1_3",
+      "kicad": "Net-(D1-GREEN_K)",
+      "pins": [
+        "D1-3",
+        "R33-1"
+      ]
+    },
+    {
+      "source": "NetD1_4",
+      "kicad": "Net-(D1-RED_K)",
+      "pins": [
+        "D1-4",
+        "R34-1"
+      ]
+    },
+    {
+      "source": "NetD2_A",
+      "kicad": "/RELAY_LOW",
+      "pins": [
+        "D2-A",
+        "IC3-8",
+        "Q3-3"
+      ]
+    },
+    {
+      "source": "NetIC3_2",
+      "kicad": "unconnected-(IC3-Pad2)",
+      "pins": [
+        "IC3-2"
+      ]
+    },
+    {
+      "source": "NetIC3_5",
+      "kicad": "unconnected-(IC3-Pad5)",
+      "pins": [
+        "IC3-5"
+      ]
+    },
+    {
+      "source": "NetIC3_6",
+      "kicad": "unconnected-(IC3-Pad6)",
+      "pins": [
+        "IC3-6"
+      ]
+    },
+    {
+      "source": "NetIC3_7",
+      "kicad": "unconnected-(IC3-Pad7)",
+      "pins": [
+        "IC3-7"
+      ]
+    },
+    {
+      "source": "NetP1_2",
+      "kicad": "/UART_TX_HEADER",
+      "pins": [
+        "P1-2",
+        "R35-2"
+      ]
+    },
+    {
+      "source": "NetP1_3",
+      "kicad": "/UART_RX_HEADER",
+      "pins": [
+        "P1-3",
+        "R36-2"
+      ]
+    },
+    {
+      "source": "NetP2_2",
+      "kicad": "unconnected-(P2-Pad2)",
+      "pins": [
+        "P2-2"
+      ]
+    },
+    {
+      "source": "NetP2_5",
+      "kicad": "unconnected-(P2-Pad5)",
+      "pins": [
+        "P2-5"
+      ]
+    },
+    {
+      "source": "NetP2_6",
+      "kicad": "unconnected-(P2-Pad6)",
+      "pins": [
+        "P2-6"
+      ]
+    },
+    {
+      "source": "NetP2_7",
+      "kicad": "unconnected-(P2-Pad7)",
+      "pins": [
+        "P2-7"
+      ]
+    },
+    {
+      "source": "NetP2_11",
+      "kicad": "unconnected-(P2-Pad11)",
+      "pins": [
+        "P2-11"
+      ]
+    },
+    {
+      "source": "NetP2_12",
+      "kicad": "unconnected-(P2-Pad12)",
+      "pins": [
+        "P2-12"
+      ]
+    },
+    {
+      "source": "NetP2_13",
+      "kicad": "unconnected-(P2-Pad13)",
+      "pins": [
+        "P2-13"
+      ]
+    },
+    {
+      "source": "NetP2_14",
+      "kicad": "unconnected-(P2-Pad14)",
+      "pins": [
+        "P2-14"
+      ]
+    },
+    {
+      "source": "NetQ1_3",
+      "kicad": "Net-(Q1-C)",
+      "pins": [
+        "Q1-3",
+        "Q2-1",
+        "R6-1"
+      ]
+    },
+    {
+      "source": "NetQ2_2",
+      "kicad": "Net-(Q2-E)",
+      "pins": [
+        "Q2-2",
+        "R13-2",
+        "R7-1",
+        "R9-2"
+      ]
+    },
+    {
+      "source": "NetQ3_1",
+      "kicad": "/RELAY_BASE",
+      "pins": [
+        "Q3-1",
+        "R41-2",
+        "R42-2"
+      ]
+    },
+    {
+      "source": "NetR5_1",
+      "kicad": "/IOUTB_LOAD",
+      "pins": [
+        "R5-1",
+        "U1-20"
+      ]
+    },
+    {
+      "source": "NetR12_2",
+      "kicad": "/QCM_RETURN",
+      "pins": [
+        "R12-2",
+        "R38-1"
+      ]
+    },
+    {
+      "source": "NetR20_1",
+      "kicad": "/PHASE_FB",
+      "pins": [
+        "R20-1",
+        "R22-2",
+        "U4-4"
+      ]
+    },
+    {
+      "source": "NetR21_1",
+      "kicad": "/GAIN_FB",
+      "pins": [
+        "R21-1",
+        "R23-2",
+        "U5-4"
+      ]
+    },
+    {
+      "source": "NetR24_1",
+      "kicad": "/DDS_RSET",
+      "pins": [
+        "R24-1",
+        "U1-12"
+      ]
+    },
+    {
+      "source": "NetU1_9",
+      "kicad": "/DDS_CLOCK",
+      "pins": [
+        "U1-9",
+        "X1-3"
+      ]
+    },
+    {
+      "source": "NetU1_13",
+      "kicad": "unconnected-(U1-VOUTN-Pad13)",
+      "pins": [
+        "U1-13"
+      ]
+    },
+    {
+      "source": "NetU1_14",
+      "kicad": "unconnected-(U1-VOUTP-Pad14)",
+      "pins": [
+        "U1-14"
+      ]
+    },
+    {
+      "source": "NetU1_17",
+      "kicad": "unconnected-(U1-DACBP-Pad17)",
+      "pins": [
+        "U1-17"
+      ]
+    },
+    {
+      "source": "NetU2_12",
+      "kicad": "unconnected-(U2-A3-Pad12)",
+      "pins": [
+        "U2-12"
+      ]
+    },
+    {
+      "source": "NetU2_13",
+      "kicad": "unconnected-(U2-B3-Pad13)",
+      "pins": [
+        "U2-13"
+      ]
+    },
+    {
+      "source": "NetU2_14",
+      "kicad": "unconnected-(U2-W3-Pad14)",
+      "pins": [
+        "U2-14"
+      ]
+    },
+    {
+      "source": "NetU3_11",
+      "kicad": "unconnected-(U3-VREF-Pad11)",
+      "pins": [
+        "U3-11"
+      ]
+    },
+    {
+      "source": "NetU6_1",
+      "kicad": "/MOS_GATE",
+      "pins": [
+        "U6-1",
+        "U7-8"
+      ]
+    },
+    {
+      "source": "NetU7_5",
+      "kicad": "unconnected-(U7-PWRGD-Pad5)",
+      "pins": [
+        "U7-5"
+      ]
+    },
+    {
+      "source": "NetU8_2",
+      "kicad": "unconnected-(U8-GND-Pad2)",
+      "pins": [
+        "U8-2"
+      ]
+    },
+    {
+      "source": "NetU8_4",
+      "kicad": "unconnected-(U8-DNC-Pad4)",
+      "pins": [
+        "U8-4"
+      ]
+    },
+    {
+      "source": "NetU8_5",
+      "kicad": "unconnected-(U8-DNC-Pad5)",
+      "pins": [
+        "U8-5"
+      ]
+    },
+    {
+      "source": "NetU8_8",
+      "kicad": "unconnected-(U8-GNDS-Pad8)",
+      "pins": [
+        "U8-8"
+      ]
+    },
+    {
+      "source": "NetU8_14",
+      "kicad": "unconnected-(U8-GND-Pad14)",
+      "pins": [
+        "U8-14"
+      ]
+    },
+    {
+      "source": "NetU9_3",
+      "kicad": "unconnected-(U9-Alert-Pad3)",
+      "pins": [
+        "U9-3"
+      ]
+    },
+    {
+      "source": "PHASE",
+      "kicad": "/PHASE",
+      "pins": [
+        "U3-10",
+        "U3-9",
+        "U4-3"
+      ]
+    },
+    {
+      "source": "PWR_TEC",
+      "kicad": "/PWR_TEC",
+      "pins": [
+        "D2-C",
+        "IC3-1",
+        "IC3-3",
+        "J1-1"
+      ]
+    },
+    {
+      "source": "QCM_IN",
+      "kicad": "/QCM_IN",
+      "pins": [
+        "J2-2",
+        "R11-2",
+        "R37-1"
+      ]
+    },
+    {
+      "source": "QCM_OUT",
+      "kicad": "/QCM_OUT",
+      "pins": [
+        "J2-11",
+        "R38-2"
+      ]
+    },
+    {
+      "source": "RF",
+      "kicad": "/RF",
+      "pins": [
+        "C2-2",
+        "U2-6"
+      ]
+    },
+    {
+      "source": "RF-POT",
+      "kicad": "/RF-POT",
+      "pins": [
+        "Q1-1",
+        "R14-1",
+        "R9-1",
+        "U2-4"
+      ]
+    },
+    {
+      "source": "RX1",
+      "kicad": "/RX1",
+      "pins": [
+        "R35-1",
+        "U8-12"
+      ]
+    },
+    {
+      "source": "T+",
+      "kicad": "/T+",
+      "pins": [
+        "J2-4",
+        "U8-7"
+      ]
+    },
+    {
+      "source": "T-",
+      "kicad": "/T-",
+      "pins": [
+        "J2-9",
+        "U8-6"
+      ]
+    },
+    {
+      "source": "TEC+",
+      "kicad": "/TEC+",
+      "pins": [
+        "J2-7",
+        "J2-8",
+        "U8-16"
+      ]
+    },
+    {
+      "source": "TEC-",
+      "kicad": "/TEC-",
+      "pins": [
+        "J2-5",
+        "J2-6",
+        "U8-15"
+      ]
+    },
+    {
+      "source": "TX1",
+      "kicad": "/TX1",
+      "pins": [
+        "R36-1",
+        "U8-13"
+      ]
+    },
+    {
+      "source": "V_TEC",
+      "kicad": "/V_TEC",
+      "pins": [
+        "C33-+",
+        "F1-2",
+        "J3-1",
+        "U8-1"
+      ]
+    },
+    {
+      "source": "VCC",
+      "kicad": "/VCC",
+      "pins": [
+        "IC3-4",
+        "U6-3",
+        "U7-1"
+      ]
+    }
+  ]
+}

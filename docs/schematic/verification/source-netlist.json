@@ -1,0 +1,959 @@
+{
+  "source": "schematic/openQCM_NEXT-MAIN_schematic.PDF",
+  "components": {
+    "C7": {
+      "Value": "10uF",
+      "Source_Footprint": "CAP-0805-NO",
+      "Source_Library": "CAPACITOR 0805"
+    },
+    "IC1": {
+      "Value": "MIC5219-5.0YM5-TR",
+      "Source_Footprint": "SOT-23-5",
+      "Source_Library": "MIC5219-5.0YM5-TR"
+    },
+    "R12": {
+      "Value": "0",
+      "Source_Footprint": "RESC2013X65N",
+      "Source_Library": "RT0805FRE072K7L"
+    },
+    "R13": {
+      "Value": "220",
+      "Source_Footprint": "RESC2013X65N",
+      "Source_Library": "RT0805FRE072K7L"
+    },
+    "R36": {
+      "Value": "27R",
+      "Source_Footprint": "RESC2013X65N",
+      "Source_Library": "RT0805FRE072K7L"
+    },
+    "R4": {
+      "Value": "100",
+      "Source_Footprint": "RESC2013X65N",
+      "Source_Library": "RT0805FRE072K7L"
+    },
+    "C2": {
+      "Value": "10uF",
+      "Source_Footprint": "CAP-0805-NO",
+      "Source_Library": "CAPACITOR 0805"
+    },
+    "R2": {
+      "Value": "2K",
+      "Source_Footprint": "RESC2013X65N",
+      "Source_Library": "RT0805FRE072K7L"
+    },
+    "C4": {
+      "Value": "39pF",
+      "Source_Footprint": "CAP-0805-NO",
+      "Source_Library": "CAPACITOR 0805"
+    },
+    "R10": {
+      "Value": "4.7K",
+      "Source_Footprint": "RESC2013X65N",
+      "Source_Library": "RT0805FRE072K7L"
+    },
+    "U9": {
+      "Value": "MCP9808",
+      "Source_Footprint": "DFN-8",
+      "Source_Library": "MCP9808"
+    },
+    "U6": {
+      "Value": "Si1308EDL",
+      "Source_Footprint": "SOT323",
+      "Source_Library": "PMV15ENEAR"
+    },
+    "F1": {
+      "Value": "0ZCG0200AF2B",
+      "Source_Footprint": "Fuse_0ZCG0200AF2B",
+      "Source_Library": "Fuse 1"
+    },
+    "C33": {
+      "Value": "10uf",
+      "Source_Footprint": "ECASD41E106M040KA0",
+      "Source_Library": "ECASD41E106M040KA0"
+    },
+    "C12": {
+      "Value": "1nF",
+      "Source_Footprint": "CAP-0805-NO",
+      "Source_Library": "CAPACITOR 0805"
+    },
+    "R17": {
+      "Value": "52.3",
+      "Source_Footprint": "RESC2013X65N",
+      "Source_Library": "RT0805FRE072K7L"
+    },
+    "C20": {
+      "Value": "1pF",
+      "Source_Footprint": "CAP-0805-NO",
+      "Source_Library": "CAPACITOR 0805"
+    },
+    "R41": {
+      "Value": "1K",
+      "Source_Footprint": "RESC2013X65N",
+      "Source_Library": "RT0805FRE072K7L"
+    },
+    "R42": {
+      "Value": "10K",
+      "Source_Footprint": "RESC2013X65N",
+      "Source_Library": "RT0805FRE072K7L"
+    },
+    "Q3": {
+      "Value": "MMBT3904",
+      "Source_Footprint": "SOT95P240X120-3N",
+      "Source_Library": "MMBT3904"
+    },
+    "C31": {
+      "Value": "10uF",
+      "Source_Footprint": "CAP-0805-NO",
+      "Source_Library": "CAPACITOR 0805"
+    },
+    "U7": {
+      "Value": "LTC4360CSC8-1TRMPBF",
+      "Source_Footprint": "SOT50P210X100-8N",
+      "Source_Library": "LTC4360CSC8-1TRMPBF"
+    },
+    "R5": {
+      "Value": "50",
+      "Source_Footprint": "RESC2013X65N",
+      "Source_Library": "RT0805FRE072K7L"
+    },
+    "R24": {
+      "Value": "1K33",
+      "Source_Footprint": "RESC2013X65N",
+      "Source_Library": "RT0805FRE072K7L"
+    },
+    "C13": {
+      "Value": "1nF",
+      "Source_Footprint": "CAP-0805-NO",
+      "Source_Library": "CAPACITOR 0805"
+    },
+    "D1": {
+      "Value": "150120M173000",
+      "Source_Footprint": "150120M173000",
+      "Source_Library": "150120M173000"
+    },
+    "C19": {
+      "Value": "1nF",
+      "Source_Footprint": "CAP-0805-NO",
+      "Source_Library": "CAPACITOR 0805"
+    },
+    "R19": {
+      "Value": "4R99",
+      "Source_Footprint": "RESC2013X65N",
+      "Source_Library": "RT0805FRE072K7L"
+    },
+    "R23": {
+      "Value": "1K",
+      "Source_Footprint": "RESC2013X65N",
+      "Source_Library": "RT0805FRE072K7L"
+    },
+    "R21": {
+      "Value": "1K",
+      "Source_Footprint": "RESC2013X65N",
+      "Source_Library": "RT0805FRE072K7L"
+    },
+    "D2": {
+      "Value": "1N4148W-7-F",
+      "Source_Footprint": "SOD-123",
+      "Source_Library": "1N4148W-7-F"
+    },
+    "IC3": {
+      "Value": "IMC03TS",
+      "Source_Footprint": "1462037-4",
+      "Source_Library": "1462037-4"
+    },
+    "L3": {
+      "Value": "270nH",
+      "Source_Footprint": "INductor 0805",
+      "Source_Library": "Inductor"
+    },
+    "R32": {
+      "Value": "220",
+      "Source_Footprint": "RESC2013X65N",
+      "Source_Library": "RT0805FRE072K7L"
+    },
+    "R3": {
+      "Value": "100",
+      "Source_Footprint": "RESC2013X65N",
+      "Source_Library": "RT0805FRE072K7L"
+    },
+    "C6": {
+      "Value": "10pF",
+      "Source_Footprint": "CAP-0805-NO",
+      "Source_Library": "CAPACITOR 0805"
+    },
+    "C15": {
+      "Value": "0.1uF",
+      "Source_Footprint": "CAP-0805-NO",
+      "Source_Library": "CAPACITOR 0805"
+    },
+    "C16": {
+      "Value": "0.1uF",
+      "Source_Footprint": "CAP-0805-NO",
+      "Source_Library": "CAPACITOR 0805"
+    },
+    "R35": {
+      "Value": "27R",
+      "Source_Footprint": "RESC2013X65N",
+      "Source_Library": "RT0805FRE072K7L"
+    },
+    "L2": {
+      "Value": "470nH",
+      "Source_Footprint": "INductor 0805",
+      "Source_Library": "Inductor"
+    },
+    "C14": {
+      "Value": "0.1uF",
+      "Source_Footprint": "CAP-0805-NO",
+      "Source_Library": "CAPACITOR 0805"
+    },
+    "C34": {
+      "Value": "470pF",
+      "Source_Footprint": "CAP-0805-NO",
+      "Source_Library": "CAPACITOR 0805"
+    },
+    "C32": {
+      "Value": "1uF",
+      "Source_Footprint": "CAP-0805-NO",
+      "Source_Library": "CAPACITOR 0805"
+    },
+    "C18": {
+      "Value": "0.1uF",
+      "Source_Footprint": "CAP-0805-NO",
+      "Source_Library": "CAPACITOR 0805"
+    },
+    "C17": {
+      "Value": "0.1uF",
+      "Source_Footprint": "CAP-0805-NO",
+      "Source_Library": "CAPACITOR 0805"
+    },
+    "C22": {
+      "Value": "1uF",
+      "Source_Footprint": "CAP-0805-NO",
+      "Source_Library": "CAPACITOR 0805"
+    },
+    "C35": {
+      "Value": "10nF",
+      "Source_Footprint": "CAP-0805-NO",
+      "Source_Library": "CAPACITOR 0805"
+    },
+    "IC2": {
+      "Value": "MIC5219-3.3YM5-TR",
+      "Source_Footprint": "SOT-23-5",
+      "Source_Library": "MIC5219-5.0YM5-TR"
+    },
+    "C1": {
+      "Value": ".01uF",
+      "Source_Footprint": "CAP-0805-NO",
+      "Source_Library": "CAPACITOR 0805"
+    },
+    "X1": {
+      "Value": "KC5032A30",
+      "Source_Footprint": "KC5032A30",
+      "Source_Library": "KC5032A30"
+    },
+    "U1": {
+      "Value": "AD9851BRSZRL",
+      "Source_Footprint": "SOP65P780X200-28N",
+      "Source_Library": "AD9851BRSZRL"
+    },
+    "P1": {
+      "Value": "Header 14",
+      "Source_Footprint": "HDR1X14",
+      "Source_Library": "Header 14"
+    },
+    "U5": {
+      "Value": "LM7301IM5/NOPB",
+      "Source_Footprint": "SOT-23-5",
+      "Source_Library": "LM7301IM5/NOPB"
+    },
+    "P2": {
+      "Value": "Header 14",
+      "Source_Footprint": "HDR1X14",
+      "Source_Library": "Header 14"
+    },
+    "J3": {
+      "Value": "SM04B-SURS-TF",
+      "Source_Footprint": "SM04B-SURS-TF",
+      "Source_Library": "SM04B-SURS-TF"
+    },
+    "J1": {
+      "Value": "694102304002",
+      "Source_Footprint": "694102304002",
+      "Source_Library": "694102304002"
+    },
+    "C9": {
+      "Value": "0.1uF",
+      "Source_Footprint": "CAP-0805-NO",
+      "Source_Library": "CAPACITOR 0805"
+    },
+    "U3": {
+      "Value": "AD8302ARUZ",
+      "Source_Footprint": "TSSOP-14",
+      "Source_Library": "AD8302ARUZ"
+    },
+    "C11": {
+      "Value": "1nF",
+      "Source_Footprint": "CAP-0805-NO",
+      "Source_Library": "CAPACITOR 0805"
+    },
+    "R22": {
+      "Value": "2K",
+      "Source_Footprint": "RESC2013X65N",
+      "Source_Library": "RT0805FRE072K7L"
+    },
+    "R20": {
+      "Value": "1K",
+      "Source_Footprint": "RESC2013X65N",
+      "Source_Library": "RT0805FRE072K7L"
+    },
+    "C10": {
+      "Value": "1pF",
+      "Source_Footprint": "CAP-0805-NO",
+      "Source_Library": "CAPACITOR 0805"
+    },
+    "U4": {
+      "Value": "LM7301IM5/NOPB",
+      "Source_Footprint": "SOT-23-5",
+      "Source_Library": "LM7301IM5/NOPB"
+    },
+    "C21": {
+      "Value": "100pF",
+      "Source_Footprint": "CAP-0805-NO",
+      "Source_Library": "CAPACITOR 0805"
+    },
+    "U8": {
+      "Value": "MTD415T",
+      "Source_Footprint": "MTD415T",
+      "Source_Library": "MTD415T"
+    },
+    "R33": {
+      "Value": "220",
+      "Source_Footprint": "RESC2013X65N",
+      "Source_Library": "RT0805FRE072K7L"
+    },
+    "R34": {
+      "Value": "220",
+      "Source_Footprint": "RESC2013X65N",
+      "Source_Library": "RT0805FRE072K7L"
+    },
+    "R14": {
+      "Value": "100",
+      "Source_Footprint": "RESC2013X65N",
+      "Source_Library": "RT0805FRE072K7L"
+    },
+    "R37": {
+      "Value": "0",
+      "Source_Footprint": "RESC2013X65N",
+      "Source_Library": "RT0805FRE072K7L"
+    },
+    "C3": {
+      "Value": "10pF",
+      "Source_Footprint": "CAP-0805-NO",
+      "Source_Library": "CAPACITOR 0805"
+    },
+    "R1": {
+      "Value": "2K",
+      "Source_Footprint": "RESC2013X65N",
+      "Source_Library": "RT0805FRE072K7L"
+    },
+    "L1": {
+      "Value": "270nH",
+      "Source_Footprint": "INductor 0805",
+      "Source_Library": "Inductor"
+    },
+    "R8": {
+      "Value": "4.7K",
+      "Source_Footprint": "RESC2013X65N",
+      "Source_Library": "RT0805FRE072K7L"
+    },
+    "R11": {
+      "Value": "47",
+      "Source_Footprint": "RESC2013X65N",
+      "Source_Library": "RT0805FRE072K7L"
+    },
+    "R38": {
+      "Value": "0",
+      "Source_Footprint": "RESC2013X65N",
+      "Source_Library": "RT0805FRE072K7L"
+    },
+    "R7": {
+      "Value": "50",
+      "Source_Footprint": "RESC2013X65N",
+      "Source_Library": "RT0805FRE072K7L"
+    },
+    "C8": {
+      "Value": "100pF",
+      "Source_Footprint": "CAP-0805-NO",
+      "Source_Library": "CAPACITOR 0805"
+    },
+    "U2": {
+      "Value": "AD5252BRUZ1",
+      "Source_Footprint": "TSSOP-14",
+      "Source_Library": "AD5252BRUZ1"
+    },
+    "C36": {
+      "Value": "100nF",
+      "Source_Footprint": "CAP-0805-NO",
+      "Source_Library": "CAPACITOR 0805"
+    },
+    "J2": {
+      "Value": "200528-0120",
+      "Source_Footprint": "2005280120",
+      "Source_Library": "200528-0120"
+    },
+    "R9": {
+      "Value": "220",
+      "Source_Footprint": "RESC2013X65N",
+      "Source_Library": "RT0805FRE072K7L"
+    },
+    "Q1": {
+      "Value": "MMBT3904",
+      "Source_Footprint": "SOT95P240X120-3N",
+      "Source_Library": "MMBT3904"
+    },
+    "Q2": {
+      "Value": "MMBT3904",
+      "Source_Footprint": "SOT95P240X120-3N",
+      "Source_Library": "MMBT3904"
+    },
+    "R6": {
+      "Value": "220",
+      "Source_Footprint": "RESC2013X65N",
+      "Source_Library": "RT0805FRE072K7L"
+    },
+    "C5": {
+      "Value": "39pF",
+      "Source_Footprint": "CAP-0805-NO",
+      "Source_Library": "CAPACITOR 0805"
+    }
+  },
+  "nets": {
+    "+3V3": [
+      "C1-1",
+      "C32-1",
+      "C36-1",
+      "IC2-5",
+      "U9-8",
+      "X1-1",
+      "X1-4"
+    ],
+    "+5V": [
+      "C8-1",
+      "C9-2",
+      "C14-1",
+      "C15-1",
+      "C16-1",
+      "C17-1",
+      "C18-1",
+      "C21-2",
+      "C22-1",
+      "D1-2",
+      "IC1-5",
+      "Q2-3",
+      "R1-2",
+      "R2-2",
+      "R6-2",
+      "R8-2",
+      "R10-2",
+      "U1-3",
+      "U1-4",
+      "U1-6",
+      "U1-11",
+      "U1-18",
+      "U1-23",
+      "U2-1",
+      "U2-3",
+      "U3-4",
+      "U4-5",
+      "U5-5"
+    ],
+    "+5V_TEENSY": [
+      "IC1-1",
+      "IC1-3",
+      "IC2-1",
+      "IC2-3",
+      "P2-1"
+    ],
+    "2(FQ_UD)": [
+      "P1-4",
+      "U1-8"
+    ],
+    "3(W_CLK)": [
+      "P1-5",
+      "R1-1",
+      "U1-7"
+    ],
+    "3V3_TEENSY": [
+      "P2-3"
+    ],
+    "4(SLD)": [
+      "P1-6",
+      "R2-1",
+      "U1-25"
+    ],
+    "5(RGB_RED)": [
+      "P1-7",
+      "R34-2"
+    ],
+    "6(RGB_GREEN)": [
+      "P1-8",
+      "R33-2"
+    ],
+    "7(RGB_BLUE)": [
+      "P1-9",
+      "R32-2"
+    ],
+    "8(PWM_COOL_FAN)": [
+      "J3-4",
+      "P1-10"
+    ],
+    "9(STATUS_TEC)": [
+      "P1-11",
+      "U8-11"
+    ],
+    "10(CTRL_SWITCH)": [
+      "P1-12",
+      "R41-1"
+    ],
+    "11(ENABLE_TEC)": [
+      "P1-13",
+      "U8-10"
+    ],
+    "14(RPM_COOL_FAN)": [
+      "J3-3",
+      "P1-14"
+    ],
+    "A3(PHASE)": [
+      "P2-10",
+      "R20-2",
+      "U4-1"
+    ],
+    "A4(SDA)": [
+      "P2-9",
+      "R10-1",
+      "U2-7",
+      "U9-1"
+    ],
+    "A5(SCL)": [
+      "P2-8",
+      "R8-1",
+      "U2-9",
+      "U9-2"
+    ],
+    "A9(GAIN)": [
+      "P2-4",
+      "R21-2",
+      "U5-1"
+    ],
+    "GAIN": [
+      "U3-12",
+      "U3-13",
+      "U5-3"
+    ],
+    "GND": [
+      "C1-2",
+      "C3-2",
+      "C4-2",
+      "C5-2",
+      "C6-2",
+      "C8-2",
+      "C9-1",
+      "C10-2",
+      "C12-1",
+      "C13-1",
+      "C14-2",
+      "C15-2",
+      "C16-2",
+      "C17-2",
+      "C18-2",
+      "C20-2",
+      "C21-1",
+      "C22-2",
+      "C31-1",
+      "C32-2",
+      "C33--",
+      "C34-2",
+      "C35-2",
+      "C36-2",
+      "IC1-2",
+      "IC2-2",
+      "J1-2",
+      "J1-3",
+      "J2-1",
+      "J2-3",
+      "J2-10",
+      "J2-12",
+      "J2-MP1",
+      "J2-MP2",
+      "J3-2",
+      "J3-G",
+      "P1-1",
+      "Q1-2",
+      "Q3-2",
+      "R3-2",
+      "R4-2",
+      "R5-2",
+      "R13-1",
+      "R14-2",
+      "R17-1",
+      "R19-2",
+      "R22-1",
+      "R23-1",
+      "R24-2",
+      "R42-1",
+      "U1-1",
+      "U1-2",
+      "U1-5",
+      "U1-10",
+      "U1-15",
+      "U1-16",
+      "U1-19",
+      "U1-22",
+      "U1-24",
+      "U1-26",
+      "U1-27",
+      "U1-28",
+      "U2-2",
+      "U2-5",
+      "U2-8",
+      "U2-10",
+      "U2-11",
+      "U3-1",
+      "U3-7",
+      "U4-2",
+      "U5-2",
+      "U7-2",
+      "U7-3",
+      "U7-4",
+      "U7-6",
+      "U8-3",
+      "U8-9",
+      "U9-4",
+      "U9-5",
+      "U9-6",
+      "U9-7",
+      "X1-2"
+    ],
+    "INPA": [
+      "C11-1",
+      "R12-1",
+      "R17-2"
+    ],
+    "INPB": [
+      "C19-1",
+      "R11-1",
+      "R19-1"
+    ],
+    "IOUT": [
+      "C3-1",
+      "L1-1",
+      "R4-1",
+      "U1-21"
+    ],
+    "NetC2_1": [
+      "C2-1",
+      "C6-1",
+      "L3-2",
+      "R3-1"
+    ],
+    "NetC4_1": [
+      "C4-1",
+      "L1-2",
+      "L2-1"
+    ],
+    "NetC5_1": [
+      "C5-1",
+      "L2-2",
+      "L3-1"
+    ],
+    "NetC7_1": [
+      "C7-1",
+      "R37-2"
+    ],
+    "NetC7_2": [
+      "C7-2",
+      "R7-2"
+    ],
+    "NetC10_1": [
+      "C10-1",
+      "U3-14"
+    ],
+    "NetC11_2": [
+      "C11-2",
+      "U3-2"
+    ],
+    "NetC12_2": [
+      "C12-2",
+      "U3-3"
+    ],
+    "NetC13_2": [
+      "C13-2",
+      "U3-5"
+    ],
+    "NetC19_2": [
+      "C19-2",
+      "U3-6"
+    ],
+    "NetC20_1": [
+      "C20-1",
+      "U3-8"
+    ],
+    "NetC31_2": [
+      "C31-2",
+      "F1-1",
+      "U6-2",
+      "U7-7"
+    ],
+    "NetC34_1": [
+      "C34-1",
+      "IC1-4"
+    ],
+    "NetC35_1": [
+      "C35-1",
+      "IC2-4"
+    ],
+    "NetD1_1": [
+      "D1-1",
+      "R32-1"
+    ],
+    "NetD1_3": [
+      "D1-3",
+      "R33-1"
+    ],
+    "NetD1_4": [
+      "D1-4",
+      "R34-1"
+    ],
+    "NetD2_A": [
+      "D2-A",
+      "IC3-8",
+      "Q3-3"
+    ],
+    "NetIC3_2": [
+      "IC3-2"
+    ],
+    "NetIC3_5": [
+      "IC3-5"
+    ],
+    "NetIC3_6": [
+      "IC3-6"
+    ],
+    "NetIC3_7": [
+      "IC3-7"
+    ],
+    "NetP1_2": [
+      "P1-2",
+      "R35-2"
+    ],
+    "NetP1_3": [
+      "P1-3",
+      "R36-2"
+    ],
+    "NetP2_2": [
+      "P2-2"
+    ],
+    "NetP2_5": [
+      "P2-5"
+    ],
+    "NetP2_6": [
+      "P2-6"
+    ],
+    "NetP2_7": [
+      "P2-7"
+    ],
+    "NetP2_11": [
+      "P2-11"
+    ],
+    "NetP2_12": [
+      "P2-12"
+    ],
+    "NetP2_13": [
+      "P2-13"
+    ],
+    "NetP2_14": [
+      "P2-14"
+    ],
+    "NetQ1_3": [
+      "Q1-3",
+      "Q2-1",
+      "R6-1"
+    ],
+    "NetQ2_2": [
+      "Q2-2",
+      "R7-1",
+      "R9-2",
+      "R13-2"
+    ],
+    "NetQ3_1": [
+      "Q3-1",
+      "R41-2",
+      "R42-2"
+    ],
+    "NetR5_1": [
+      "R5-1",
+      "U1-20"
+    ],
+    "NetR12_2": [
+      "R12-2",
+      "R38-1"
+    ],
+    "NetR20_1": [
+      "R20-1",
+      "R22-2",
+      "U4-4"
+    ],
+    "NetR21_1": [
+      "R21-1",
+      "R23-2",
+      "U5-4"
+    ],
+    "NetR24_1": [
+      "R24-1",
+      "U1-12"
+    ],
+    "NetU1_9": [
+      "U1-9",
+      "X1-3"
+    ],
+    "NetU1_13": [
+      "U1-13"
+    ],
+    "NetU1_14": [
+      "U1-14"
+    ],
+    "NetU1_17": [
+      "U1-17"
+    ],
+    "NetU2_12": [
+      "U2-12"
+    ],
+    "NetU2_13": [
+      "U2-13"
+    ],
+    "NetU2_14": [
+      "U2-14"
+    ],
+    "NetU3_11": [
+      "U3-11"
+    ],
+    "NetU6_1": [
+      "U6-1",
+      "U7-8"
+    ],
+    "NetU7_5": [
+      "U7-5"
+    ],
+    "NetU8_2": [
+      "U8-2"
+    ],
+    "NetU8_4": [
+      "U8-4"
+    ],
+    "NetU8_5": [
+      "U8-5"
+    ],
+    "NetU8_8": [
+      "U8-8"
+    ],
+    "NetU8_14": [
+      "U8-14"
+    ],
+    "NetU9_3": [
+      "U9-3"
+    ],
+    "PHASE": [
+      "U3-9",
+      "U3-10",
+      "U4-3"
+    ],
+    "PWR_TEC": [
+      "D2-C",
+      "IC3-1",
+      "IC3-3",
+      "J1-1"
+    ],
+    "QCM_IN": [
+      "J2-2",
+      "R11-2",
+      "R37-1"
+    ],
+    "QCM_OUT": [
+      "J2-11",
+      "R38-2"
+    ],
+    "RF": [
+      "C2-2",
+      "U2-6"
+    ],
+    "RF-POT": [
+      "Q1-1",
+      "R9-1",
+      "R14-1",
+      "U2-4"
+    ],
+    "RX1": [
+      "R35-1",
+      "U8-12"
+    ],
+    "T+": [
+      "J2-4",
+      "U8-7"
+    ],
+    "T-": [
+      "J2-9",
+      "U8-6"
+    ],
+    "TEC+": [
+      "J2-7",
+      "J2-8",
+      "U8-16"
+    ],
+    "TEC-": [
+      "J2-5",
+      "J2-6",
+      "U8-15"
+    ],
+    "TX1": [
+      "R36-1",
+      "U8-13"
+    ],
+    "V_TEC": [
+      "C33-+",
+      "F1-2",
+      "J3-1",
+      "U8-1"
+    ],
+    "VCC": [
+      "IC3-4",
+      "U6-3",
+      "U7-1"
+    ]
+  },
+  "a4_net_aliases": {
+    "LPF_OUT": "NetC2_1",
+    "LPF_1": "NetC4_1",
+    "LPF_2": "NetC5_1",
+    "QCM_AC": "NetC7_1",
+    "DRIVE_AC": "NetC7_2",
+    "MAG_FILTER": "NetC10_1",
+    "DET_IN_A": "NetC11_2",
+    "OFFSET_A": "NetC12_2",
+    "OFFSET_B": "NetC13_2",
+    "DET_IN_B": "NetC19_2",
+    "PHASE_FILTER": "NetC20_1",
+    "TEC_PROTECTED": "NetC31_2",
+    "BYP_5V": "NetC34_1",
+    "BYP_3V3": "NetC35_1",
+    "RELAY_LOW": "NetD2_A",
+    "UART_TX_HEADER": "NetP1_2",
+    "UART_RX_HEADER": "NetP1_3",
+    "RELAY_BASE": "NetQ3_1",
+    "IOUTB_LOAD": "NetR5_1",
+    "QCM_RETURN": "NetR12_2",
+    "PHASE_FB": "NetR20_1",
+    "GAIN_FB": "NetR21_1",
+    "DDS_RSET": "NetR24_1",
+    "DDS_CLOCK": "NetU1_9",
+    "MOS_GATE": "NetU6_1"
+  }
+}

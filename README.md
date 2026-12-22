@@ -67,7 +67,8 @@ divider, shown in blue in the figure. The AD8302 compares the two ends of the di
 </p>
 
 The circuit is drawn after [`docs/schematic/openQCM_NEXT_A4.pdf`](docs/schematic/openQCM_NEXT_A4.pdf)
-(rev. 3.0).
+(rev. 3.0). The board of the measurements differs only in the DDS clock, 125 MHz: as-built sheet, KiCad project and
+netlist in [`docs/schematic/`](docs/schematic/README.md).
 
 ### AD8302 output characteristics
 
@@ -462,7 +463,7 @@ openqcm-next/
 ├── docs/
 │   ├── impedance-analysis/                    # ALGORITHM.md, plans, method notes, reference sweep, figures
 │   ├── figures/                               # architecture diagrams
-│   ├── schematic/                             # openQCM NEXT schematic (original and A4)
+│   ├── schematic/                             # openQCM NEXT schematic (original, A4, as-built KiCad project)
 │   └── datasheet/                             # AD8302, AD9851, AD5251/AD5252, MTD415T, Teensy 4.0
 ├── research/                                  # measurement campaigns and analyses (air, water, isopropanol)
 ├── CHANGELOG.md · HANDOFF.md                  # history and developer notes

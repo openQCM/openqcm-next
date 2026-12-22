@@ -1,0 +1,1 @@
+(sym_lib_table (version 7) (lib (name "openQCM") (type "KiCad") (uri "${KIPRJMOD}/openQCM.kicad_sym") (options "") (descr "Compact symbols recovered from openQCM NEXT A4 PDF")))

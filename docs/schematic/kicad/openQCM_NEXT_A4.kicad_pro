@@ -1,0 +1,18 @@
+{
+  "meta": {
+    "filename": "openQCM_NEXT_A4.kicad_pro",
+    "version": 3
+  },
+  "schematic": {
+    "page_layout_descr_file": "${KIPRJMOD}/A4_compact.kicad_wks",
+    "drawing": {
+      "default_line_thickness": 0.1524,
+      "junction_size_choice": 3,
+      "pin_symbol_size": 0
+    },
+    "meta": {
+      "version": 1
+    }
+  },
+  "text_variables": {}
+}

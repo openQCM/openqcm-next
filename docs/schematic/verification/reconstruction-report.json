@@ -1,0 +1,56 @@
+{
+  "created_utc": "2026-12-22T09:15:11.728903+00:00",
+  "kicad_version": "10.0.6",
+  "variant": "Paper as-built relative to original Rev. 3.0",
+  "native_editable_schematic": true,
+  "component_count": 85,
+  "pin_count": 312,
+  "net_count": 94,
+  "netlist_equivalent": true,
+  "netlist_equivalence_scope": "Connectivity by pin membership, including isolated pins",
+  "missing_nets": [],
+  "extra_nets": [],
+  "erc_errors": 0,
+  "erc_warnings": 1,
+  "erc_warning": "3V3_TEENSY on P2-3 only",
+  "source_values_and_source_footprints_match": false,
+  "source_footprints_match": true,
+  "source_libraries_match": true,
+  "component_value_differences": [
+    {
+      "ref": "X1",
+      "expected": "KC5032A30",
+      "actual": "KC5032A 125MHz"
+    }
+  ],
+  "matches_with_only_required_x1_exception": true,
+  "x1_mpn": "TBC",
+  "dds": {
+    "reference_MHz": 125,
+    "supply_V": 5,
+    "x6": "Disabled by firmware control word per author"
+  },
+  "limitations": [
+    "X1 lib_id and source fields retain KC5032A30 for provenance. Full MPN unconfirmed.",
+    "U6 value Si1308EDL, Source_Library PMV15ENEAR, Source_Footprint SOT323. Original note flags SOT-363. Unresolved.",
+    "All pin types are passive. ERC does not establish electrical compatibility or firmware state.",
+    "PCB footprints remain unassigned. No PCB layout included."
+  ],
+  "sha256": {
+    "kicad/openQCM_NEXT_A4.kicad_pro": "7de4d4c49780d6442a9b6399084bdec46957f082dd461d37e9c624feceefc442",
+    "kicad/openQCM_NEXT_A4.kicad_sch": "8cb794e7e0bdfbbdfad5c096f99261d99ca12202b1d904551687ea1bf68b4f1d",
+    "kicad/openQCM.kicad_sym": "8a1afc17945763895f607f2fc6c8552e23386dc2e2ca854a8e78b96a8604bb37",
+    "kicad/sym-lib-table": "2ccfd3a5818ec7baf428020338a3994cadcae91c7e7954714843a859b568db65",
+    "kicad/A4_compact.kicad_wks": "f12b0e1e53399e04251cac1a70744381a8695a570982e95a42d6588d561fbc3d",
+    "kicad/LEGGIMI.md": "05234490b8923dbaad8506a17ff8e1b0471126a0cb3b629318cae7e12861e7fe",
+    "output/pdf/openQCM_NEXT_A4_asbuilt.pdf": "5c5f8ac233229987f7236a4dc0da077e590f4b6adebf312644cd32bd5008b885",
+    "verification/source-netlist.json": "9fa5670dd62f8b63705dedcde0e573b882b724a071eab215e8033622fc6ce91c",
+    "verification/asbuilt-netlist.json": "9f1414dede7a080352dc0f92b368bada3ad0d78c983f9465c1d687efcb2a5862",
+    "verification/netlist-check.json": "44b4af53f96f8f9eb79504bcc12b5ed3b71466627f332673954608b2bee57e21",
+    "verification/erc.json": "ed328999f6e2f515d230f77cfb9cc8774a8948b1f585f6ae115b121948427653",
+    "verification/openQCM_NEXT_A4.xml": "43d179e570609bf0ea8327728ebf2ee1b7732a65c8e178473b7b413ee85d2fd3",
+    "schematic/openQCM_NEXT_A4.pdf": "f290febdafee482ed143e6e2a073991c049a4f8f84717f3429be95a3ad355f90",
+    "schematic/openQCM_NEXT-MAIN_schematic.PDF": "47ad5437007badb2b8e60031269410d385ab64cd385aa842b64b25aed13beb23",
+    "schematic/LEGGIMI.md": "2af4b41ec7998eaf2f50e02912f540a98d7b254a9891ab744fa854089644542e"
+  }
+}
