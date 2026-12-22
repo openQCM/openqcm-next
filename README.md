@@ -520,7 +520,11 @@ openqcm-next/
 
 ## 12. License and links
 
-GNU General Public License v3.0 — see [`software/docs/LICENSE.txt`](software/docs/LICENSE.txt).
+- Software and firmware: [GNU General Public License v3.0](LICENSE) or later.
+- Measured data and documentation: [CC BY 4.0](LICENSES/CC-BY-4.0.txt).
+- Electronic schematic: [CC BY-SA 4.0](LICENSES/CC-BY-SA-4.0.txt).
+
+Details and third-party material: [`LICENSING.md`](LICENSING.md).
 
 Developed by the [openQCM](https://openqcm.com/) team at Novaetech S.r.l.
 
