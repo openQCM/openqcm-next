@@ -11,6 +11,8 @@ Supported: YAML front matter (title, date, abstract); # / ## headings; paragraph
 with \tag{n}; [@key; @key2] and [@key, Eq. 13] citations (natbib \citep); ![caption](path) figures (one per paragraph);
 pipe tables (converted to tabularx / small longtable); numbered and bulleted lists; `code`; Unicode symbols mapped to
 LaTeX where pdflatex needs it. Everything else is passed through.
+Cross-references: "Fig. 2a", "Eqs. (2)–(3)", "Table 1", "Section 4" (and a bare "S5" in the SI) link to the labels of the
+same document; references from the main text to the SI and back stay plain text, the two PDFs being separate files.
 """
 import os, re, shutil, glob
 
@@ -71,6 +73,32 @@ def cites(t):
     return re.sub(r"\[(@[^\]]+)\]", one, t)
 
 
+LABELS = set()                                      # targets of the document being converted, filled by convert()
+KIND = {"Fig": "fig", "Eq": "eq", "Tab": "tab", "Sec": "sec"}
+NUM = r"(?:\(\d+\)|S?\d+(?:\.\d+)?)(?:[a-d](?:,[a-d])*)?"          # "(4)", "2a,b", "S6", "3.3"
+REF = re.compile(r"\b(?P<head>Fig(?:s?\.|ures?)|Eq(?:s?\.|uations?)|Tables?|Sections?)\s+(?P<first>" + NUM + ")"
+                 r"(?P<rest>(?:(?:, | and |, and |--)" + NUM + r"(?![\w%]))*)"
+                 r"|(?<![\w.\\/{-])(?P<sec>S\d{1,2})(?![\w.]\w|\w)")
+
+
+def linkrefs(t):
+    """Figures, equations, tables and sections cited in the prose become links to their label. A number without a label in
+    this document (the other PDF, or an equation of a cited work) stays plain text. Lists are read only after a plural head."""
+    def link(kind, num, shown):
+        key = "%s:%s" % (kind, re.match(r"\(?(S?\d+(?:\.\d+)?)", num).group(1))
+        return "\\hyperref[%s]{%s}" % (key, shown) if key in LABELS else shown
+
+    def one(m):
+        if m.group("sec"):
+            return link("sec", m.group("sec"), m.group("sec"))
+        head, first, rest = m.group("head"), m.group("first"), m.group("rest")
+        kind = KIND[head[:2] if head.startswith("Eq") else head[:3]]
+        if rest and head.rstrip(".")[-1] == "s":
+            rest = re.sub(NUM, lambda k: link(kind, k.group(0), k.group(0)), rest)
+        return link(kind, first, head + "~" + first) + rest
+    return REF.sub(one, t)
+
+
 def inline(t):
     """Prose with inline math, citations, bold, italic, code."""
     bold = re.split(r"(\*\*(?=\S)[^*]+(?<=\S)\*\*)", t)          # a bold span may contain math: convert its content on its own
@@ -95,7 +123,7 @@ def inline(t):
                     s = esc_text(s)
                     s = re.sub(r"\*\*(.+?)\*\*", r"\\textbf{\1}", s)
                     s = re.sub(r"(?<![\w\\])\*(?!\s)(.+?)(?<!\s)\*(?!\w)", r"\\emph{\1}", s)
-                    out.append(s)
+                    out.append(linkrefs(s))
     return "".join(out)
 
 
@@ -114,7 +142,7 @@ def table_tex(lines, caption=None, cols=None):
     if env == "tabular":
         # main-text tables: tabularx with wrapping columns so that long cells never overflow the line
         L.append("\\begin{table}[htbp]\\centering" + ("\\scriptsize\\setlength{\\tabcolsep}{2.5pt}" if ncol >= 7 else "\\footnotesize"))
-        if caption: L.append("\\caption{%s}" % caption)
+        if caption: L.append("\\caption{%s}\\label{tab:%s}" % caption)
         if ncol >= 3:
             L.append("\\begin{tabularx}{\\linewidth}{%s}\\toprule" % (">{\\raggedright\\arraybackslash}X" * ncol))
             env = "tabularx"
@@ -123,10 +151,16 @@ def table_tex(lines, caption=None, cols=None):
     else:
         L.append(("\\begin{landscape}" if wide else "") + "{" + ("\\scriptsize\\setlength{\\tabcolsep}{2pt}" if small else "\\small"))
         if cols: L.append("\\setlength{\\LTcapwidth}{\\linewidth}\\renewcommand{\\arraystretch}{1.25}")
+        if not caption:                                       # its anchor must not take the name of the next numbered table
+            table_tex.plain = getattr(table_tex, "plain", 0) + 1; L.append("\\renewcommand{\\theHtable}{plain.%d}" % table_tex.plain)
         L.append("\\begin{longtable}{%s}" % spec)
-        if caption: L.append("\\caption{%s}\\\\" % caption)
+    header = " & ".join(inline(c) for c in rows[0]) + " \\\\\\midrule"
+    if env == "longtable":
+        if caption:                                       # the caption is repeated on every page, its label belongs to the first one
+            L.append("\\caption{%s}\\label{tab:%s}\\\\\n\\toprule\n" % caption + header + "\\endfirsthead\n\\caption[]{%s}\\\\" % caption[0])
         L.append("\\toprule")
-    L.append(" & ".join(inline(c) for c in rows[0]) + " \\\\\\midrule" + ("\\endhead" if env == "longtable" else ""))
+        header += "\\endhead"
+    L.append(header)
     for r in rows[1:]:
         r = r + [""] * (ncol - len(r))
         L.append(" & ".join(inline(c) for c in r) + " \\\\")
@@ -149,46 +183,52 @@ def convert(md_path, figprefix="figures/", si=False):
             m = re.search(key + r':\s*"(.*)"', fm); meta[key] = m.group(1) if m else ""
         m = re.search(r"abstract:\s*\|\n((?:  .*\n?)+)", fm); meta["abstract"] = " ".join(l.strip() for l in m.group(1).splitlines()) if m else ""
     out = []
-    blocks = re.split(r"\n\s*\n", s.strip())
-    pending_caption = pending_cols = None
+    blocks = [b.strip() for b in re.split(r"\n\s*\n", s.strip())]
+    LABELS.clear()
+    for b in blocks:
+        for kind, pat in (("fig", r"!\[Fig\.\s*(S?\d+)\."), ("tab", r"\*\*Table (S?\d+)\.\*\*"), ("sec", r"#{1,2} (S?\d+(?:\.\d+)?)\.? "), ("eq", r"\$\$.*\\tag\{([^}]*)\}")):
+            m = re.match(pat, b, re.S)
+            if m: LABELS.add("%s:%s" % (kind, m.group(1)))
+    pending_caption = pending_cols = None; nfig = 0
     for b in blocks:
         b = b.strip()
         if not b:
             continue
         if b.startswith("# "):
-            t = b[2:].strip(); t = re.sub(r"^(\d+|S\d+)\.\s*", "", t)
+            t = b[2:].strip(); num = re.match(r"(S?\d+)\.", t); t = re.sub(r"^(\d+|S\d+)\.\s*", "", t)
             if t.lower().startswith("references"):
                 continue
             star = "*" if t.lower().startswith(("data and code", "references", "supplementary materials", "author contributions", "funding", "data availability", "acknowledgments", "conflicts of interest")) else ""   # MDPI back matter: unnumbered
-            out.append("\\section%s{%s}" % (star, inline(t)))
+            out.append("\\section%s{%s}" % (star, inline(t)) + ("\\label{sec:%s}" % num.group(1) if num else ""))
         elif b.startswith("## "):
-            t = b[3:].strip(); t = re.sub(r"^\d+\.\d+\s*", "", t)
-            out.append("\\subsection{%s}" % inline(t))
+            t = b[3:].strip(); num = re.match(r"\d+\.\d+", t); t = re.sub(r"^\d+\.\d+\s*", "", t)
+            out.append("\\subsection{%s}" % inline(t) + ("\\label{sec:%s}" % num.group(0) if num else ""))
         elif b.startswith("$$"):
             body = b.strip("$").strip()
             tag = re.search(r"\\tag\{([^}]*)\}", body)
             body = re.sub(r"\s*\\tag\{[^}]*\}", "", body)
             body = math_fix(body)
             if tag:
-                out.append("\\begin{equation}\\tag{%s}\n%s\n\\end{equation}" % (tag.group(1), body))
+                out.append("\\begin{equation}\\tag{%s}\\label{eq:%s}\n%s\n\\end{equation}" % (tag.group(1), tag.group(1), body))
             else:
                 out.append("\\[\n%s\n\\]" % body)
         elif b.startswith("!["):
             m = re.match(r"!\[(.*)\]\(([^()]*)\)(?:\{width=([0-9.]+)\})?$", b, re.S)   # optional {width=f}, fraction of \linewidth
             cap, path, wfrac = m.group(1), m.group(2), m.group(3)
-            cap = re.sub(r"^Fig\.\s*S?\d+\.\s*", "", cap)
+            num = re.match(r"Fig\.\s*(S?\d+)\.", cap).group(1); cap = re.sub(r"^Fig\.\s*S?\d+\.\s*", "", cap)
+            nfig += 1; assert num.lstrip("S") == str(nfig), "Fig. %s is figure %d in the PDF" % (num, nfig)      # label at the top of the figure, not at its caption
             fn = os.path.basename(path)
             if fn.endswith(".svg"): fn = fn[:-4] + ".png"
             if fn.endswith(".png") and os.path.exists(os.path.join(os.path.dirname(os.path.join(MS, path)), fn[:-4] + ".pdf")):
                 fn = fn[:-4] + ".pdf"
             sub = "si/" if "/si/" in path else ""
-            out.append("\\begin{figure}[htbp]\\centering\n\\includegraphics[width=%s\\linewidth]{%s%s%s}\n\\caption{%s}\n\\end{figure}" % (wfrac or "", figprefix, sub, fn, inline(cap)))
+            out.append("\\begin{figure}[htbp]\\phantomsection\\label{fig:%s}\\centering\n\\includegraphics[width=%s\\linewidth]{%s%s%s}\n\\caption{%s}\n\\end{figure}" % (num, wfrac or "", figprefix, sub, fn, inline(cap)))
         elif b.startswith("|"):
             out.append(table_tex(b.splitlines(), pending_caption, pending_cols)); pending_caption = pending_cols = None
         elif re.match(r"^\*\*Table S?\d+\.\*\*", b):
             m = re.search(r"\s*\{cols=([0-9.,]+)\}$", b)
             if m: pending_cols = [float(w) for w in m.group(1).split(",")]; b = b[:m.start()]
-            pending_caption = inline(re.sub(r"^\*\*Table S?\d+\.\*\*\s*", "", b))
+            pending_caption = inline(re.sub(r"^\*\*Table S?\d+\.\*\*\s*", "", b)), re.match(r"\*\*Table (S?\d+)", b).group(1)
         elif re.match(r"^(\d+\.|-)\s", b):
             items = re.split(r"\n(?=(?:\d+\.|-)\s)", b)
             env = "enumerate" if b[0].isdigit() else "itemize"
