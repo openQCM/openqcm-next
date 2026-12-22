@@ -59,8 +59,8 @@ shortcut: the sources are `HANDOFF.md`, the `## [Unreleased]` entries of `CHANGE
   (`~/Documents/openqcm-next-data_<date>/`) before analysing it. The scratchpad is not durable.
 - Raw sweep format: `software/docs/DATA_FORMAT_sweep_data.md` (column 3 is `90 − |Δφ|`, the
   magnitude attenuator is not compensated in `<n>.txt` but is in `g<n>.txt`).
-- Data acquired outside the hardware spec (DDS clock above 125 MHz at 3.3 V) is a diagnostic,
-  never evidence.
+- Data acquired outside the hardware spec is a diagnostic, never evidence. DDS clock: the AD9851 is
+  supplied at 5 V, limit 180 MHz (125 MHz if a board supplies it at 3.3 V); the boards run 125 MHz.
 - No dead code in comments: unused code is deleted, not commented out or parked in `''' '''`;
   no `VER 0.1.x` / `Phase n` tags (git has the history). A comments-only commit must leave the
   file's `ast.dump` (comments and stand-alone strings stripped) identical. Every module starts with
