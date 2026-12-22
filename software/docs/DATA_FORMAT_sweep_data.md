@@ -39,7 +39,7 @@ Written by `openQCM/processors/Multiscan.py` via
 
 | # | Column                | Unit    | Description                                                                 |
 |---|-----------------------|---------|-----------------------------------------------------------------------------|
-| 1 | Frequency             | Hz      | sweep frequency; monotonically increasing, **1 Hz step**                    |
+| 1 | Frequency             | Hz      | **commanded** sweep frequency; increasing, **1 Hz step** — real one: see the end |
 | 2 | Amplitude / Magnitude | dB      | AD8302 VMAG rescaled at 30 mV/dB, **attenuator not undone** — see below     |
 | 3 | Phase channel         | degrees | AD8302 VPHS rescaled at 10 mV/deg — ⚠️ this is `90 − abs(Δφ)`, **not** the phase |
 
@@ -259,3 +259,17 @@ Fixed in firmware `0.1.5d` (2026-10-02). Every column of these files is an affin
 counts, so the bias can be undone offline on the counts recovered from them,
 `m_i = v_i − v_(i−1)/500` (the first point only up to 1/500 of the previous sweep). See `HANDOFF.md`
 §3, "Firmware 0.1.5d".
+
+## ⚠️ Files acquired with firmware 0.1.5d or earlier: column 1 is the commanded frequency, not the real one
+The host writes the frequency it asked for. Up to `0.1.5d` (and the `-TEST` variants) the firmware kept the
+DDS tuning word in a 32-bit `float`, so on a 125 MHz board the output sat on a grid of 0.47 Hz (`1.txt`),
+0.93 Hz (`3.txt`), 1.86 Hz (`5.txt`) and 3.73 Hz (`7.txt`, `9.txt`): from the 5th overtone up, up to two (5th)
+or four (7th, 9th) consecutive rows were taken at the same frequency, up to 0.93 Hz (5th) or 1.86 Hz (7th, 9th) from column 1.
+Fixed in firmware `0.1.5e` (2026-12-22): within 0.015 Hz. The real frequency of old rows is
+
+```python
+word   = (np.trunc(freq) * 2.0**32 / 125e6).astype(np.float32)   # the firmware's rounding
+f_real = word.astype(np.float64) * 125e6 / 2.0**32
+```
+
+See `HANDOFF.md` §3, "Firmware 0.1.5e", for the effect on f and Γ.
