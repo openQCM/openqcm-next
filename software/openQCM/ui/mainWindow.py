@@ -242,6 +242,7 @@ class MainWindow(QtGui.QMainWindow):
         self._pltLocus = None
         self._pltLocus_multiline = [None, None, None, None, None]
         self._pltLocus_circle = [None, None, None, None, None]
+        self._pltLocus_circle_key = None        # its entry in the legend
         self._pltLocus_bounds = [None, None, None, None, None]
         self._pltLocus_framer = None
         self._numpy_empty = np.array([], dtype=float)
@@ -1785,12 +1786,24 @@ class MainWindow(QtGui.QMainWindow):
                     line.setPen(pg.mkPen(color=curve))
                 except Exception:
                     pass
+        # the circles over the locus, and their entry in the legend
+        for line in self._pltLocus_circle + [self._pltLocus_circle_key]:
+            if line is not None:
+                line.setPen(self._circle_pen())
+        if self._pltLocus is not None and self._pltLocus.legend is not None:
+            self._pltLocus.legend.update()
 
     def _curve_color(self):
         """Foreground curve color for the active theme (amplitude sweep and
         temperature; their hardcoded white pen is invisible on the light
         theme's white plot background)."""
         return theme.PLOT[self._theme].get("curve", "#333333")
+
+    def _circle_pen(self):
+        """Pen of the circles over the admittance locus: black dashes on the light
+        theme, white on the dark one."""
+        return pg.mkPen(color=theme.PLOT[self._theme]["circle"], width=1,
+                        style=QtCore.Qt.DashLine)
 
     # -------------------------------------------------------------------------
     # System Log, window title, datalog filename, board number
@@ -2077,9 +2090,9 @@ class MainWindow(QtGui.QMainWindow):
 
         # admittance locus B vs G under B(f), restored 2026-09-16 (Marco). The
         # points are the shipped G and B of the same sweep, one cloud per
-        # overtone; the dashed circle over each is the published fit's own in
-        # a PS Lorentzian run and one fitted in the view (display only) with
-        # the other methods -- same rule as the live fit window, one module
+        # overtone; the dashed circle over each is the PS Lorentzian on G and B
+        # in a PS Lorentzian run and a free circle on the ±Γ core with the other
+        # methods, display only -- same rule as the live fit window, one module
         # (admittanceCircle). Aspect locked: a circle has to look like one; the
         # range is set over measurement AND circle (LocusFramer), not
         # auto-ranged, or the circle gets cut.
@@ -3108,8 +3121,8 @@ class MainWindow(QtGui.QMainWindow):
                 self._pltG_multiline[idx].setData(x = f_np[::step], y = g_axis[::step])
                 self._pltSus_multiline[idx].setData(x = f_np[::step], y = b_axis[::step])
 
-                # the locus of the same sweep, and its circle: the published fit's
-                # own or one fitted in the view, per admittanceCircle. The fit dict
+                # the locus of the same sweep, and its circle through the points,
+                # per admittanceCircle. The fit dict
                 # is what the process shipped.
                 # ⚠️ The circle is anchored on the PUBLISHED f_res (get_fr_G_buffer),
                 # not on peaks_mag: peaks_mag is the calibration centre of the
@@ -4643,9 +4656,8 @@ class MainWindow(QtGui.QMainWindow):
         self._pltLocus.plot(pen = None, symbol = 'o', symbolSize = 3,
                             symbolPen = None, symbolBrush = colour,
                             name = "measured")
-        self._pltLocus.plot(pen = pg.mkPen(color = admittanceCircle.FIT_COLOUR,
-                                           width = 1, style = QtCore.Qt.DashLine),
-                            name = "circle")
+        self._pltLocus_circle_key = self._pltLocus.plot(pen = self._circle_pen(),
+                                                        name = "circle")
 
         for idx in range(self._overtones_number_all):
             self._pltG_multiline[idx] = self._pltG.plot(
@@ -4657,9 +4669,7 @@ class MainWindow(QtGui.QMainWindow):
             self._pltLocus_multiline[idx] = self._pltLocus.plot(
                 pen = None, symbol = 'o', symbolSize = 3, symbolPen = None,
                 symbolBrush = Constants.plot_color_multi[idx])
-            self._pltLocus_circle[idx] = self._pltLocus.plot(
-                pen = pg.mkPen(color = admittanceCircle.FIT_COLOUR, width = 1,
-                               style = QtCore.Qt.DashLine))
+            self._pltLocus_circle[idx] = self._pltLocus.plot(pen = self._circle_pen())
             self._pltLocus_bounds[idx] = None
             # force a repaint on the next tick: the curves are new
             self._impedance_panel_seq[idx] = None

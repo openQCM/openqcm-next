@@ -3,9 +3,9 @@
 
     cd software && PYTHONPATH=. python -m unittest tests.test_admittance_circle -v
 
-PS Lorentzian run: the circle IS the published rotated Lorentzian (centre and radius
-follow from G_max and φ, nothing estimated). Standard run: a circle fitted in the
-view (Taubin, display only) that recovers a synthetic circle to a few per mille.
+PS Lorentzian run: the phase-shifted Lorentzian on G and B together, with f_res and Γ
+of the fit; diameter, tilt and position come from the points. Standard run: a free
+circle (Taubin). Both display only.
 """
 import unittest
 import numpy as np
@@ -21,21 +21,42 @@ def _sweep(fres=14988740.0, gamma=76.0, phi_deg=-14.5, gmax=19.0, g_off=1.0, b_o
 
 class CircleTests(unittest.TestCase):
 
-    def test_ps_lorentzian_circle_is_the_published_model(self):
+    FIT = dict(mode="lorentzian", fres=14988740.0, gamma=76.0, gamma_hh=74.0)
+
+    def test_ps_lorentzian_circle_recovers_the_geometry_from_f_res_and_gamma(self):
         f, g, b = _sweep()
-        fit = dict(mode="lorentzian", gmax_mS=19.0, phi_deg=-14.5, g_off_mS=1.0, gamma_hh=74.0)
-        c = C.circle_for(fit, f, g, b, 14988740.0)
-        self.assertEqual(c["kind"], C.KIND_PUBLISHED)
+        c = C.circle_for(self.FIT, f, g, b, 14988740.0)
+        self.assertEqual(c["kind"], C.KIND_LORENTZIAN)
         phi = np.radians(-14.5)
-        self.assertAlmostEqual(c["r"], 9.5, places=9)
-        self.assertAlmostEqual(c["xc"], 1.0 + 9.5 * np.cos(phi), places=9)
-        # B_off is anchored on the measured B at f_res, where Y = G_max e^{jφ}
+        self.assertAlmostEqual(c["r"], 9.5, places=6)
+        self.assertAlmostEqual(c["xc"], 1.0 + 9.5 * np.cos(phi), places=6)
         self.assertAlmostEqual(c["yc"], 9.5 + 9.5 * np.sin(phi), places=6)
-        # the measured locus lies ON that circle
-        rad = np.hypot(g - c["xc"], b - c["yc"])
-        self.assertLess(float(np.max(np.abs(rad - c["r"]))), 1e-6)
+        self.assertLess(c["rms"], 1e-6)
         self.assertEqual(len(c["x"]), 361)
-        self.assertIn("published fit", c["label"])
+        self.assertEqual(c["label"], "circle: R1 53 Ω | φ -14.5° | residual 0.0 %")
+
+    def test_a_step_of_B_at_the_resonance_does_not_move_the_circle(self):
+        """What happens in air: the phase detector is flat around zero, so B has a step
+        next to f_res. A circle whose height is read there moves by the whole step."""
+        f, g, b = _sweep()
+        step = np.abs(f - 14988740.0) < 8.0
+        b = b + np.where(step, 3.0, 0.0)
+        c = C.circle_for(self.FIT, f, g, b, 14988740.0)
+        self.assertLess(abs(c["yc"] - (9.5 + 9.5 * np.sin(np.radians(-14.5)))), 0.3)
+        self.assertAlmostEqual(c["r"], 9.5, delta=0.3)
+
+    def test_the_circle_is_taken_on_the_window_of_the_fit(self):
+        """In air the shipped spectrum is much wider than ±3Γ: the tails must not count."""
+        f = np.arange(14988740.0 - 900.0, 14988740.0 + 901.0, 1.0)
+        Y = 19.0 * 76.0 * np.exp(-1j * np.radians(14.5)) / (76.0 - 1j * (14988740.0 - f))
+        far = np.abs(f - 14988740.0) > 3 * 76.0
+        c = C.circle_for(self.FIT, f, Y.real + 1.0, Y.imag + np.where(far, 5.0, 0.0), 14988740.0)
+        self.assertAlmostEqual(c["r"], 9.5, places=6)
+
+    def test_missing_samples_are_left_out(self):
+        f, g, b = _sweep()
+        b[100:120] = np.nan
+        self.assertAlmostEqual(C.circle_for(self.FIT, f, g, b, 14988740.0)["r"], 9.5, places=6)
 
     def test_standard_circle_is_fitted_here_and_recovers_the_geometry(self):
         f, g, b = _sweep()

@@ -18,7 +18,7 @@ from PyQt5 import QtWidgets, QtCore
 
 from openQCM.ui.mainWindow_ui import Ui_MainWindow
 from openQCM.ui.mainWindow import MainWindow, overtone_axis, overtone_centre
-from openQCM.ui import admittanceCircle
+from openQCM.ui import admittanceCircle, theme
 from tests.test_fit_window import FakeWorker
 
 _app = QtWidgets.QApplication.instance() or QtWidgets.QApplication([])
@@ -26,6 +26,9 @@ _app = QtWidgets.QApplication.instance() or QtWidgets.QApplication([])
 
 class _Host(object):
     """Just what _build_impedance_curves and _update_impedance_panel touch."""
+
+    _theme = "light"
+    _circle_pen = MainWindow._circle_pen
 
     def __init__(self, ui, worker, n=5):
         for w in (ui.pltG, ui.pltSus, ui.pltLocus):
@@ -118,11 +121,23 @@ class MainPanelTests(unittest.TestCase):
                     self.assertGreater(abs(wrong["r"] - c["r"]), 0.01 * c["r"],
                                        "the test cannot tell the two anchors apart")
                 np.testing.assert_allclose(cx, c["x"]); np.testing.assert_allclose(cy, c["y"])
-                self.assertEqual(c["kind"], admittanceCircle.KIND_PUBLISHED if mode == "lorentzian"
+                self.assertEqual(c["kind"], admittanceCircle.KIND_LORENTZIAN if mode == "lorentzian"
                                  else admittanceCircle.KIND_FITTED)
             # overtones never shipped stay empty
             x3 = host._pltLocus_circle[3].getData()[0]
             self.assertTrue(x3 is None or len(x3) == 0)
+
+    def test_the_circles_are_black_on_light_white_on_dark_and_follow_the_switch(self):
+        host, _ = self._host("lorentzian")
+        host._plt0 = host._plt2 = host._pltD = host._plt4 = None
+        circles = lambda: {c.opts["pen"].color().name()
+                           for c in host._pltLocus_circle + [host._pltLocus_circle_key]}
+        self.assertEqual(circles(), {"#000000"})
+        host.ui = None
+        for name, colour in (("dark", "#ffffff"), ("light", "#000000")):
+            host._theme = name
+            MainWindow._apply_plot_theme(host, theme.PLOT[name])
+            self.assertEqual(circles(), {colour})
 
     def test_single_mode_draws_its_one_overtone_whatever_the_selector_says(self):
         """2026-12-17: single mode ships G/B for the overtone it measures; the multiscan

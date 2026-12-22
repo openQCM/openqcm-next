@@ -14,11 +14,10 @@ maximum of G (why, and how many times, in the tooltip of that cell).
 
 B and the locus are the measurement as shipped. One drawing aid is added on the
 locus, and it is the only thing in this window that is not a shipped number: a
-circle. In a PS Lorentzian run it is the circle of the PUBLISHED fit — the rotated
-Lorentzian is a circle in the complex plane, of diameter G_max centred at
-offset + (G_max/2)·e^{jφ} — with its one unfitted freedom, the vertical offset,
-anchored on the measured B at f_res (the process fits G alone, so B_off was never
-estimated). In a STANDARD run no model exists, so the circle is fitted HERE, in
+circle. In a PS Lorentzian run it is the circle of the phase-shifted Lorentzian
+written for G + jB, with f_res and Γ of the process's fit and its diameter, tilt and
+position solved HERE on the points of G and B (admittanceCircle says why it is not
+the circle of the published G_max and φ). In a STANDARD run no model exists, so the circle is fitted HERE, in
 closed form, on the ±Γ core of the measured locus, and the title says so: nothing
 is ever published from it, it is there to show whether the locus closes. ⚠️ Their axes are not the same
 frame — G travels with a constant baseline removed (the mean of its first 100
@@ -217,9 +216,9 @@ class _FitTab(QtWidgets.QWidget):
         self.markLocusArg = self.pC.plot(pen=None, symbol='x', symbolSize=10,
                                          symbolPen=pg.mkPen(palette["axis"], width=1.5),
                                          symbolBrush=None, name="maximum of G")
-        # the circle: the published fit's own in a PS Lorentzian run, one
-        # fitted here with the other methods (admittanceCircle -- display only)
-        self.curveCircle = self.pC.plot(pen=pg.mkPen(FIT_COLOUR, width=1,
+        # the circle through the points, by the method of the run
+        # (admittanceCircle -- display only)
+        self.curveCircle = self.pC.plot(pen=pg.mkPen(palette["circle"], width=1,
                                                      style=QtCore.Qt.DashLine),
                                         name="circle")
         # Vertical shares of the left column: G is the plot the fit is judged
@@ -628,10 +627,9 @@ class ImpedanceFitWindow(QtWidgets.QWidget):
         self._draw_circle(pane, d, b)
 
     def _draw_circle(self, pane, d, b):
-        """The circle over the locus: the published fit's own in a PS Lorentzian
-        run, one fitted HERE (display only) with the other methods. The geometry and
-        the rule live in admittanceCircle, shared with the main panel, so the
-        two views draw the same circle for the same sweep."""
+        """The circle over the locus. The rule and the geometry live in
+        admittanceCircle, shared with the main panel, so the two views draw the
+        same circle for the same sweep."""
         c = circ.circle_for(d["fit"], d["f"], d["g"], b, d["f_pub"])
         if c is None:
             pane.curveCircle.setData(x=np.array([]), y=np.array([]))
@@ -643,8 +641,7 @@ class ImpedanceFitWindow(QtWidgets.QWidget):
         pane.curveCircle.setData(x=c["x"], y=c["y"])
         # the view has to hold the measurement AND the circle: see LocusFramer
         pane.frame_locus(*circ.union_bounds((d["g"], b), (c["x"], c["y"])))
-        pane.set_title(pane.pC, "locus | %s | ⚠️ G baseline-removed, B as "
-                       "computed" % c["label"])
+        pane.set_title(pane.pC, c["label"])
 
     def _draw_selected(self, *_args):
         """Redraw the curves of the visible tab from its last message."""

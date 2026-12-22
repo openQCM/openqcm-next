@@ -5,13 +5,23 @@ Shared by the main-window impedance panel and the live fit window, so the two
 views draw the SAME circle for the same sweep and the rule of what is drawn
 lives in one place:
 
-  PS Lorentzian run the published fit's own circle. A rotated Lorentzian IS a
-                    circle in the complex plane: diameter G_max, centre at
-                    offset + (G_max/2)·e^{jφ}. G_off comes from the fit (in the
-                    frame of the shipped, baseline-removed G); B_off was never
-                    fitted -- the process fits G alone -- so it is anchored on
-                    the measured B at f_res, one lookup. Nothing new is
-                    estimated: the geometry is the published model.
+  PS Lorentzian run the phase-shifted Lorentzian written for the complex
+                    admittance, with f_res and Γ of the process's fit:
+                        G + jB = C·Γ/(Γ − j(f_res − f)) + Y_off
+                    which IS a circle of diameter |C|, tilted by arg C, passing
+                    through Y_off. C and Y_off are the only unknowns and enter
+                    linearly: one least-squares solution, on all the points of G
+                    and B in the window the process fits (±PSL_BAND_GAMMA·Γ).
+
+                    ⚠️ Not the circle of the published G_max, φ and G_off. The
+                    process fits G alone, so that circle had no vertical position:
+                    it was read off ONE point, B at f_res, which in air sits on the
+                    step the phase detector leaves at B = 0. On the 45 sweeps of
+                    2026-09-11 it missed the points by 18-28 % of the radius (rms)
+                    in air and 11-29 % in liquid; this one by 2-8 % and 6-22 %.
+                    Its diameter is smaller than the published G_max, by 5-16 %
+                    in air: the points span less in B than in G, and one circle
+                    has to fit both.
 
   other methods     there is no model. A circle is fitted HERE, on the ±Γ core
                     of the measured locus, in closed form (Taubin). It is drawn
@@ -25,13 +35,16 @@ the same reason -- one behaviour, two windows.
 """
 import numpy as np
 
+from openQCM.core.constants import Constants
+
 # radians around the circle for the polyline
 _THETA = np.linspace(0.0, 2.0 * np.pi, 361)
 
-# the colour of everything that comes from the fit, in both windows
+# the colour of what comes from the fit in the live fit window. The circle over a
+# locus is not in it: theme.PLOT["circle"], black on light and white on dark.
 FIT_COLOUR = "#f44336"
 
-KIND_PUBLISHED = "published"      # the fit's circle, PS Lorentzian run
+KIND_LORENTZIAN = "lorentzian"    # PS Lorentzian on G and B, f_res and Γ of the fit
 KIND_FITTED = "fitted"            # Taubin on the measured core, standard run
 
 
@@ -79,10 +92,21 @@ def no_fit_mode(fit):
     return bool(fit) and fit.get("mode") in NO_FIT_MODES
 
 
-def has_published_model(fit):
-    """True when the fit dict carries a published rotated-Lorentzian model."""
-    return bool(fit) and not no_fit_mode(fit) and all(
-        finite(fit.get(k)) for k in ("gmax_mS", "phi_deg", "g_off_mS"))
+def has_lorentzian(fit):
+    """True when the fit dict carries the f_res and Γ of a phase-shifted Lorentzian."""
+    return (bool(fit) and not no_fit_mode(fit)
+            and all(finite(fit.get(k)) for k in ("fres", "gamma")) and fit["gamma"] > 0)
+
+
+def lorentzian_circle(f, g, b, fres, gamma):
+    """The circle of G + jB = C·Γ/(Γ − j(f_res − f)) + Y_off, C and Y_off by linear
+    least squares. Returns (xc, yc, r, tilt in degrees). DISPLAY ONLY."""
+    h = gamma / (gamma - 1j * (fres - f))
+    y = g + 1j * b
+    dh = h - h.mean()
+    C = np.vdot(dh, y - y.mean()) / np.vdot(dh, dh).real
+    centre = y.mean() - C * h.mean() + 0.5 * C
+    return centre.real, centre.imag, 0.5 * abs(C), float(np.degrees(np.angle(C)))
 
 
 def circle_for(fit, f, g, b, f_pub):
@@ -94,11 +118,11 @@ def circle_for(fit, f, g, b, f_pub):
     f_pub  the published resonance frequency, Hz
 
     Returns None, or a dict with
-      kind   KIND_PUBLISHED | KIND_FITTED
+      kind   KIND_LORENTZIAN | KIND_FITTED
       xc, yc, r
       x, y   the polyline of the circle, ready for setData
       label  one line saying which circle this is, for a title
-      rms    (fitted only) radial residual, % of r
+      rms    radial residual of the points the circle was taken on, % of r
     """
     f = np.asarray(f, dtype=float)
     g = np.asarray(g, dtype=float)
@@ -106,16 +130,21 @@ def circle_for(fit, f, g, b, f_pub):
     if len(f) < 8 or len(g) != len(f) or len(b) != len(f):
         return None
 
-    if has_published_model(fit):
-        gmax, phi = float(fit["gmax_mS"]), np.radians(float(fit["phi_deg"]))
-        b_at = float(np.interp(f_pub, f, b))          # one lookup, anchors B_off
-        b_off = b_at - gmax * np.sin(phi)
-        xc = float(fit["g_off_mS"]) + 0.5 * gmax * np.cos(phi)
-        yc = b_off + 0.5 * gmax * np.sin(phi)
-        r = 0.5 * abs(gmax)
-        out = dict(kind=KIND_PUBLISHED, xc=xc, yc=yc, r=r, rms=float("nan"),
-                   label=("circle of the published fit: R1 = %.0f Ω, φ = %+.1f°"
-                          % (1e3 / gmax if gmax else float("inf"), np.degrees(phi))))
+    if has_lorentzian(fit):
+        fres, gam = float(fit["fres"]), float(fit["gamma"])
+        used = np.isfinite(g) & np.isfinite(b)
+        inside = used & (np.abs(f - fres) <= Constants.PSL_BAND_GAMMA * gam)
+        if inside.sum() >= 8:
+            used = inside
+        if used.sum() < 8:
+            return None
+        xc, yc, r, tilt = lorentzian_circle(f[used], g[used], b[used], fres, gam)
+        if not r > 0:
+            return None
+        rms = 100.0 * float(np.sqrt(np.mean((np.hypot(g[used] - xc, b[used] - yc) - r) ** 2))) / r
+        out = dict(kind=KIND_LORENTZIAN, xc=xc, yc=yc, r=r, rms=rms,
+                   label="circle: R1 %.0f Ω | φ %+.1f° | residual %.1f %%"
+                         % (1e3 / (2.0 * r), tilt, rms))
     else:
         gam = None if not fit else fit.get("gamma_hh")
         core = np.ones(len(f), dtype=bool)

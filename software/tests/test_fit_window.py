@@ -193,31 +193,28 @@ class FitWindowTests(unittest.TestCase):
         self.assertTrue(hasattr(pane, "curveB"))
         self.assertFalse(any(n.startswith("curveBfit") for n in vars(pane)))
 
-    def test_in_a_ps_lorentzian_run_the_circle_is_the_published_fit(self):
-        """Diameter G_max, centre at offset + (G_max/2)e^{jphi}, vertical position
-        anchored on the measured B at f_res -- the published model, not a new fit."""
+    def test_in_a_ps_lorentzian_run_the_circle_goes_through_the_points(self):
+        """The PS Lorentzian on G and B with the fit's f_res and Γ: on a sweep that IS
+        that model, the circle of G_max and φ, on every measured point."""
         idx = 2
         self.win._tabs.setCurrentIndex(idx); self.win._draw_selected()
-        x, y = self.win._panes[idx].curveCircle.getData()
+        pane, fit = self.win._panes[idx], self.w.fit[idx]
+        x, y = pane.curveCircle.getData()
         self.assertGreater(len(x), 100)
-        fit = self.w.fit[idx]
-        gmax, phi = fit["gmax_mS"], np.radians(fit["phi_deg"])
-        b_at = float(np.interp(self.w.fr[idx], self.w.f[idx], self.w.b[idx]))
-        xc_exp = fit["g_off_mS"] + 0.5 * gmax * np.cos(phi)
-        yc_exp = (b_at - gmax * np.sin(phi)) + 0.5 * gmax * np.sin(phi)
-        xc, yc = 0.5 * (x.max() + x.min()), 0.5 * (y.max() + y.min())
-        r = 0.5 * (x.max() - x.min())
-        self.assertAlmostEqual(xc, xc_exp, places=6)
-        self.assertAlmostEqual(yc, yc_exp, places=6)
-        self.assertAlmostEqual(r, 0.5 * abs(gmax), places=6)
-        # what the anchor buys: the MODEL's own point at f_res, (G_off + G_max cos φ,
-        # B measured at f_res), lies on the circle -- the vertical freedom is what was
-        # anchored, so the measured G at f_res only lands on it to within its noise
-        g_model = fit["g_off_mS"] + gmax * np.cos(phi)
-        self.assertAlmostEqual(np.hypot(g_model - xc, b_at - yc), r, places=9)
-        g_at = float(np.interp(self.w.fr[idx], self.w.f[idx], self.w.g[idx]))
-        self.assertLess(abs(np.hypot(g_at - xc, b_at - yc) - r) / r, 0.01)
-        self.assertIn("circle of the published fit", self.win._panes[idx].pC.toolTip())
+        xc, yc, r = 0.5 * (x.max() + x.min()), 0.5 * (y.max() + y.min()), 0.5 * (x.max() - x.min())
+        self.assertAlmostEqual(2.0 * r, fit["gmax_mS"], delta=0.005 * fit["gmax_mS"])
+        rad = np.hypot(self.w.g[idx] - xc, self.w.b[idx] - yc)
+        self.assertLess(float(np.max(np.abs(rad - r))) / r, 0.03)          # the noise of the sweep
+        self.assertRegex(pane.pC.toolTip(), r"^circle: R1 \d+ Ω \| φ -2[34]\.\d° \| residual 0\.\d %$")
+
+    def test_the_circle_is_white_on_dark_and_black_on_light(self):
+        colour = lambda win: win._panes[2].curveCircle.opts["pen"].color().name()
+        self.assertEqual(colour(self.win), "#ffffff")
+        light = W.ImpedanceFitWindow(self.w, 5, theme_name="light")
+        try:
+            self.assertEqual(colour(light), "#000000")
+        finally:
+            light.close()
 
     def test_in_a_standard_run_the_circle_is_fitted_here_and_says_so(self):
         w = FakeWorker(); w.ship(1, 14988740.0, 76.0, -14.5, 19e-3, 1.0e-3, mode="argmax")

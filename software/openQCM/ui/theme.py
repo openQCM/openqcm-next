@@ -59,8 +59,9 @@ DARK = {
 # white the palest overtone of each series all but vanished.
 PLOT = {
     "light": {"bg": LIGHT["window"], "axis": "#666666", "title": "#333333",
-              "curve": "#333333"},
-    "dark": {"bg": DARK["window"], "axis": "#c8c8c8", "title": "#e0e0e0", "curve": "#e0e0e0"},
+              "curve": "#333333", "circle": "#000000"},
+    "dark": {"bg": DARK["window"], "axis": "#c8c8c8", "title": "#e0e0e0",
+             "curve": "#e0e0e0", "circle": "#ffffff"},
 }
 
 
