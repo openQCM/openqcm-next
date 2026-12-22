@@ -10,7 +10,7 @@
 |---|---|
 | instrument | openQCM NEXT, **board not recorded** (serial unknown); DDS clock 125 MHz, from the period of the frequency rounding in the raw sweeps (2026-12-22, `research/paper/analysis/run_frequency_grid.py`) |
 | sensor | 5 MHz, **not recorded** |
-| software / firmware | 0.1.5 (`main` of 2024) / firmware 0.1.5. The firmware has the sweep-average carry-over of 0.1.5a–c (`HANDOFF.md` §3, "Firmware 0.1.5d"): printed `v_i = m_i + v_(i−1)/500`, +0.2 % on the counts. Verified by Marco in the 0.1.5 sketch (lines 476–477, 897–904). It also has the DDS rounding fixed in 0.1.5e (`HANDOFF.md` §3, "Firmware 0.1.5e"): the compiled 0.1.5 image keeps the tuning word in a float, so the real step was not 1 Hz (up to 3.73 Hz on n = 7, 9 with a 125 MHz clock; the clock of this board is not recorded). |
+| software / firmware | 0.1.5 (`main` of 2024) / firmware 0.1.5. The firmware has the sweep-average carry-over of 0.1.5a–c (`HANDOFF.md` §3, "Firmware 0.1.5d"): printed `v_i = m_i + v_(i−1)/500`, +0.2 % on the counts. Verified by Marco in the 0.1.5 sketch (lines 476–477, 897–904). It also has the DDS rounding fixed in 0.1.5e (`HANDOFF.md` §3, "Firmware 0.1.5e"): the compiled 0.1.5 image keeps the tuning word in a float, so the real step was not 1 Hz (up to 3.73 Hz on n = 7, 9). |
 | sequence | air → deionised water → glucose 5 % → 7.5 % → 10 % (w/v), poured in sequence, one acquisition |
 | replicas | three raw sweep sets per phase, overtones 1, 3, 5, 7, 9; −12 kHz/+6 kHz at 1 Hz, 18 001 points; 75 sweeps |
 | sensor temperature | 24.95–25.02 °C in the datalog (Peltier set-point 25 °C) |

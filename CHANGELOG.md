@@ -5,6 +5,19 @@ Conventional Commits. Versions are marked by Git tags.
 
 ## [Unreleased] — `impedance-analysis`
 
+### Research — paper: real sweep step, bill of materials; as-built schematic (2026-12-22)
+
+`b003026`: §2.1 says "nominal step of 1 Hz" and SI S7 gives the DDS rounding of firmware up to `0.1.5d` and its effect on
+the 120 sweeps (`analysis/run_frequency_grid.py`; same raw-sample correction as `dds_step_staircase.py`, here with the
+offline chain): PS Lorentzian ≤ 0.84 Hz on f_res and ≤ 1.64 Hz on Γ, maximum of G ≤ 3 Hz, no fold decision changed; on the
+shifts ≤ 0.5 and ≤ 0.8 Hz. The rounding is visible in the raw liquid sweeps at n = 7 and 9 as a ripple of 3.725 Hz period on
+both instruments, nothing at the step of a 180 MHz clock: the DDS clock of the 2024 board (DS-3) was 125 MHz too.
+`a339484`: SI Table S13, 85 components of the as-built netlist plus the Teensy 4.0, 238 USD at public prices for one piece
+(`research/paper/data/bom/openqcm_next_bom.csv`, read by `make_si.py`, which stops if list and netlist differ). To be confirmed:
+oscillator part number, relay IC3, price of the MTD415T. Pipeline rerun: 103 result files unchanged (main 15 pp., SI 39 pp.).
+`be4fd78`: as-built KiCad project, PDF and netlists in `docs/schematic/` (Rev. 3.0 with X1 at 125 MHz), re-checked with
+`kicad-cli`. `2aebba9` (on `main` as `6042a17`), `bb0f62e`: the AD9851 is supplied at 5 V, limit 180 MHz, not at 3.3 V.
+
 ### Fixed — firmware 0.1.5e: the DDS follows the commanded frequency (2026-12-22)
 
 `69e944f`. Up to `0.1.5d` (and the `-TEST` variants, and the 2022 `0.1.5`) `SetFreq()` kept the AD9851 tuning word in

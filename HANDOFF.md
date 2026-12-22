@@ -671,9 +671,9 @@ MAG/PHASE signals (software post-processing; same firmware/protocol as the class
   Conclusions re-read. No em dash in text or SI (`32eec1c`); line-numbered `arxiv/si_review.pdf` (`6d12012`); Methods 2.5,
   Data Availability and SI S3/S5 point to the instrument software as the implementation (`impedanceChain.py`,
   `lorentzian.py`; offline values agree to 1e-5 Hz, four documented differences; `d2082f3`). **Next sessions**:
-  (1) implement the SI S12 bill of materials as Table S11 with total cost (Marco supplies components and prices;
-  no BOM exists in the repo); (2) back-matter placeholders (authors, contributions, funding, conflicts; SI header
-  still "working group"); (3) optional DS-3 metadata (board, DDS clock, crystal, now "not recorded");
+  (1) SI Table S13 (bill of materials, done 2026-12-22, `a339484`, 238 USD): confirm the X1 part number, relay IC3 and the
+  MTD415T price, then remove the "to be confirmed" line of S12; (2) back-matter placeholders (authors, contributions, funding, conflicts; SI header
+  still "working group"); (3) optional DS-3 metadata (board and crystal, now "not recorded"; DDS clock 125 MHz, found in the raw sweeps, `b003026`);
   (4) Marco's step-by-step corrections from `main_review.pdf` / `si_review.pdf`; (5) `research/paper/REVISION_PLAN_v0.4.md`
   (untracked independent review, fact-checked 2026-12-21: nearly all claims reproduce). Marco chose path A: retrospective
   scope, KG as a consistency check passed with very good agreement, title "…dissipation tested in Newtonian liquids",
@@ -681,7 +681,7 @@ MAG/PHASE signals (software post-processing; same firmware/protocol as the class
   test bug `d3e2747`, R1 pipeline `d5e79c1` (`analysis/reproduce.py`, `compare_results.py`), review analyses
   `dc75e9b` `8b15843` (`notes/review_analyses_v0.5.md`), text **v0.5** `1ab55d5` and regenerated outputs `59f7c52`, all done
   2026-12-21; review versioned `47d0aba`. Main text then simplified (`782a189`, details to the SI, body ≈3140 words). Still open from the
-  review: SI S1 table inline, Table 1 per-entry sources, back matter, licence + release tag, S12 BOM, R9.3 figure items.
+  review: SI S1 table inline, Table 1 per-entry sources, back matter, licence + release tag, R9.3 figure items.
   v0.3 archived and zipped in
   `~/Documents/openqcm-paper-backup_v0.3_2aa144d_2026-12-21.zip`. The v0.3 entry below still describes the pipeline.
 - **Manuscript v0.3** (2026-12-18, `f67d6dc`): `research/paper/` — main text for Sensors (MDPI, Communication), SI,
@@ -799,7 +799,8 @@ MAG/PHASE signals (software post-processing; same firmware/protocol as the class
   simplified) and `docs/figures/software_architecture.svg` (detailed), drawn by hand from the code, shown in the README's Architecture section. ⚠️ Redraw it if the process/queue/Worker structure changes;
   note that `ParserProcess` holds queues only and the `Worker` runs in the GUI process.
 - **Hardware references in the repo** (2026-09-29): `docs/schematic/openQCM_NEXT_A4.pdf` (one sheet, readable;
-  netlist identical to the original `openQCM_NEXT-MAIN_schematic.PDF`, see `LEGGIMI.md`) and
+  netlist identical to the original `openQCM_NEXT-MAIN_schematic.PDF`), since 2026-12-22 the as-built KiCad project,
+  PDF and netlist of the paper's boards (X1 at 125 MHz; start from `docs/schematic/README.md`), and
   `docs/datasheet/` (AD8302 rev. B, AD9851, AD5251/AD5252 — since 2026-10-01 —, MTD415T, Teensy 4.0). ⚠️ Read them before stating a component value, a
   pin or a detector law: on 2026-09-29 two documents of this branch carried the AD8302 magnitude ratio
   inverted, and the circuit was first drawn without C11/C19/R12.

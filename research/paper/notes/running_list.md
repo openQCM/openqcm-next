@@ -152,9 +152,10 @@
 Every firmware up to 0.1.5d rounded the DDS tuning word to a float (`HANDOFF.md` §3, "Firmware 0.1.5e"). DS-2: real
 steps of 0.93 or 1.40 Hz (n = 1), 0.93 or 1.86 Hz (n = 3), 0 or 1.86 Hz (n = 5), 0 or 3.73 Hz (n = 7, 9), mean 1 Hz.
 Effect on DS-2 (`research/air-ipa-water-1920-2026-09-11/scripts/dds_step_staircase.py`): A ≤ 1 Hz on f_res and
-≤ 0.48 Hz on Γ, P ≤ 0.16 Hz on f_res and ≤ 0.61 Hz on Γ, no fold decision changed. DS-3 has the same firmware bug;
-its DDS clock is not recorded and it was not recomputed.
+≤ 0.48 Hz on Γ, P ≤ 0.16 Hz on f_res and ≤ 0.61 Hz on Γ, no fold decision changed. DS-3 has the same firmware bug
+and, from the ripple in its raw sweeps, the same 125 MHz clock. On all 120 sweeps with the offline chain
+(`analysis/run_frequency_grid.py`): P ≤ 0.84 Hz on f_res and ≤ 1.64 Hz on Γ, A ≤ 3 Hz on f_res, no fold decision changed.
 
-**To correct in the text, not done here** (manuscript and SI wait for Marco's ok): Methods, "swept over −12/+6 kHz
-… in 1 Hz steps" — the steps are commanded, not real; SI, acquisition line "sweeps of 18 001 points at 1 Hz"; SI S7
-"Firmware carry-over" is the natural place for one sentence on the rounding and its size.
+**Corrected in the text on 2026-12-22** (`b003026`, on Marco's request): Methods, "swept over −12/+6 kHz
+… in 1 Hz steps" — now "nominal step of 1 Hz"; SI, acquisition line "sweeps of 18 001 points at 1 Hz"; SI S7,
+now "Firmware effects", with a paragraph on the rounding and its size.
