@@ -10,13 +10,14 @@
 
 ## Rev. 3.0 and as-built
 
-The only difference is the value of the DDS reference oscillator X1.
+The KiCad files differ only in the value of the DDS reference oscillator X1; the table adds what was found on the board later.
 
 | item | Rev. 3.0 | as-built | source of the as-built value |
 |---|---|---|---|
 | X1 value | `KC5032A30` | `KC5032A 125MHz` | confirmed by Marco, 2026-12-22 |
-| X1 order code | not given | `TBC` | to be confirmed |
-| X1 supply | +3V3 | +3V3 | schematic, not checked on the board |
+| X1 order code | not given | `KC5032A125.000C10E00` (out of production) | confirmed by Marco, 2026-12-22; still `TBC` in the KiCad file |
+| X1 supply | +3V3 | +3V3 | schematic; the part is rated 1.6 to 3.63 V; not measured on the board |
+| IC3 (TEC supply relay) | `IMC03TS` | TE Connectivity (Axicom) IM03, 5 V coil, DPDT | read by Marco, 2026-12-22; still `IMC03TS` in the KiCad file |
 | AD9851 (U1) supply | +5V | +5V | confirmed by Marco, 2026-12-22 |
 | AD9851 6x multiplier | set by firmware | off | firmware: the control byte is 0 |
 | reconstruction filter (L1-L3, C3-C6) | 270/470/270 nH, 10/39/39/10 pF | unchanged | confirmed by Marco, 2026-12-22 |
