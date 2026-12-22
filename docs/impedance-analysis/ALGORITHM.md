@@ -104,6 +104,12 @@ V_MAG 0.8–2.8 mV high, hence `M` 0.3–1.1 % low; the phase reading 0.18–0.3
 not negligible for §5, where `R_q = M·cos φ − R17` is a difference of close numbers. Every dataset
 acquired before 0.1.5d carries it (`HANDOFF.md` §3, "Firmware 0.1.5d").
 
+⚠️ **The frequency of each count was not exactly the commanded one up to firmware 0.1.5d.** The DDS tuning word
+was kept in a `float`, so the output sat on a grid of 0.47 Hz (n = 1), 0.93 Hz (n = 3), 1.86 Hz (n = 5) and
+3.73 Hz (n = 7, 9), while `readFREQ` holds the commanded frequencies, 1 Hz apart. Fixed in `0.1.5e`
+(2026-12-22): ≤ 0.015 Hz. On the 45 sweeps of 2026-09-11 the full correction moves the maximum of G by ≤ 1 Hz, the
+fit of §7.1 by ≤ 0.16 Hz on f_res and ≤ 0.61 Hz on Γ (`HANDOFF.md` §3, "Firmware 0.1.5e").
+
 ### 2.1 `V_MAG` — `_Vmag_bit_mag()`, `Multiscan.py:697`
 
 ```python
@@ -163,7 +169,7 @@ V_result_fit = s(xs)
 - `Constants.SPLINE_FACTOR_G = 0.001` — note this is **not** the `SPLINE_FACTOR = 1` used for the
   legacy magnitude path. The impedance path is smoothed far less, deliberately: the conductance peak
   in air is a few tens of hertz wide.
-- `points = Spline_points = int(stopF − startF) + 1`, so the output grid is **1 Hz** and has 18 001
+- `points = Spline_points = int(stopF − startF) + 1`, so the output grid is **1 Hz** (the commanded one, see the note in §2) and has 18 001
   points for the standard −12 kHz/+6 kHz window. `freq_range` is built on exactly the same grid,
   `np.linspace(readFREQ[0], readFREQ[-1], points)`.
 

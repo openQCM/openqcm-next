@@ -115,7 +115,7 @@
 5. Long plateau (≥ 1 h) with the PSL live beside argmax: drift, fallback rate, noise.
 6. A larger (or switchable) R17 to move the liquid operating point into the AD8302's linear range; repeat the roundness and φ tests.
 7. Sweep window scaled with Γ in liquid (removes the clipping and the baseline-on-skirt bias of the half-height width).
-8. Firmware 0.1.5d re-acquisition of the air/water/isopropanol set (removes the carry-over caveat from the dataset of record).
+8. Firmware 0.1.5e re-acquisition of the air/water/isopropanol set (removes the carry-over and the DDS-step caveats from the dataset of record).
 
 ---
 
@@ -146,3 +146,15 @@
 - Why r_n after P is 0.86–0.90 on n = 3, 7, 9 of the second instrument and 0.98–0.99 on n = 5, identically in four liquids: the overtone pattern follows |φ_5| < |φ_3| on that board; a per-overtone residual of the single-angle model, or the AD8302 phase non-linearity near 0°, are candidates.
 
 ### H2. Remaining experiments — see `notes/remaining_experiments.md` (updated 2026-10-08) and SI S11.
+
+## 2026-12-22 — the DDS step of the paper's datasets was not 1 Hz
+
+Every firmware up to 0.1.5d rounded the DDS tuning word to a float (`HANDOFF.md` §3, "Firmware 0.1.5e"). DS-2: real
+steps of 0.93 or 1.40 Hz (n = 1), 0.93 or 1.86 Hz (n = 3), 0 or 1.86 Hz (n = 5), 0 or 3.73 Hz (n = 7, 9), mean 1 Hz.
+Effect on DS-2 (`research/air-ipa-water-1920-2026-09-11/scripts/dds_step_staircase.py`): A ≤ 1 Hz on f_res and
+≤ 0.48 Hz on Γ, P ≤ 0.16 Hz on f_res and ≤ 0.61 Hz on Γ, no fold decision changed. DS-3 has the same firmware bug;
+its DDS clock is not recorded and it was not recomputed.
+
+**To correct in the text, not done here** (manuscript and SI wait for Marco's ok): Methods, "swept over −12/+6 kHz
+… in 1 Hz steps" — the steps are commanded, not real; SI, acquisition line "sweeps of 18 001 points at 1 Hz"; SI S7
+"Firmware carry-over" is the natural place for one sentence on the rounding and its size.
