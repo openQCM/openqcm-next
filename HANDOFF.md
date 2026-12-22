@@ -1375,6 +1375,7 @@ selectable).
 - **Two sessions in one worktree share the git index.** On 2026-12-22 files staged by one session were swept into
   the commit of another, `49166d8` ("SI figures"), which therefore also holds the PS Lorentzian label change. Commit by name, `git commit -- <files>`,
   and never leave files staged while running something else.
+  Since the same day: one session per worktree, and the paper is edited in `openqcm-next-paper`, branch `paper` (rules in `CLAUDE.md`).
 
 - **Licences** (Marco, 2026-12-22): code and firmware GPL-3.0-or-later (`LICENSE`), data and texts CC BY 4.0, schematic
   CC BY-SA 4.0 (`LICENSES/`). `LICENSING.md` is the same file on both branches: a new third-party library or data sheet

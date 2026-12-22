@@ -5,6 +5,12 @@ Conventional Commits. Versions are marked by Git tags.
 
 ## [Unreleased] — `impedance-analysis`
 
+### Docs — the paper on its own branch and worktree (2026-12-22)
+
+`931162a` (`main`: `09eae33`), `CLAUDE.md`: one session per worktree. The article is edited on the branch `paper`, worktree
+`openqcm-next-paper`, which starts from `impedance-analysis` and changes `research/paper/` only; it is merged back here on
+Marco's ok, and its line in this file is written then. Reason: two sessions in one worktree share the git index (`49166d8`).
+
 ### Changed — multiscan plots around f/n, PS Lorentzian no longer "experimental" (2026-12-22)
 
 - `a7ec749`: in multiscan the amplitude, conductance and susceptance plots draw each overtone around its measured
