@@ -5,11 +5,11 @@ Conventional Commits. Versions are marked by Git tags.
 
 ## [Unreleased] — `impedance-analysis`
 
-### Docs — the paper on its own branch and worktree (2026-12-22)
+### Docs — two sessions in one worktree: commit by name (2026-12-22)
 
-`931162a` (`main`: `09eae33`), `CLAUDE.md`: one session per worktree. The article is edited on the branch `paper`, worktree
-`openqcm-next-paper`, which starts from `impedance-analysis` and changes `research/paper/` only; it is merged back here on
-Marco's ok, and its line in this file is written then. Reason: two sessions in one worktree share the git index (`49166d8`).
+`602bb4b` (`main`: `5384ae4`), `CLAUDE.md`: a session commits only its own files, by name, after reading what is already staged; one session at
+a time edits `HANDOFF.md` and this file. Reason: `49166d8`. A separate branch and worktree for the paper (`931162a`) was
+set up and dropped the same day, with no work on it: Marco found it more than the case needs.
 
 ### Changed — multiscan plots around f/n, PS Lorentzian no longer "experimental" (2026-12-22)
 
