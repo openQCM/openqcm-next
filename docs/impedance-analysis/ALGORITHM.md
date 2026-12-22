@@ -290,11 +290,13 @@ zero and its minimum is smooth, not a fold, as the BVD model with the fitted R1,
 overtone in water sits exactly on the 0.88 threshold and alternates between the two branches.
 `Constants.PHASE_FOLD_BY_PEAK_DEPTH = False` restores the threshold exactly.
 
-⚠️ **A note on hardware, because it bears on any measurement filed here.** The DDS is specified to
-**125 MHz of system clock at 3.3 V** (100 MHz at 2.7 V, 180 MHz at 5.0 V), and the 6× multiplier
-does not get around it — at 3.3 V the maximum REFCLK is 20.83 MHz, the same 125 MHz. A board clocked
-above that on 3.3 V is outside the guaranteed range whatever it appears to do, and its phase channel
-is not a reference for anything. Check the clock before filing a sweep as evidence.
+⚠️ **A note on hardware, because it bears on any measurement filed here.** The AD9851 is supplied at
+**5 V** (schematic Rev. 3.0, pins 6, 11, 18, 23), where it is specified to **180 MHz of system clock**
+(125 MHz at 3.3 V, 100 MHz at 2.7 V). The boards run 125 MHz direct with the 6× multiplier off, well
+inside. The multiplier does not raise the limit: the maximum REFCLK is 30 MHz at 5 V, the same
+180 MHz. A board clocked above the limit of its supply is outside the guaranteed range whatever it
+appears to do, and its phase channel is not a reference for anything. Check the clock and the supply
+before filing a sweep as evidence.
 
 ### 4.4 Two different phases for two different quantities
 

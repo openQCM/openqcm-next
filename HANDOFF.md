@@ -822,10 +822,13 @@ MAG/PHASE signals (software post-processing; same firmware/protocol as the class
   isopropanol (`research/air-ipa-water-1920-2026-09-11/raw-sweeps.md`): on n ≥ 3 the phase minimum is
   smooth, not a fold, as the BVD model with the fitted R1, C0 predicts; the 3rd overtone in water sits
   on the 0.88 threshold. `Constants.PHASE_FOLD_BY_PEAK_DEPTH = False` restores the threshold.
-  ⚠️ **Check the clock before filing any sweep as evidence**: the DDS is specified to 125 MHz of
-  system clock at 3.3 V (180 MHz needs 5 V), and the 6× multiplier does not get around it — at 3.3 V
-  REFCLK tops out at 20.83 MHz, the same 125 MHz. Above that the part is outside its guaranteed
-  range and its phase channel is not a reference for anything.
+  ⚠️ **Check the DDS clock and supply before filing any sweep as evidence**: the AD9851 is supplied at
+  **5 V** (schematic Rev. 3.0, pins 6, 11, 18, 23 on `+5V`; confirmed by Marco for the boards of the
+  paper, 2026-12-22), where it is specified to 180 MHz of system clock. The boards run 125 MHz direct,
+  6× multiplier off: well inside. Until 2026-12-22 this note assumed 3.3 V, where the limit is
+  125 MHz. The 6× multiplier does not raise either limit (REFCLK max 30 MHz at 5 V, 20.83 MHz at
+  3.3 V). Above the limit the part is outside its guaranteed range and its phase channel is not a
+  reference for anything.
 - ✅ **The published dissipation is D = 2Γ/f_res, in 10⁻⁶** (2026-09-02), per Johannsmann,
   *Sensors* 2021, 21, 3490 §2 — transcription in `research/files_johannsmann_sensors-21-03490/`.
   Before that the column held Γ/1e6, a dimensional half width in MHz. Γ is unchanged; only what is

@@ -8,12 +8,12 @@ Five raw sweeps in the `g<n>.txt` format (frequency [Hz], `V_MAG` [V], `V_PHS` [
 `software/docs/DATA_FORMAT_sweep_data.md`), one per overtone, 18001 samples each, taken **in air**
 with the DDS system clock at **125 MHz**.
 
-⚠️ **125 MHz is the specified maximum at 3.3 V.** The datasheet's *Clock Input Characteristics*
-gives 100 MHz at 2.7 V, **125 MHz at 3.3 V** and 180 MHz at 5.0 V, and the 6× multiplier does not
-get around it — at 3.3 V the maximum REFCLK is 20.83 MHz, which is the same 125 MHz of system clock.
-Anything above that on a 3.3 V board is outside the guaranteed range, whatever it appears to do on a
-particular part at a particular temperature. **These sweeps are inside it**, which is why they are
-the reference and not merely a measurement.
+⚠️ **125 MHz is inside the specification.** The board supplies the AD9851 at 5 V (schematic Rev. 3.0),
+where the datasheet's *Clock Input Characteristics* gives a maximum of **180 MHz** (125 MHz at 3.3 V,
+100 MHz at 2.7 V); the 6× multiplier is off. Anything above the limit of the supply is outside the
+guaranteed range, whatever it appears to do on a particular part at a particular temperature. **These
+sweeps are inside it**, which is why they are the reference and not merely a measurement.
+*(Corrected on 2026-12-22: this note assumed a 3.3 V supply, for which 125 MHz is the maximum.)*
 
 **Why they are tracked.** They are the in-specification evidence behind the fold criterion in
 `docs/impedance-analysis/ALGORITHM.md` §4.3 — the phase baselines, the depths and the circle
