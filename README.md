@@ -79,7 +79,7 @@ The definition of the width the software publishes is given in § 7.4.
 | Sensor | AT-cut quartz, 5 MHz or 10 MHz fundamental (auto-detected) |
 | Overtones | 5 MHz: *n* = 1, 3, 5, 7, 9 · 10 MHz: *n* = 1, 3, 5 (sweep limited to 51 MHz) |
 | Method | Passive frequency sweep (no oscillator loop); magnitude and phase of the sensor's transfer function |
-| Synthesiser | AD9851 DDS, 125 MHz reference, 32-bit tuning word (0.029 Hz resolution) |
+| Synthesiser | AD9851 DDS, 125 MHz reference, 32-bit tuning word (0.029 Hz resolution, used in full since firmware `0.1.5e`) |
 | Detector | AD8302 RF gain/phase detector: 30 mV/dB, 10 mV/° |
 | Digitisation | Teensy 4.0 12-bit ADC, 500 readings averaged per frequency point |
 | Tracking sweep | 18 001 points, 1 Hz step, *f*<sub>c</sub> − 12 kHz … *f*<sub>c</sub> + 6 kHz, ≈ 2 s per overtone |
@@ -140,7 +140,7 @@ as soon as the computer writes to the board. The acquisition handles this
 line, which the firmware ignores, and the sweep completes. Each release is logged as
 `Serial stall: ... empty line sent`. A few per hour on macOS 27 are expected; macOS 13 and 14 show none.
 
-**Firmware.** The software checks the board's firmware against `Constants.FW_VERSION` (`0.1.5d`) at
+**Firmware.** The software checks the board's firmware against `Constants.FW_VERSION` (`0.1.5e`) at
 connection and offers the update. The images and the Teensy loaders for macOS and Windows are in
 [`software/openQCM/firmware_update/`](software/openQCM/firmware_update/); the sources are in
 [`firmware/`](firmware/).
@@ -266,6 +266,10 @@ Each overtone is then swept at 1 Hz over an 18 kHz window, asymmetric around the
 *f*<sub>c</sub> (12 kHz below, 6 kHz above). For the first 8 sweeps *f*<sub>c</sub> is the Peak
 Detection frequency; afterwards it is the integer part of the published (averaged) frequency, stored
 in `PeakFrequenciesRT.txt` at every sweep: **the window follows the resonance.**
+
+The DDS follows the commanded frequency within 0.015 Hz since firmware `0.1.5e`. Up to `0.1.5d` a rounding in the
+firmware made the real step uneven, 0 or 1.86 Hz on the 5th overtone and 0 or 3.73 Hz on the 7th and 9th: sweeps
+acquired with those versions hold the commanded frequency, not the real one.
 
 <p align="center">
   <img src="docs/figures/fig2_raw_sweep.svg" alt="Raw sweep" width="900">
@@ -441,7 +445,7 @@ literal at the call site:
 | `trim_mean_proportiontocut` | 0.10 | Fraction trimmed per tail |
 | `calibration_frequency_start/stop`, `calib_fStep` | 1–51 MHz, 500 Hz | Survey sweep |
 | `plot_update_ms` | 50 ms | GUI timer |
-| `FW_VERSION` | `0.1.5d` | Firmware the software expects |
+| `FW_VERSION` | `0.1.5e` | Firmware the software expects |
 
 **Rules that keep the measurement consistent.**
 
@@ -465,7 +469,7 @@ literal at the call site:
 `config.txt` is tracked (the application cannot start without it) but its content is per machine;
 put it aside before pulling: `git stash push software/openQCM/config.txt`, `git pull`, `git stash pop`.
 
-**Firmware** — Teensy 4.0 sketches in [`firmware/`](firmware/), current `0.1.5d`. The `-TEST` variants
+**Firmware** — Teensy 4.0 sketches in [`firmware/`](firmware/), current `0.1.5e`. The `-TEST` variants
 run without the TEC controller; `openQCM_Next_SerialNumber/` writes the board identification number to
 EEPROM once per board. Datasheets of the main components are in [`docs/datasheet/`](docs/datasheet/).
 
