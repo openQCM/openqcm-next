@@ -37,18 +37,21 @@ the picture shows what was measured.
 
 If the sweep window held no crossing on one side -- damped loads, where Γ reaches
 kilohertz and the window is sized for air -- that side arrives as NaN and the
-view falls back to ``f_r ∓ Γ`` for it, and says so in the header.
+view falls back to ``f_r ∓ Γ`` for it.
 
 **Since 2026-09-16 the published pair is normally the phase-shifted Lorentzian
 fit** (core/lorentzian.py, T2 of docs/impedance-analysis/PLAN_psl_live_estimator.md).
 When ``get_fit_G_buffer`` says the fit was published, f_r is the fit's f_res and Γ
 the fit's half width: the band is then drawn as ``f_r ± Γ`` -- symmetric in the
 model's own frame, which is what those two numbers mean -- with its edges read
-off the measured curve, and the header says "published by the fit" with φ and
-where the maximum of G sits. When the fallback was published, or no fit was
+off the measured curve. When the fallback was published, or no fit was
 shipped, the view draws the measured crossings exactly as before. Still nothing
 is computed here: both cases are lookups on numbers the process shipped
 (Marco, D4: f_res and Γ of the fit must be visible in this view).
+
+The header is the published result, f_res, Γ and D, and nothing else (Marco,
+2026-12-22). A note is added only when those numbers need one: a rejected fit, a
+legacy run (its datalog comes from the amplitude), a band wider than the sweep.
 """
 
 import numpy as np
@@ -161,7 +164,6 @@ class _OvertoneTab(QtWidgets.QWidget):
 
         self.conductance = self.plt_g.plot(
             pen=pg.mkPen(color=colour, width=Constants.plot_line_width))
-        legend.addItem(self.conductance, "G")
 
         self.band = pg.LinearRegionItem(
             values=[0, 0], movable=False,
@@ -184,13 +186,13 @@ class _OvertoneTab(QtWidgets.QWidget):
             size=9, symbol="o", pen=pg.mkPen("#ffffff", width=1.0),
             brush=pg.mkBrush("#4caf50"))
         self.plt_g.addItem(self.band_points)
-        legend.addItem(self.band_points, "half height")
+        legend.addItem(self.band_points, "± Γ")
 
         self.peak = pg.ScatterPlotItem(
             size=11, symbol="d", pen=pg.mkPen("#ffffff", width=1.2),
             brush=pg.mkBrush("#f44336"))
         self.plt_g.addItem(self.peak)
-        legend.addItem(self.peak, "f_r")
+        legend.addItem(self.peak, "f_res")
 
         self.susceptance = self.plt_b.plot(
             pen=pg.mkPen(color=colour_b, width=Constants.plot_line_width))
@@ -309,7 +311,6 @@ class ImpedanceDataViewDialog(QtWidgets.QDialog):
         except (AttributeError, TypeError, IndexError):
             fit = None            # a worker from before the fit travelled
         by_fit = bool(fit) and fit.get("source") == "fit"
-        standard = circ.no_fit_mode(fit)          # a STANDARD or LEGACY run: no fit exists
 
         if freq is None or g is None or freq.size != g.size:
             pane.clear_overlay()
@@ -327,12 +328,9 @@ class ImpedanceDataViewDialog(QtWidgets.QDialog):
 
         if f_res is None or gamma is None or gamma <= 0:
             pane.clear_overlay()
-            pane.info.setText(
-                "G and B drawn; no published peak yet  |  {} samples".format(
-                    freq.size))
+            pane.info.setText("no resonance yet")
             return
 
-        guessed = []
         if by_fit:
             # The published pair is the fit's: f_r ± Γ is the band those two
             # numbers describe (symmetric in the model's frame). Edges read off
@@ -345,11 +343,11 @@ class ImpedanceDataViewDialog(QtWidgets.QDialog):
             # ⚠️ The band is drawn between the crossings the instrument MEASURED,
             # which are not symmetric about f_r. Only where a side is missing --
             # the window held no crossing there -- does it fall back to f_r ∓ Γ
-            # for that side, and the header says so.
+            # for that side.
             if not np.isfinite(f_left):
-                f_left, _ = f_res - gamma, guessed.append("left")
+                f_left = f_res - gamma
             if not np.isfinite(f_right):
-                f_right, _ = f_res + gamma, guessed.append("right")
+                f_right = f_res + gamma
             edges = np.array([f_left, f_right], dtype=float)
             # heights: the measured level where it travelled, otherwise read off
             # the curve. Both are lookups on data already in hand.
@@ -368,32 +366,18 @@ class ImpedanceDataViewDialog(QtWidgets.QDialog):
         pane.band.setVisible(True)
         pane.frame_once(f_res, gamma, float(freq[0]), float(freq[-1]))
 
-        notes = ""
-        if standard and fit.get("mode") == "legacy":
-            notes += ("  |  LEGACY run: F and D logged from the amplitude; shown: maximum of G, "
-                      "band = measured half-height crossings")
-        elif standard:
-            notes += "  |  STANDARD estimator: maximum of G, band = measured half-height crossings"
-        elif by_fit:
-            notes += ("  |  published by the PS Lorentzian fit: band f_r ± Γ, φ {:+.1f}°, maximum of G "
-                      "at {:+.0f} Hz from f_r".format(fit["phi_deg"], fit["f_argmax"] - f_res))
-        elif fit:
-            notes += "  |  published by the FALLBACK ({}): band = measured crossings".format(
-                fit.get("reason", ""))
-        if guessed:
-            notes += "  |  {} edge from f_r ∓ Γ (no crossing in window)".format(
-                " and ".join(guessed))
+        text = "f_res {:.1f} Hz   |   Γ {:.1f} Hz   |   D {:.2f} ppm".format(
+            f_res, gamma, 2.0 * gamma / f_res * 1e6)
+        if fit and fit.get("mode") == "legacy":
+            text += "   |   legacy run: the datalog comes from the amplitude"
+        elif fit and not by_fit and not circ.no_fit_mode(fit):
+            text += "   |   fit rejected ({}): maximum of G".format(fit.get("reason", ""))
         if edges[0] < freq[0] or edges[1] > freq[-1]:
             # Γ wider than the acquired window: happens on damped loads, where
             # the window is sized for air. Say so rather than draw a band edge
             # pinned to the end of the array.
-            notes += "  |  BAND WIDER THAN THE ACQUIRED WINDOW"
-
-        pane.info.setText(
-            "f_r {:.1f} Hz  |  Γ {:.1f} Hz  |  D = 2Γ/f_r = {:.2f} ppm"
-            "  |  G max {:.4g} mS  |  half {:.4g} mS  |  {} samples{}".format(
-                f_res, gamma, 2.0 * gamma / f_res * 1e6, g_peak,
-                g_edges[0], freq.size, notes))
+            text += "   |   band wider than the sweep"
+        pane.info.setText(text)
 
     ###########################################################################
     def closeEvent(self, event):

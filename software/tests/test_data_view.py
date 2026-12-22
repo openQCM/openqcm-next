@@ -36,7 +36,7 @@ class DataViewBandTests(unittest.TestCase):
         self.w.band[3] = (34955750.0 - 1700.0, 34955750.0 + 2000.0, 0.31)
         self.w.ship(4, 44941160.0, 2130.0, -27.9, 0.25e-3, 0.7e-3, with_fit=False)
         self.w.band[4] = (44941160.0 - 2100.0, float("nan"), 0.2)
-        # overtone 0: a STANDARD run -- crossings, header says standard, no fit words
+        # overtone 0: a STANDARD run -- crossings, no fit
         self.w.ship(0, 5004600.0, 65.0, -8.0, 28e-3, 1.5e-3, mode="argmax")
         self.w.band[0] = (self.w.fr[0] - 60.0, self.w.fr[0] + 70.0, 14.0)
         self.view = V.ImpedanceDataViewDialog(Host(self.w), theme_name="dark")
@@ -55,37 +55,34 @@ class DataViewBandTests(unittest.TestCase):
         self.assertAlmostEqual(lo, 24972090.0 - 1646.0, places=6)
         self.assertAlmostEqual(hi, 24972090.0 + 1646.0, places=6)
         self.assertFalse(pane.half_line.isVisible())
-        self.assertIn("published by the PS Lorentzian fit", pane.info.text())
-        self.assertNotIn("EXPERIMENTAL", pane.info.text())
-        self.assertIn("φ -24.0°", pane.info.text())
-        self.assertIn("f_r 24972090.0 Hz", pane.info.text())
-        self.assertIn("Γ 1646.0 Hz", pane.info.text())
+        # the published result and nothing else
+        self.assertEqual(pane.info.text(), "f_res 24972090.0 Hz   |   Γ 1646.0 Hz   |   D 131.83 ppm")
 
     def test_fallback_published_draws_the_measured_crossings(self):
         pane = self._pane(3)
         lo, hi = pane.band.getRegion()
         self.assertAlmostEqual(lo, 34955750.0 - 1700.0, places=6)
         self.assertAlmostEqual(hi, 34955750.0 + 2000.0, places=6)
-        self.assertIn("published by the FALLBACK", pane.info.text())
-        self.assertIn("rms 7.3", pane.info.text())
+        self.assertIn("fit rejected (rms 7.3 % of range > 5 %): maximum of G", pane.info.text())
 
     def test_no_fit_shipped_behaves_as_before(self):
         pane = self._pane(4)
         lo, hi = pane.band.getRegion()
         self.assertAlmostEqual(lo, 44941160.0 - 2100.0, places=6)
         self.assertAlmostEqual(hi, 44941160.0 + self.w.gam[4], places=6)     # right edge guessed from f_r + Γ
-        self.assertIn("right edge from f_r ∓ Γ", pane.info.text())
-        self.assertNotIn("published by", pane.info.text())
+        self.assertNotIn("rejected", pane.info.text())                       # no fit ran: nothing was rejected
 
-    def test_a_standard_run_draws_the_crossings_and_says_standard(self):
+    def test_a_standard_run_draws_the_crossings_and_adds_no_note(self):
         pane = self._pane(0)
         lo, hi = pane.band.getRegion()
         self.assertAlmostEqual(lo, self.w.fr[0] - 60.0, places=6)
         self.assertAlmostEqual(hi, self.w.fr[0] + 70.0, places=6)
         self.assertTrue(pane.half_line.isVisible())
-        self.assertIn("STANDARD estimator", pane.info.text())
-        self.assertNotIn("FALLBACK", pane.info.text())
-        self.assertNotIn("φ", pane.info.text())
+        self.assertEqual(pane.info.text().count("|"), 2)
+
+    def test_a_legacy_run_says_that_the_datalog_comes_from_the_amplitude(self):
+        self.w.fit[0]["mode"] = "legacy"
+        self.assertIn("legacy run: the datalog comes from the amplitude", self._pane(0).info.text())
 
     def test_the_view_imports_no_processing(self):
         src = open(V.__file__, encoding="utf-8").read()
