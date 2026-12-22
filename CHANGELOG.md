@@ -5,10 +5,10 @@ Conventional Commits. Versions are marked by Git tags.
 
 ## [Unreleased] — `main`
 
-### Carried from `impedance-analysis` — one session per worktree (2026-12-22)
+### Carried from `impedance-analysis` — commit by name (2026-12-22)
 
-`09eae33` (the branch's `931162a`), `CLAUDE.md` only: two sessions in one worktree share the git index, so each session has its own.
-The article has a branch, `paper`, that starts from `impedance-analysis` and is never merged with `main`.
+`5384ae4` (the branch's `602bb4b`; it replaces `09eae33`), `CLAUDE.md` only: two sessions in one worktree share the git index, so each commits only
+its own files, by name, and one at a time edits `HANDOFF.md` and this file.
 
 ### Docs — licences (2026-12-22)
 
