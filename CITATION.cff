@@ -1,0 +1,25 @@
+cff-version: 1.2.0
+message: "If you use this software, the firmware or the data of this repository, please cite it as below."
+type: software
+title: "openQCM NEXT: software, firmware and documentation for a quartz crystal microbalance with dissipation monitoring"
+authors:
+  - family-names: Mauro
+    given-names: Marco
+    affiliation: "Novaetech S.r.l., Pompei (NA), Italy"
+  - family-names: Battaglia
+    given-names: Raffaele
+    affiliation: "Novaetech S.r.l., Pompei (NA), Italy"
+abstract: >-
+  Host application, Teensy 4.0 firmware and reference documentation of the openQCM NEXT, an open-source
+  quartz crystal microbalance that sweeps the resonances of the sensor on the fundamental and on the odd
+  overtones and tracks resonance frequency, dissipation and temperature in real time.
+keywords:
+  - quartz crystal microbalance
+  - QCM-D
+  - dissipation
+  - overtones
+  - impedance analysis
+  - open-source instrumentation
+license: GPL-3.0-or-later
+repository-code: "https://github.com/openQCM/openqcm-next"
+url: "https://openqcm.com/"
