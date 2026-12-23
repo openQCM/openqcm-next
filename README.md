@@ -14,11 +14,12 @@ sensor temperature and logs everything to CSV.
 
 <p align="center">
   <img src="docs/figures/screenshot_multiscan.png"
-       alt="Main window during a multiscan run: sidebar with connection, measurement setup, temperature and plot controls; amplitude sweeps of the five overtones and temperature at the top; frequency and dissipation shifts of the five overtones, referenced and divided by n, with readout cards"
+       alt="Main window during a multiscan run with simulated data: sidebar with connection, measurement setup, temperature and plot controls; amplitude sweeps of the five overtones in water and temperature at the top; frequency shifts divided by n and dissipation shifts of the five overtones, stepping when water replaces air, with readout cards"
        width="900">
 </p>
-<p align="center"><sub>Multiscan run, five overtones of a 5 MHz sensor in air, TEC at 25.00 °C, <b>SET REF</b> and
-<b>N-SCALE</b> on: frequency shifts Δf<sub>n</sub>/n and dissipation shifts over 7 min.</sub></p>
+<p align="center"><sub><b>Simulated data</b>, not a measurement: five overtones of a 5 MHz sensor, water replacing air
+after 3 min, 25 °C. <b>SET REF</b> (in air) and <b>N-SCALE</b> on: frequency shifts Δf<sub>n</sub>/n and dissipation shifts.
+Made with <a href="docs/figures/make_gui_screenshot.py"><code>make_gui_screenshot.py</code></a>.</sub></p>
 
 > **Paper, data and impedance analysis** are on the branch
 > [`impedance-analysis`](https://github.com/openQCM/openqcm-next/tree/impedance-analysis), where frequency and dissipation come from the electrical admittance of the crystal:
