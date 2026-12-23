@@ -2,22 +2,22 @@
 Regenerate screenshot_multiscan.png, the main window in README.md, from a RECORDED run.
 
 No instrument and no serial port. The run of 2026-09-11 (board 1920, 5 MHz crystal, TEC
-at 25 degC), air -> water -> isopropanol, the measurement of Figs. 4 and 5 of the README, is
-replayed in the real Worker and MainWindow; the time axes show the last 40 min:
+at 25 degC), the measurement of Figs. 4 and 5 of the README, is replayed in the real Worker
+and MainWindow from its start in air to 10 min after the change to water; the time axes show
+the last 20 min, the shifts are not divided by n:
 
     datalog rows, raw sweeps -> queues -> Worker -> MainWindow
 
 - F and D: the datalog of the amplitude method, the one main publishes. Its
   "Dissipation" column is the band 0.3 dB below the peak in MHz; here it is divided by F
   and given in ppm, as main does since 2026-12-18. The rows are used as recorded.
-- Amplitude curves: the raw sweeps saved in isopropanol, the liquid at the end of the time
-  axes, minus the baseline fitted on the wide sweep of the same run.
+- Amplitude curves: the raw sweeps saved in water at 12:57, minus the baseline fitted on the
+  wide sweep of the same run.
 
-It prints the shifts of the readout cards at the end of each liquid next to the values of
-Fig. 5, computed from the sweeps.
+It prints the shifts of the readout cards next to those of the sweeps in water of Fig. 5.
 
 Input: the folder of the run, the one make_readme_figures.py takes: the datalog
-2026-09-11_12-14-42_multi_amplitude.csv, Calibration_5MHz.txt and the sweeps air_*/, wat_*/, ipa_*/.
+2026-09-11_12-14-42_multi_amplitude.csv, Calibration_5MHz.txt and the sweeps air_*/ and wat_*/.
 
     cd software
     python ../docs/figures/make_gui_screenshot.py <dump directory> [output.png]
@@ -45,11 +45,10 @@ import numpy as np                                        # noqa: E402
 
 RUN = "2026-09-11_12-14-42"      # START, local time
 REFERENCE = "12:50:05"           # in air; the first row in water is 12:52:47
-END = "13:27:00"                 # in isopropanol since about 13:17
-VIEW_S = 40 * 60                 # time shown, up to the last row
+END = "13:02:47"                 # 10 min after it
+VIEW_S = 20 * 60                 # time shown, up to the last row
 BOARD = "1920"
 SIZE = (1600, 1120)              # high enough for the five entries of the legends
-LIQUIDS = {"wat": "13:15:30", "ipa": END}     # sweeps of Fig. 5: end of that liquid in the datalog
 N = [1, 3, 5, 7, 9]
 
 
@@ -165,7 +164,7 @@ def main():
         status(k)
 
     for i, n in enumerate(N):
-        f, mag, phase = np.loadtxt(os.path.join(DATA, "ipa_0", "%d.txt" % n), unpack=True)
+        f, mag, phase = np.loadtxt(os.path.join(DATA, "wat_0", "%d.txt" % n), unpack=True)
         process.elaborate_ampli_phase_multi(i, baseline, f, mag, phase)
 
     for row, (hour, epoch, temperature, f, d) in enumerate(run):
@@ -177,7 +176,6 @@ def main():
         status(Constants.environment + row)
         if hour == REFERENCE:
             win._toggle_reference()
-            win.ui.pButton_NScale.setChecked(True)
     last = run[-1][1] * 1e6
     for plot in (win._plt2, win._pltD, win._plt4):
         plot.setXRange(last - VIEW_S * 1e6, last, padding=0.02)
@@ -190,13 +188,12 @@ def main():
     image.setDevicePixelRatio(1.)
     print("wrote", OUT, image.save(OUT))
     f_air, d_air = sweep_means("air", baseline)
-    for medium, end in LIQUIDS.items():
-        f, d = [r for r in run if r[0] < end][-1][3:]
-        f_sweep, d_sweep = sweep_means(medium, baseline)
-        for i, n in enumerate(N):
-            print("%s n = %d: window %7.1f Hz %6.1f ppm, Fig. 5 %7.1f Hz %6.1f ppm" % (
-                medium, n, (f[i] - win._reference_value_frequency_array[i]) / n, d[i] - win._reference_value_dissipation_array[i],
-                (f_sweep[i] - f_air[i]) / n, d_sweep[i] - d_air[i]))
+    f_water, d_water = sweep_means("wat", baseline)
+    f, d = run[-1][3:]
+    for i, n in enumerate(N):
+        print("n = %d: window %7.1f Hz %6.1f ppm, sweeps of Fig. 5 %7.1f Hz %6.1f ppm" % (
+            n, f[i] - win._reference_value_frequency_array[i], d[i] - win._reference_value_dissipation_array[i],
+            f_water[i] - f_air[i], d_water[i] - d_air[i]))
     sys.stdout.flush()
     shutil.rmtree(work, ignore_errors=True)
     os._exit(0)                                           # no board to stop, no child to join
