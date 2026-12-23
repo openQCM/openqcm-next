@@ -5,6 +5,14 @@ Conventional Commits. Versions are marked by Git tags.
 
 ## [Unreleased] — `impedance-analysis`
 
+### Docs — main window with the run of 2024-05-29, what its datalog holds (2026-12-23)
+
+- `05ba0fb`: the screenshot of the README uses the run of 2024-05-29, whose admittance locus in water is closer to a circle: 1.7 % of the radius on the
+  fundamental and 1.9 % on the 9th, against 5.7 and 7.2 % on 2026-09-11 (default method). It replaces the image of `7a3e90c`.
+- `e65fb6b`: that datalog was described as *amplitude method, width at −0.3 dB*. It holds the maximum of G and its half bandwidth, from the first impedance
+  code: reproduced from the sweeps within 1 Hz in air. ⚠️ Still to correct: the section on the DS-3 production datalog written by `run_glucose.py` has
+  the old labels, and so has the entry of `a2832fc` below. No number of the manuscript uses it.
+
 ### Docs — README, main window going from air to water (2026-12-23)
 
 `7a3e90c`: `docs/figures/screenshot_multiscan.png`, in the section *Use*. Recorded data, the run of 2026-09-11 on board 1920: datalog and raw sweeps
