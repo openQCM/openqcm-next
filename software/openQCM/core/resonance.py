@@ -182,6 +182,19 @@ def find_peak_and_band(freq, signal, threshold):
     )
 
 
+def amplitude_dissipation(band):
+    """The published D of the amplitude method: bandwidth (Hz) / 1e6.
+
+    The width of the fitted amplitude peak at Constants.THRESHOLD_DB below its
+    maximum, over a FIXED 1e6, the same for every overtone: the definition of the
+    NEXT software since 0.1.4, used by main and by the "legacy" method of
+    impedance-analysis. The interface shows it x1e6, i.e. the band in Hz.
+    ⚠️ It is neither 1/Q nor a value in ppm: it is not divided by the resonance
+    frequency, so it grows with the overtone.
+    """
+    return float(band.bandwidth) / 1e6
+
+
 def dissipation_ppm(band):
     """The amplitude-band dissipation D = bandwidth / peak frequency, in ppm.
 

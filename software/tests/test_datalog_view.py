@@ -1,13 +1,13 @@
 # -*- coding: utf-8 -*-
-"""Datalog View draws dissipation in ppm whatever unit the file holds (2026-12-17).
+"""Datalog View reads the unit of the dissipation from the file (2026-12-17, 2026-12-23).
 
     cd software && PYTHONPATH=. python -m unittest tests.test_datalog_view -v
 
-The viewer multiplied every dissipation column by 1e6. That is right for the legacy unit
-(main's multiscan files, this branch's *_amplitude files, the single-mode files, and this
-branch's multiscan files written before D was published in ppm) and wrong by six orders of
-magnitude for this branch's current *_multi.csv, which already holds ppm: 26.07 ppm was shown
-as 26 093 556 ppm. The scale is now read from the values themselves.
+The viewer multiplied every dissipation column by 1e6. That is right for a width in MHz
+(the amplitude method, and the multiscan files of impedance-analysis written before D was
+published in ppm), which is then drawn in Hz and labelled so. It is wrong by six orders of
+magnitude for a file that already holds ppm: 26.07 ppm was shown as 26 093 556 ppm. The scale
+and the unit are read from the values themselves.
 """
 import os
 import shutil
@@ -25,7 +25,7 @@ HEADER = ("Date,Time,Relative_time,Temperature,Frequency_0,Dissipation_0,Frequen
           "Frequency_4,Dissipation_4\n")
 
 # first rows of real files: branch 2026-12-16_10-03-56_multi.csv (ppm) and
-# main 2026-11-26_15-38-29_multi.csv (legacy, bandwidth in MHz)
+# main 2026-11-26_15-38-29_multi.csv (amplitude method, bandwidth in MHz)
 PPM_ROW = ("2026-12-16,10:05:20,{t},22.22,5001410.5,26.07190794479649,14986510.83,"
            "6.928788267328219,24971331.5,4.971322636895755,34954586.17,5.514576974816555,"
            "44938920.67,6.119933581480679\n")
@@ -70,12 +70,23 @@ class DatalogDissipationScaleTests(unittest.TestCase):
         dialog.load(self._write("ppm_multi.csv", PPM_ROW))
         _freq_label, diss_label = dialog._value_labels[0]
         self.assertEqual(diss_label.text(), "26.07 ppm")
+        self.assertIn("ppm", dialog.plt_diss.getAxis("left").labelString())
 
-    def test_the_view_shows_the_legacy_file_as_before(self):
+    def test_the_view_shows_a_width_in_hz(self):
         dialog = V.DataLogViewDialog()
         dialog.load(self._write("legacy_multi.csv", LEGACY_ROW))
         _freq_label, diss_label = dialog._value_labels[0]
-        self.assertEqual(diss_label.text(), "62.80 ppm")
+        self.assertEqual(diss_label.text(), "62.80 Hz")
+        self.assertIn("Hz", dialog.plt_diss.getAxis("left").labelString())
+        self.assertNotIn("ppm", dialog.plt_diss.getAxis("left").labelString())
+
+    def test_the_analysis_report_carries_the_unit_of_the_file(self):
+        for name, row, unit in (("ppm_multi.csv", PPM_ROW, "ppm"), ("mhz_multi.csv", LEGACY_ROW, "Hz")):
+            dialog = V.DataLogViewDialog()
+            dialog.load(self._write(name, row, n=40))
+            dialog.btn_analysis.setChecked(True)
+            dialog._refresh_analysis()
+            self.assertIn("Dissipation shift (%s)" % unit, dialog.txt_analysis.toPlainText())
 
 
 if __name__ == "__main__":

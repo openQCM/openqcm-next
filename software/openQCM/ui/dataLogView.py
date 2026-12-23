@@ -49,12 +49,12 @@ META_COLUMNS = 4
 # differ by a few Hz.
 REFERENCE_SAMPLES = 5
 
-# Below this, a datalog's dissipation is in the legacy unit (the bandwidth in
-# MHz, or an absolute D): main's files written before 2026-12-18 (main
-# publishes band / F in ppm since then), the branch's *_amplitude files of
-# the same period, the single-mode files and the branch's multiscan files
-# written before D was published in ppm. At or above it, the column already holds ppm. The
-# smallest ppm value measured is main's 9th overtone in air, 1.8 ppm.
+# Below this, a datalog's dissipation is a width in MHz, drawn x1e6 in Hz: the
+# amplitude method (main, and the branch's *_legacy files) and the branch's
+# multiscan files written before D was published in ppm. At or above it, the
+# column holds D in ppm: the branch's other methods, and the amplitude files
+# written from 2026-12-18 to 2026-12-23, when D was band / F. The smallest ppm
+# value measured is one of those, the 9th overtone in air, 1.8 ppm.
 # ⚠️ The two populations are four decades apart, so the threshold is not tight:
 # a legacy value is ~1e-5..1e-2, a ppm value is >= ~1 (a quartz in air at the
 # 9th overtone is ~5 ppm). Multiplying ppm by 1e6 again drew 26 ppm as
@@ -112,9 +112,10 @@ class LogContents(object):
         self.series = series
         self.skipped = skipped
         self.columns = columns
-        # what turns the file's dissipation column into the ppm the panel draws:
-        # 1e6 for the legacy unit, 1 for a file that already holds ppm
+        # what turns the file's dissipation column into what the panel draws:
+        # 1e6 for a width in MHz (drawn in Hz), 1 for a file that holds ppm
         self.dissipation_scale = dissipation_scale
+        self.dissipation_unit = "ppm" if dissipation_scale == 1.0 else "Hz"
 
     @property
     def multi(self):
@@ -207,7 +208,7 @@ def read_log(path):
 
 
 def dissipation_scale(series):
-    """1e6 if the file's dissipation is in the legacy unit, 1 if it is ppm.
+    """1e6 if the file's dissipation is a width in MHz, 1 if it is ppm.
 
     The file does not say which, and the name does not tell either: this
     branch's own *_multi.csv files held the legacy unit until D was published in
@@ -397,8 +398,7 @@ class DataLogViewDialog(QtWidgets.QDialog):
         self.plt_diss.setTitle("Dissipation", color=palette["title"])
         self.plt_freq.setLabel("left", "Frequency shift", units="Hz",
                                color=palette["title"])
-        self.plt_diss.setLabel("left", "Dissipation shift", units="ppm",
-                               color=palette["title"])
+        self._label_dissipation_axis()
         self.plt_diss.setLabel("bottom", "Time (h:mm:ss)", color=palette["title"])
         for plot in self.plots():
             for axis in ("left", "bottom"):
@@ -406,6 +406,12 @@ class DataLogViewDialog(QtWidgets.QDialog):
                 plot.getAxis(axis).setTextPen(palette["axis"])
 
     ###########################################################################
+    def _label_dissipation_axis(self):
+        """Hz or ppm on the dissipation axis: the unit of the open file."""
+        self.plt_diss.setLabel("left", "Dissipation shift",
+                               units=self._log.dissipation_unit if self._log else "",
+                               color=theme.PLOT[self._theme]["title"])
+
     def load(self, path):
         """Read and draw ``path``. True if it drew."""
         try:
@@ -417,6 +423,7 @@ class DataLogViewDialog(QtWidgets.QDialog):
 
         self._log = log
         self._clear_view()
+        self._label_dissipation_axis()
 
         for position, (order, freq, diss) in enumerate(log.series):
             # each panel keeps its own family: blue for frequency, brown for
@@ -606,9 +613,8 @@ class DataLogViewDialog(QtWidgets.QDialog):
     def _refresh_analysis(self):
         """Recompute the report from core/logAnalysis, never from here.
 
-        Dissipation is scaled to ppm before it goes in (by the file's own
-        dissipation_scale: some logs hold ppm already), so the report carries the
-        unit the panel is drawn in. The reference cursor is deliberately NOT
+        Dissipation is scaled by the file's own dissipation_scale before it goes
+        in, so the report carries the unit the panel is drawn in (Hz or ppm). The reference cursor is deliberately NOT
         applied: shift, std and Hadamard all survive a constant subtracted from
         the series, so the report says the same thing wherever the zero sits --
         which is what lets the cursor stay free.
@@ -624,7 +630,8 @@ class DataLogViewDialog(QtWidgets.QDialog):
         series = [(order, freq, diss * scale)
                   for order, freq, diss in self._log.series]
         report = logAnalysis.analyse(self._log.time_s, series, initial, final)
-        self.txt_analysis.setPlainText(logAnalysis.format_report(report))
+        self.txt_analysis.setPlainText(logAnalysis.format_report(
+            report, diss_unit=self._log.dissipation_unit))
 
     ###########################################################################
     def _on_cursor_moved(self, line):
@@ -659,11 +666,11 @@ class DataLogViewDialog(QtWidgets.QDialog):
             ref_d = float(np.nanmean(diss[window]))
             curve_f, curve_d = self._curves[position]
             curve_f.setData(log.time_s, freq - ref_f)
-            # ppm, as the main window's dissipation readout card reports it
+            # Hz or ppm, as the main window's dissipation readout card reports it
             curve_d.setData(log.time_s, (diss - ref_d) * log.dissipation_scale)
             label_f, label_d = self._value_labels[position]
             label_f.setText("{:.2f} Hz".format(ref_f))
-            label_d.setText("{:.2f} ppm".format(ref_d * log.dissipation_scale))
+            label_d.setText("{:.2f} {}".format(ref_d * log.dissipation_scale, log.dissipation_unit))
 
         self._sync_cursors(log.time_s[index])
         used = window.stop - window.start
