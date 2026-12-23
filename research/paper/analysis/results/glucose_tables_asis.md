@@ -191,9 +191,9 @@ Phase mean write times [min from the first sweep]: water 19.9, gluc05 34.5, gluc
 | psl | 7 | -99 (19) | +119 (427) | -73 (67) | +80 (232) | -78 (70) | +83 (38) | 0.10 | 0.03 | 0.6 / 0.5 |
 | psl | 9 | -128 (17) | +175 (38) | -84 (105) | +100 (64) | -95 (34) | +105 (58) | 0.17 | 0.10 | 0.5 / 0.2 |
 
-## The production amplitude datalog of the same session (software 0.1.5): plateaus = last 8 min of each phase, 466 rows, 75 duplicates dropped
+## The datalog of the same session (experimental version of 0.1.5, maximum and half width of the approximate G): plateaus = last 8 min of each phase, 466 rows, 75 duplicates dropped
 
-| solution | n | Δf (magnitude max) [Hz] | Δf/Δf_KG (water) | Δw(−0.3 dB) [Hz] | Δf vs water [Hz] |
+| solution | n | Δf (max of approximate G) [Hz] | Δf/Δf_KG (water) | ΔΓ (left half width) [Hz] | Δf vs water [Hz] |
 |---|---|---|---|---|---|
 | water | 1 | -787 ± 1 | 1.170 | 673 | +0 |
 | water | 3 | -1484 ± 2 | 1.273 | 1337 | +0 |

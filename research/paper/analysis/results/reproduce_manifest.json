@@ -1,5 +1,5 @@
 {
- "started": "2026-12-23T12:50:06",
+ "started": "2026-12-23T13:29:27",
  "versions": {
   "python": "3.9.12",
   "platform": "macOS-27.2-x86_64-i386-64bit",
@@ -9,8 +9,8 @@
   "matplotlib": "3.5.1"
  },
  "git": {
-  "commit": "ff3be1487aa1265c438afc36f9492178de08d5e8",
-  "dirty": true
+  "commit": "ccd909f4820c08a4eeb01553300c3a6dc11abc0e",
+  "dirty": false
  },
  "inputs": {
   "research/air-ipa-water-1920-2026-09-11/data/sweep_dumps_2026-09-11.npz": "dead89421636ef6c02d65273eebf39b9ca13579f37f359f24ce5f589b6f86d18",
@@ -37,13 +37,13 @@
   "research/paper/literature/references.bib": "6678c15857249088a5be4d9c411bc4adf30a76d49dd03db09dbf3de8bf2f32ca",
   "research/paper/manuscript/manuscript.md": "01ed7ed8a0884f7a0c222d8d93ac8c878eeada098c85d4b69359b06af4d96b26",
   "research/paper/manuscript/supporting_information.template.md": "6896a24ea5f150841f2b60b1ae283ca12c95d3e46fa8690a939b9e1279750d29",
-  "research/paper/figures_v2/fig01_measurement_circuit.svg": "10c002c37377d227d2a514da13d2c952f5a4cde797977159380af77cfbfcd472",
+  "research/paper/figures_v2/fig01_measurement_circuit.svg": "6fec9c780d61c4730de6bd2994c388504a238aa28c023d0bb7855cca0734fcaa",
   "research/paper/analysis/compare_results.py": "a03d654aaa950c6343b5abf11a5bf35dc722840a81eb09cfc55c8b735809619a",
   "research/paper/analysis/data.py": "21698a09c5d027d52d10f48c2b157b35021e87b35ccfeb58740e95a3ba7422b4",
   "research/paper/analysis/make_figures.py": "814965a19f53817c9075615c4e5fe889ff6d8260e244955b380df3cbaee5b11d",
   "research/paper/analysis/make_figures_v2.py": "594cb1c7f45f238f27ad3817b7049bada09f0c8f06fd2ff7ce93837e6a450b0b",
   "research/paper/analysis/make_figures_v2b.py": "cbc5282ea5e0b9a75383e02243380ff54f4be8b4d8bf0773cd7a207bb2bd5ac7",
-  "research/paper/analysis/make_si.py": "9ea078cb1a4d5a2b90f1dfeeaae4d85b2482d5278d87755874829fb79093a037",
+  "research/paper/analysis/make_si.py": "9b418645361906d1595103d83091fb56e5defe8f926754e75a9747ca4bfdd71a",
   "research/paper/analysis/md2tex.py": "3bfa6f970d46c9235c9a8db1eda09122d09602e54727490e2f99512f2f5f754a",
   "research/paper/analysis/pack_glucose.py": "e2b2e8f9e9f6b6377db0f9f48d2101428d7fddce22c262f1319e88f5dfee4423",
   "research/paper/analysis/palette.py": "f5db7451571986aea6e5d488a2dcd5bfec6fdbd6b1cb83981b532dc3beafb4dd",
@@ -56,7 +56,7 @@
   "research/paper/analysis/run_estimators.py": "01d656f621271b6d4f1ec8409c28cd11da1983a792f4e2b099f837b73fbbdd3b",
   "research/paper/analysis/run_forward_model.py": "a38ba33397f36795e2de80d69d6728c177a3efc07cfefbcae2bd8f159f728d97",
   "research/paper/analysis/run_frequency_grid.py": "3a7d5d0a5bfbd6e3403313c05c349b7090e4ee4c29e4cb8a41a4e75290954535",
-  "research/paper/analysis/run_glucose.py": "ff4e3e02513235a24d4db42e8bee6aaf9f3924b5995ee223184f195094222602",
+  "research/paper/analysis/run_glucose.py": "1b62988076cc1970f4c355b8fca7dbb5ba082e32efcbaad5e0169148550cce43",
   "research/paper/analysis/run_glucose_kg3.py": "f15576f629d172edcfb7c6193a1bb78d0a5e38846b27594240a9bc08fa7d138a",
   "research/paper/analysis/run_kg_uncertainty.py": "77e8207b31e48cf0709a28b7bb7cb67d719187e7a8bcd90301961ded676c1ca1",
   "research/paper/analysis/run_sensitivity.py": "c20e779b461adf14c74c01058d60d229f18c82b7c3161b6acbf46d1adda0e06f",
@@ -64,20 +64,20 @@
   "research/paper/analysis/run_v2.py": "3cc02cec4a8c234b92f9f5e72b303952bf7b17efe405c61a4d5aaaf194a01928"
  },
  "steps": {
-  "run_estimators.py": 17.6,
-  "run_glucose.py": 33.0,
+  "run_estimators.py": 19.9,
+  "run_glucose.py": 32.9,
   "run_v2.py": 3.4,
   "run_bias_theory.py": 3.0,
   "run_forward_model.py": 5.4,
   "run_glucose_kg3.py": 1.2,
-  "run_sensitivity.py": 7.0,
+  "run_sensitivity.py": 7.4,
   "run_detector_levels.py": 8.1,
   "run_bias_checks.py": 1.4,
   "run_kg_uncertainty.py": 1.5,
-  "run_frequency_grid.py": 17.1,
-  "make_figures_v2.py": 10.9,
+  "run_frequency_grid.py": 16.6,
+  "make_figures_v2.py": 10.2,
   "make_si.py": 1.3,
   "md2tex.py": 0.2
  },
- "finished": "2026-12-23T12:51:58"
+ "finished": "2026-12-23T13:31:21"
 }
