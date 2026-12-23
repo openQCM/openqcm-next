@@ -4,11 +4,8 @@
 > `impedance-analysis` branch. Working language: Italian in chat, English in the repo.
 > Last updated: 2026-12-23.
 >
-> Starting a new session: paste [`docs/SESSION_PROMPT.md`](docs/SESSION_PROMPT.md)
-> as the first message. It is a shortcut into this file, not a replacement for it. On this branch the
-> session of 2026-09-17 onwards starts from
-> [`docs/impedance-analysis/SESSION_PROMPT_2026-09-17.md`](docs/impedance-analysis/SESSION_PROMPT_2026-09-17.md),
-> which points here and at the plan.
+> Starting a new session: `CLAUDE.md` is read automatically; then read this file and the `## [Unreleased]` entries of
+> `CHANGELOG.md`.
 
 ---
 
@@ -20,7 +17,7 @@ behaviour, no change to raw data, `research/paper/` and the study folders it cit
 | phase | content | state |
 |---|---|---|
 | 1 | indexes `docs/README.md`, `research/README.md`, `firmware/README.md`; `CITATION.cff`; the two untracked studies out of the repository | done 2026-12-23 |
-| 2 | superseded material to `archive/` (firmware `0.1.5a`–`d`, old method documents, `admittance-circle-fit`, `peak-detection`, executed plans); working notes to `docs/internal/` or out; `LEGGIMI.md` translated | to do |
+| 2 | superseded material to `archive/` (index in `archive/README.md`); method notes to `docs/impedance-analysis/`, the open plan to `docs/internal/`; finished working notes and `docs/SESSION_PROMPT.md` out of the repository, copies in `~/Documents/openqcm-next-archive/working-notes/`; `LEGGIMI.md` translated | done 2026-12-23 |
 | 3 | README of this branch, for the two readers; on `main` a pointer to the paper and the data | to do |
 | 4 | one page on the method, datalog format, developer guide, `ALGORITHM.md` aligned with `impedanceChain.py`, research environment | to do |
 | 5 | README of every study on one model; full datalog of 2024-05-29 | to do |
@@ -98,6 +95,10 @@ git cherry-pick --continue
 is always safe** — it returns everything to the state before the attempt. If the conflict is not
 obvious, abort rather than guess.
 
+⚠️ **A commit that moves files needs `git -c merge.directoryRenames=false cherry-pick <sha>`.** On `main` a move can empty a whole
+folder; git then takes the folder itself as renamed and moves this branch's other files with it. It happened on 2026-12-23: moving
+`research/peak-detection/` on `main` put all of this branch's `research/` in conflict (401 files).
+
 #### Deliberately NOT ported from `main`
 
 `git cherry` will keep listing these with `+` forever, which is correct but looks like an oversight.
@@ -106,6 +107,7 @@ Add a line here whenever you decide to skip one, so the next person can tell "ch
 
 | main commit | why it stays on `main` |
 |---|---|
+| `17efdcb`, `5099638`, `bbb2b15` | 2026-12-23: moves of `CLEANUP_PLAN.md` and `OPTIMIZATION_PLAN.md`, which this branch does not have; `main`'s README line; `main`'s removal of `docs/SESSION_PROMPT.md`, done here as `f675567` because the two copies differed. |
 | `7f80f82` | `main`'s own HANDOFF §2 rewrite. This branch documents the same rules in this very section. |
 | `d23333e` | removes the three dead Qt-Designer UI files — this branch never had them. |
 | `439fc9e` | untracks `Calibration_*MHz.txt` — already untracked and ignored here. |
@@ -457,10 +459,10 @@ production and no-TEC `-TEST`:
 | folder | state |
 |---|---|
 | `openQCM_Next_py_0.1.5e_teensy` + `_TEST_` | ⭐ **current** — `'S'`, `'Q'`, the reset sweep sums and the integer DDS tuning word, what `Constants.FW_VERSION` expects |
-| `openQCM_Next_py_0.1.5d_teensy` + `_TEST_` | superseded — its DDS tuning word is a float, the frequency step is not 1 Hz. Delete once no board runs it |
-| `openQCM_Next_py_0.1.5c_teensy` + `_TEST_` | superseded — its average carries 1/500 of the previous point. Delete once no board runs it |
-| `openQCM_Next_py_0.1.5b_teensy` + `_TEST_` | superseded — `'S'` only. Delete once no board runs it |
-| `openQCM_Next_py_0.1.5a_teensy` + `_TEST_` | superseded — neither. Delete once no board runs it |
+| `archive/firmware/openQCM_Next_py_0.1.5d_teensy` + `_TEST_` | superseded — its DDS tuning word is a float, the frequency step is not 1 Hz. |
+| `archive/firmware/openQCM_Next_py_0.1.5c_teensy` + `_TEST_` | superseded — its average carries 1/500 of the previous point. |
+| `archive/firmware/openQCM_Next_py_0.1.5b_teensy` + `_TEST_` | superseded — `'S'` only. |
+| `archive/firmware/openQCM_Next_py_0.1.5a_teensy` + `_TEST_` | superseded — neither. |
 
 ⚠️ **A version bump means a new folder, not an edit in place.** A folder named for a version whose
 firmware reports a different one is the kind of thing that costs an afternoon on a bench — it
@@ -724,8 +726,8 @@ MAG/PHASE signals (software post-processing; same firmware/protocol as the class
   searched; (3) optional DS-3 metadata (board and crystal, now "not recorded"; DDS clock 125 MHz, found in the raw sweeps, `b003026`);
   (4) Marco's step-by-step corrections from `main_review.pdf` / `si_review.pdf` (first round, figures and links, done on
   2026-12-22: `1eaa11f`, `ef641cb`, `96cafb2`, SI figures `49166d8`, `82595eb`, SI symbols and legends `6363105`; colours in `analysis/palette.py`; main-text figures carry no marks beside the data, the sweep on the fold
-  threshold is in SI S3 only); (5) `research/paper/REVISION_PLAN_v0.4.md`
-  (untracked independent review, fact-checked 2026-12-21: nearly all claims reproduce). Marco chose path A: retrospective
+  threshold is in SI S3 only); (5) `REVISION_PLAN_v0.4.md`
+  (independent review, now in the git history only, fact-checked 2026-12-21: nearly all claims reproduce). Marco chose path A: retrospective
   scope, KG as a consistency check passed with very good agreement, title "…dissipation tested in Newtonian liquids",
   abstract word-level edits only ("exactly", "a property of the electronics", "common to all the liquids"). Order:
   test bug `d3e2747`, R1 pipeline `d5e79c1` (`analysis/reproduce.py`, `compare_results.py`), review analyses
@@ -798,10 +800,7 @@ MAG/PHASE signals (software post-processing; same firmware/protocol as the class
     physical origin of φ (a board delay of 0.76–1.10 ns gives 12–18° at 45 MHz but only 1.4–2° at 5 MHz), the
     2026-09-10 air dump (its only copy was in the session scratchpad, cleared). **`argmax` stays published**
     until Marco decides otherwise; a change moves the logged frequency by 170–700 Hz in liquid.
-  `docs/impedance-analysis/SESSION_PROMPT_fs_estimators.md` and `SESSION_PROMPT_liquid_frequency_excess.md` are
-  the prompts those sessions started from; both are done. The next session starts from
-  `docs/impedance-analysis/SESSION_PROMPT_2026-09-17.md`.
-- **Making the fit the published estimator** (plan of 2026-09-16, `docs/impedance-analysis/PLAN_psl_live_estimator.md`,
+- **Making the fit the published estimator** (plan of 2026-09-16, `archive/plans/PLAN_psl_live_estimator.md`,
   Marco's decisions recorded in its §4): ⚠️ **the standard estimator stays the maximum of G; the fit is an
   experimental per-run mode** (Marco, 2026-09-16 evening, D8–D9 of the plan; superseded 2026-12-17: the fit is
   now the default of a three-method drop-down, see the exact-inversion entry below), with its own datalog. T1 ✅ `core/lorentzian.py` with the gate and `tests/test_lorentzian.py`
@@ -840,8 +839,8 @@ MAG/PHASE signals (software post-processing; same firmware/protocol as the class
   `sweep_data/` is imported at module level from code that ships, on either branch: a release tree may
   drop the directory. matplotlib is still needed by the older "Raw Data (from sweep files)" viewer and by
   `fit_admittance.py`'s figures, both loaded on use.
-- `docs/impedance-analysis/`: method documentation (`conductance-calculation.md`,
-  `openQCM_Next_G_Impedance_Analysis.md`, 3 PDFs).
+- `docs/impedance-analysis/`: method documentation, `ALGORITHM.md` first; the earlier descriptions (`conductance-calculation.md`,
+  `openQCM_Next_G_Impedance_Analysis.md`, 3 PDFs) are in `archive/method/`.
 - `README.md` § "Impedance Measurement Method" (2026-09-29): the public summary of the method, divider to
   D, with the experimental fit; figures in `docs/impedance-analysis/figures/method/` (circuit SVG drawn by
   hand; the measured-sweep SVG from `make_conductance_figure.py`, 5th overtone in air, `air_1/g5` of the
@@ -924,14 +923,14 @@ MAG/PHASE signals (software post-processing; same firmware/protocol as the class
   3.3 V). Above the limit the part is outside its guaranteed range and its phase channel is not a
   reference for anything.
 - ✅ **The published dissipation is D = 2Γ/f_res, in 10⁻⁶** (2026-09-02), per Johannsmann,
-  *Sensors* 2021, 21, 3490 §2 — transcription in `research/files_johannsmann_sensors-21-03490/`.
+  *Sensors* 2021, 21, 3490 §2 — transcription in `docs/impedance-analysis/literature/johannsmann2021/`.
   Before that the column held Γ/1e6, a dimensional half width in MHz. Γ is unchanged; only what is
   published from it. ⚠️ The conversion factor is `2e12/f_res` and therefore overtone-dependent, so
   an old datalog cannot be rescaled with one constant. ⚠️ `main` keeps its own quantity (full width
   at −0.3 dB of the magnitude) and must not be converted. ⚠️ The dissipation panel has a
   **D / Γ selector** (2026-09-02) and N-SCALE follows it: frequency ÷n always, Γ ÷n, **D never** —
   `D_n = 2Γ_n/(n f₀)` is already overtone-normalised. Display only; the log stays D. See
-  `ALGORITHM.md` §9 and `research/qcm_overtone_normalization_note.md`.
+  `ALGORITHM.md` §9 and `docs/impedance-analysis/qcm_overtone_normalization_note.md`.
 - The conductance method is **always on**: the choice classic vs conductance is not selectable
   (hard-wired in `elaborate_multi`). The **estimator** is, per run, since 2026-09-16 (`argmax`
   standard, phase-shifted Lorentzian experimental).
@@ -1191,6 +1190,14 @@ Open, postponed by Marco to a later development (2026-12-18):
 - **10 MHz crystals: overtones above 50 MHz.** `Overtone_Switcher_10MHz` and
   `getMultiscanParameters_10Mhz` handle slots 0-2 only (10/30/50 MHz); higher harmonics of a
   10 MHz crystal have been seen and must be planned for.
+
+Small open points, carried on 2026-12-23 from the retired `docs/SESSION_PROMPT.md`, not re-checked unless said:
+- `software/openQCM/firmware_update/` still ships the `0.1.5` image of 2022; two older `.hex` are in `software/`. To be decided with Marco.
+- The baseline `polyfit` exists in three copies: `Multiscan.py`, `Serial.py`, `Calibration.py` (checked 2026-12-23).
+- Zeros are pushed to the plots during the multiscan warm-up.
+- The sidebar needs 298 px (306 with the style sheet), measured on the real platform on 2026-09-01; the 435 px of earlier notes came
+  from an offscreen run, where fonts do not exist.
+- `Constants.plot_reassert_yrange_freq_diss = False` stays: it keeps the manual zoom of frequency and dissipation (Marco, 2026-12-22).
 
 Done (raw-data robustness — see CHANGELOG):
 - **`trim_mean` anti-outlier averaging**: replaced Savitzky-Golay + `np.average` with

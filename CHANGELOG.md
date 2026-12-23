@@ -5,6 +5,23 @@ Conventional Commits. Versions are marked by Git tags.
 
 ## [Unreleased] — `impedance-analysis`
 
+### Docs — superseded material to `archive/`, working notes out (2026-12-23)
+
+Second phase of the reorganisation. Files moved with `git mv`, unchanged; references in separate commits. No change of behaviour, no data
+touched, no path used by the manuscript moved.
+
+- From `main`: `bb2589a` firmware `0.1.5a`–`d`, `a80aec6` Peak Detection prototypes, `4a44c7a` `archive/README.md` with what
+  replaced each item, `70b0379` `CLAUDE.md`.
+- `ef5dce7`, `af9e5b4`, `88ca24b`: earlier descriptions of the method, `admittance-circle-fit` and the executed plan to `archive/`; the open
+  plan on the noise to `docs/internal/`.
+- `e1c68ed`: the overtone note and the section of Johannsmann 2021 to `docs/impedance-analysis/`.
+- `4ce4c6d`, `f675567`: three session prompts, the review plan of the manuscript v0.4 and `docs/SESSION_PROMPT.md` leave the
+  repository; the open points of the last one are in HANDOFF §5.
+- `ec73657`: `LEGGIMI.md` is now `docs/schematic/openQCM_NEXT_A4_note.md`, in English.
+- `16ab385`: comments and docstrings only, syntax trees identical. `6160be4`, `05b68f6`: links; `fs-estimators-liquid.md` marked superseded.
+- 137 tests OK (1 skipped), 42 on `main`. Paper pipeline from an empty results folder: 88 result files identical, only the manifest with
+  hashes and date differs.
+
 ### Docs — indexes for outside readers (2026-12-23)
 
 First phase of the reorganisation (HANDOFF, "Reorganisation of the repository"). New files only, no file moved.
