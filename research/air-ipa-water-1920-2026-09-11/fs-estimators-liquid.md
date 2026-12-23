@@ -1,5 +1,9 @@
 # f_s estimators on the exact conductance in liquid — board 1920, 2026-09-11
 
+> **Superseded** by [`phase-shifted-lorentzian.md`](phase-shifted-lorentzian.md) (2026-09-15): the frequency excess over
+> Kanazawa–Gordon found here with all four estimators comes from the asymmetry φ of the conductance peak.
+> The numbers below are those of 2026-09-11, unchanged.
+
 *Part 1: the Lorentzian fit on its own. Part 2: the four estimators side by side — argmax, half-height
 midpoint, Lorentzian, BVD circle.*
 

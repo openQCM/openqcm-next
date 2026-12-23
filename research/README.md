@@ -16,8 +16,6 @@ numerical tables and every figure except Fig. 1, which is drawn by hand, from th
 | [`air-ipa-water-1920-2026-09-10/`](air-ipa-water-1920-2026-09-10/README.md) | first liquid run: impedance method against the amplitude method of `main` | **valid** for the two datalogs. Its raw sweeps are lost: the addendum on the estimators in air cannot be recomputed | read by the pipeline as a repetition of DS-2 |
 | [`osl-125MHz-2026-09-03/`](osl-125MHz-2026-09-03/README.md) | what the front end reads on open, short and 50 Ω | **valid as a characterisation**, not a calibration | phase delay of the board, SI S6 |
 | [`board-125MHz-air-2026-09-03/`](board-125MHz-air-2026-09-03/README.md) | when the phase reading is folded at resonance | **valid** | rotation angle in air, SI Table S10 |
-| [`admittance-circle-fit/`](admittance-circle-fit/admittance-circle-fit.md) | why two circle fits of the same locus differ | **superseded**: the software draws the circle in another way since 2026-12-22. Its sweep is not in the repository | not used |
-| [`peak-detection/`](peak-detection/) | prototypes of the Peak Detection | **superseded** by `software/openQCM/processors/Calibration.py`. The input files are not in the repository | not used |
 
 *Valid*: acquired within the hardware specification, with the raw data in the repository unless the row says otherwise.
 
@@ -58,6 +56,4 @@ The conda environment of the software ([`environment.yml`](../software/environme
 How to cite: [`CITATION.cff`](../CITATION.cff). Data and texts are CC BY 4.0, scripts GPL-3.0-or-later:
 [`LICENSING.md`](../LICENSING.md).
 
-[`files_johannsmann_sensors-21-03490/`](files_johannsmann_sensors-21-03490/johannsmann2021_section2.md) is a section of a
-published article (Johannsmann, Langhoff and Leppin, 2021), and
-[`qcm_overtone_normalization_note.md`](qcm_overtone_normalization_note.md) is a note on dividing by the overtone order.
+Superseded studies are in [`archive/research/`](../archive/README.md).

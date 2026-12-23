@@ -1,6 +1,6 @@
 # Analyses requested by the v0.4 review (R2, R4, R5, R7) — results for v0.5
 
-2026-12-21. Review: `../REVISION_PLAN_v0.4.md`. Scripts in `../analysis/`, outputs in
+2026-12-21. Review: `REVISION_PLAN_v0.4.md` (in the git history, last in `e1c68ed`). Scripts in `../analysis/`, outputs in
 `../analysis/results/v2/review/` (each with a `.md` table), all run by `reproduce.py`. Inputs are the v0.4 per-sweep
 tables and the raw sweeps; the v0.4 results are untouched. P = phase-shifted Lorentzian, A = maximum of G with its
 half-height width; n = 3–9 unless stated. Path A (Marco, 2026-12-21): retrospective scope, KG as a consistency check.

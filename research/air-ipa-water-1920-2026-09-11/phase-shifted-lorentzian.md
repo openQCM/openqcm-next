@@ -227,7 +227,7 @@ Right: the shifts against √n with the least-squares lines through the origin.*
 ## What this corrects
 
 `fs-estimators-liquid.md` (2026-09-11), HANDOFF §4, the CHANGELOG entry of 2026-09-11 and
-`docs/impedance-analysis/SESSION_PROMPT_liquid_frequency_excess.md` state that the 20–30 % frequency excess
+a working note of that session (no longer in the repository) state that the 20–30 % frequency excess
 over Kanazawa–Gordon on the overtones "is not an estimator artefact". Measured here, it is: the asymmetry φ
 that neither argmax nor the symmetric Lorentzian model accounts for. Those statements are corrected in place
 with a pointer to this page. Still true from those pages: the fold rule, the offset δ and the sign flip are not

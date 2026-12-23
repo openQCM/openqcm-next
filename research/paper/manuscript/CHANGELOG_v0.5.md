@@ -1,6 +1,6 @@
 # Manuscript v0.4 → v0.5 (2026-12-21)
 
-Driven by the independent review `../REVISION_PLAN_v0.4.md` (IDs R1–R9), fact-checked the same day. Marco's decision:
+Driven by the independent review `REVISION_PLAN_v0.4.md` (IDs R1–R9; in the git history, last in `e1c68ed`), fact-checked the same day. Marco's decision:
 path A, a retrospective scope with Kanazawa–Gordon presented as a consistency check that the data pass with close
 agreement; title and abstract changed at word level only. v0.4 is archived in `archive/manuscript_v0.4_2026-12-21.md`
 and `archive/supporting_information.template_v0.4_2026-12-21.md`.
