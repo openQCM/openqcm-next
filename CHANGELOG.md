@@ -5,19 +5,14 @@ Conventional Commits. Versions are marked by Git tags.
 
 ## [Unreleased] — `impedance-analysis`
 
-### Docs — main window with the run of 2024-05-29, what its datalog holds (2026-12-23)
+### Docs — the datalog of 2024-05-29 holds the maximum and half width of G (2026-12-23)
 
-- `05ba0fb`: the screenshot of the README uses the run of 2024-05-29, whose admittance locus in water is closer to a circle: 1.7 % of the radius on the
-  fundamental and 1.9 % on the 9th, against 5.7 and 7.2 % on 2026-09-11 (default method). It replaces the image of `7a3e90c`.
-- `e65fb6b`: that datalog was described as *amplitude method, width at −0.3 dB*. It holds the maximum of G and its half bandwidth, from the first impedance
-  code: reproduced from the sweeps within 1 Hz in air. ⚠️ Still to correct: the section on the DS-3 production datalog written by `run_glucose.py` has
-  the old labels, and so has the entry of `a2832fc` below. No number of the manuscript uses it.
-
-### Docs — README, main window going from air to water (2026-12-23)
-
-`7a3e90c`: `docs/figures/screenshot_multiscan.png`, in the section *Use*. Recorded data, the run of 2026-09-11 on board 1920: datalog and raw sweeps
-replayed in the real window by `docs/figures/make_gui_screenshot.py`. The method shown is the maximum of G, the one that datalog holds, not the
-default. f and Γ of the sweeps, computed again, agree with the datalog at 12:57. No file under `software/` changes.
+- It was described as *amplitude method, width at −0.3 dB*. The sweeps of that day, processed again with the first impedance code (`7cf7726`), give the
+  logged frequency within 1 Hz in air and the logged width within about 10 %; the amplitude peak is 250–1350 Hz away in water on overtones 3–9.
+- `e65fb6b`: READMEs of the study and of `research/`. `ccd909f`, `b54de9a`: labels and column names of the section written by `run_glucose.py`, and one
+  internal note that drew a conclusion from the wrong label. Full pipeline in a clone: no number changes. The manuscript does not use this datalog.
+  The entry of `a2832fc` below says *amplitude method*: read *maximum of G*.
+- No screenshot of the main window in the README: it waits for a run in water with the default method (`05ba0fb`, `edc04aa`).
 
 ### Docs — schematic and firmware folders, SI Table S10 (2026-12-23)
 
