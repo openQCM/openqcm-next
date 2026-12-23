@@ -5,6 +5,11 @@ Conventional Commits. Versions are marked by Git tags.
 
 ## [Unreleased] — `main`
 
+### Docs — README, main window with the data of Fig. 5 (2026-12-23)
+
+`docs/figures/screenshot_multiscan.png` is back, with the whole measurement behind Fig. 5: air → water → isopropanol, 2026-09-11, board 1920. Recorded data
+replayed in the real window by `docs/figures/make_gui_screenshot.py`, which also prints the comparison with Fig. 5. No file under `software/` changes.
+
 ### Software — one copy of the application icon (2026-12-23)
 
 `786e8b9`: 56 unused files removed, six more copies of `favicon.png` and `favicon.ico` and the three `icon/colour` folders. The application loads

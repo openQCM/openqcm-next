@@ -830,8 +830,11 @@ Keep it aligned when a constant of § 9's table, the protocol or the chain chang
   anaconda base Python (numpy 1.21, `np.int` in `savitzky_golay`) and the dump directory as argument,
   `~/Documents/openqcm-next-data_20260911` (2026-09-11 air/water/IPA, firmware 0.1.5c). A change of the
   chain or of a constant means regenerating them and updating the table of § 7.5.
-- **No screenshot of the main window** (Marco, 2026-12-23): removed, a new one after a run in water.
-- **The two screenshots left**, Raw and Peak Data View: board 1886, 2026-11-11, real MainWindow on screen in a private cwd, TEC at
+- **`screenshot_multiscan.png`** (2026-12-23): the measurement of fig4 and fig5, air → water → isopropanol, replayed in the real `Worker` and
+  `MainWindow` without a board, last 40 min shown. `docs/figures/make_gui_screenshot.py <dump directory>`: same directory as fig1–fig5, a
+  temporary folder, about 10 s, on a desktop session. It prints the shifts of the window next to those of fig5: within 5 Hz of Δf/n and 1.1 ppm, except
+  n = 3 in isopropanol (10 Hz, 2.3 ppm). fig5b is the change of the band in Hz, the window shows D = band / F in ppm. Run it again when the main window changes.
+- **The other two screenshots**, Raw and Peak Data View: board 1886, 2026-11-11, real MainWindow on screen in a private cwd, TEC at
   25.00 °C, SET REF + N-SCALE at 100 s, grab at 7 min. ⚠️ **STOP switches the TEC off**
   (`Temperature Control OFF` on every stop): a harness that stops a warm-up run and starts the measured
   one must send ON again in between, or the second run is uncontrolled (first attempt: 26.0 → 26.4 °C).
