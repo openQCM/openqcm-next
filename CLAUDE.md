@@ -74,9 +74,9 @@ shortcut: the sources are `HANDOFF.md` and the `## [Unreleased]` entries of `CHA
   `Constants.serial_read_timeout_s = 0`, `serial_write_timeout_s = 0.5`, set via `write_timeout`
   (`writetimeout` is not a pyserial attribute). Queues are drained only through
   `Worker.consume_all()` (F and D before the temperature message that writes the datalog row).
-- Dissipation: `main` publishes D = amplitude band (0.3 dB below the peak) / F in ppm
-  (`resonance.dissipation_ppm`, since 2026-12-18) -- the branch's `legacy` method uses the same
-  number. It is not 1/Q. Datalogs before that date are in MHz.
+- Dissipation: `main` and the branch's `legacy` method publish D = amplitude band (0.3 dB below the peak, Hz) / 1e6, a fixed
+  number for every overtone (`resonance.amplitude_dissipation`), and the window shows it in Hz: the definition of the original NEXT
+  software. It is not 1/Q and not ppm. Datalogs of 2026-12-18 to 2026-12-23 hold band / F in ppm instead.
 
 ## Open, postponed by Marco (2026-12-18; detail in HANDOFF §5)
 

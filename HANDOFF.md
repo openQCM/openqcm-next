@@ -870,8 +870,9 @@ MAG/PHASE signals (software post-processing; same firmware/protocol as the class
     fallback, counted and logged; datalog `<ts>_multi.csv`.
   - **`argmax`**: the maximum of G and the half-height width above; datalog `<ts>_multi_max.csv`.
   - **`legacy`**: `main`'s amplitude peak and −0.3 dB `band` (`elaborate_multi`'s `pub_fres`/`pub_gamma`),
-    **D = band / f_res in ppm** (Marco's choice "b", 2026-12-17; `main` publishes the same D since
-    2026-12-18, `resonance.dissipation_ppm`); datalog
+    **D = band / 1e6**, `main`'s D and the one of the original NEXT software (`resonance.amplitude_dissipation`; Marco, 2026-12-23. From
+    2026-12-17 it was band / f_res in ppm, a misunderstanding). In a legacy run the dissipation panel shows the band in Hz, not divided
+    by n, and the D / Γ selector is hidden (`MainWindow._diss_shown`); datalog
     `<ts>_multi_legacy.csv`. G/B and the GB message still carry
     the maximum of G, with mode `"legacy"`; the views (`admittanceCircle.no_fit_mode`) say the datalog came
     from the amplitude. The tracker follows the legacy F.
@@ -1145,7 +1146,7 @@ The viewer is shared with `main` and used to multiply every dissipation column b
 (bandwidth in MHz). This branch's `*_multi.csv` and `*_multi_lorentzian.csv` hold ppm, so 26.07 ppm was drawn as
 26 093 556 ppm. `dataLogView.dissipation_scale()` now decides per file from the median: below 0.1 legacy (×1e6), above
 ppm (×1). The file name cannot decide it, because this branch's own `*_multi.csv` were in the legacy unit until D was
-published in ppm (the August 2026 logs still are). `*_amplitude` files stay legacy. Commit `c601078`, on `main` as
+published in ppm (the August 2026 logs still are). The view labels the first kind Hz and the second ppm (2026-12-23). `*_amplitude` files stay legacy. Commit `c601078`, on `main` as
 `3616491`.
 
 ### ⚠️ `PeakFrequencies.txt`: a discarded overtone is NaN in its own slot (2026-12-17)

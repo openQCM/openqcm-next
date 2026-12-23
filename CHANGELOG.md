@@ -5,6 +5,18 @@ Conventional Commits. Versions are marked by Git tags.
 
 ## [Unreleased] — `impedance-analysis`
 
+### Changed — Legacy: D is the band / 1e6, shown in Hz (2026-12-23)
+
+Marco's decision: band / F in ppm, used since 2026-12-17, was a misunderstanding. The original NEXT software divides the −0.3 dB band by a fixed
+1 000 000, the same for every overtone. Carried from `main` (`cdf1270`, `07613a0`): `resonance.amplitude_dissipation`, the unit in the Datalog View,
+`dissipation_ppm` removed.
+
+- `9cfe4db`: `ImpedanceChain.published_dissipation()` gives the D of the run's method to multiscan and single mode. In a *Legacy* run the dissipation panel
+  is in Hz, it is not divided by n, and the D / Γ selector is hidden.
+- The other two methods are unchanged: D = 2Γ/f in 10⁻⁶.
+- Checked: replay of the 2026-09-11 sweeps against `ec5e658`, only D of *Legacy* changes; board in air, 95 s: 49, 48, 59, 67, 79 Hz.
+- ⚠️ **`_legacy` datalogs from 2026-12-17 to 2026-12-23 are in ppm.** The Datalog View recognises them.
+
 ### Software — one copy of the application icon (2026-12-23)
 
 `bf22640` (`786e8b9` on `main`): 56 unused files removed, six more copies of `favicon.png` and `favicon.ico` and the three `icon/colour` folders. The application loads
