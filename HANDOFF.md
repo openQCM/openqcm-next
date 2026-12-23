@@ -830,7 +830,10 @@ Keep it aligned when a constant of § 9's table, the protocol or the chain chang
   anaconda base Python (numpy 1.21, `np.int` in `savitzky_golay`) and the dump directory as argument,
   `~/Documents/openqcm-next-data_20260911` (2026-09-11 air/water/IPA, firmware 0.1.5c). A change of the
   chain or of a constant means regenerating them and updating the table of § 7.5.
-- **Screenshots**: board 1886, 2026-11-11, real MainWindow on screen in a private cwd, TEC at
+- **`screenshot_multiscan.png`** (2026-12-23): simulated air → water step, no board. `docs/figures/make_gui_screenshot.py`
+  computes the sweeps from a BVD model and passes them through `MultiscanProcess.elaborate_multi`, the `Worker` and the real
+  `MainWindow`, in a temporary folder; about 25 s, on a desktop session. Run it again when the main window changes.
+- **The other two screenshots**: board 1886, 2026-11-11, real MainWindow on screen in a private cwd, TEC at
   25.00 °C, SET REF + N-SCALE at 100 s, grab at 7 min. ⚠️ **STOP switches the TEC off**
   (`Temperature Control OFF` on every stop): a harness that stops a warm-up run and starts the measured
   one must send ON again in between, or the second run is uncontrolled (first attempt: 26.0 → 26.4 °C).

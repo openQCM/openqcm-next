@@ -5,6 +5,12 @@ Conventional Commits. Versions are marked by Git tags.
 
 ## [Unreleased] — `main`
 
+### Docs — README, main window with a simulated air → water step (2026-12-23)
+
+`c3783df`: `screenshot_multiscan.png` showed 7 min of drift in air. It now shows five overtones going from air to water, with simulated data, and
+the caption says so. `docs/figures/make_gui_screenshot.py` makes it again without an instrument: the sweeps come from a model, the
+processing and the window are the ones of the program. No file under `software/` changes.
+
 ### Firmware — old images out of `software/` (2026-12-23)
 
 `software/` ships the two `0.1.5e` images only. The image of `0.1.5` (there twice, identical) and the release image of `0.1.5a` are in
