@@ -50,7 +50,7 @@ software/openQCM/Calibration_10MHz.txt
 software/openQCM/sweep_data/*.txt
 
 # === Raw sweep test datasets (peak-detection prototypes only) ===
-research/peak-detection/**/*.txt
+archive/research/peak-detection/**/*.txt
 
 # === Backups / working copies / dead code ===
 backup/
