@@ -1,0 +1,739 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>openQCM NEXT – Software Manual</title>
+<link rel="stylesheet" href="manual.css">
+</head>
+<body>
+
+<section class="cover">
+<img src="figures/openqcm_icon.png" alt="openQCM">
+<h1>openQCM NEXT<br>Software Manual</h1>
+<p class="sub">Quartz crystal microbalance with impedance analysis</p>
+<table>
+<tr><td>Software version</td><td>1.0.0-rc.1, branch <code>impedance-analysis</code></td></tr>
+<tr><td>Firmware version</td><td>0.1.5e</td></tr>
+<tr><td>Date</td><td>23 December 2026</td></tr>
+<tr><td>Publisher</td><td>openQCM / Novaetech S.r.l.</td></tr>
+</table>
+</section>
+
+<p class="front">Contents</p>
+{{contents}}
+
+<!-- ================================================================ 1 -->
+<h2 id="scope">Scope and conventions</h2>
+
+<h3 id="s-scope">Scope</h3>
+<p>This manual describes the installation and the operation of the software of the openQCM NEXT, a quartz crystal microbalance (QCM) that measures the electrical admittance of a quartz crystal on its fundamental resonance and on its odd overtones. It covers the connection of the instrument, the detection of the resonances, the acquisition, the verification of the acquired data and the format of the files.</p>
+<p>The reader is expected to know the basic principles of the QCM technique. {{principle}} gives the definitions that are necessary to use the program. The equations of the method are in {{equations}}.</p>
+<p>The manual applies only to the versions listed in {{t-versions}}. The software of the branch <code>main</code> uses a different measurement method and is not described here.</p>
+<table id="t-versions" class="keep"><caption>Versions and supported configurations.</caption>
+<thead><tr><th>Item</th><th>Value</th></tr></thead>
+<tr><td>Software</td><td>1.0.0-rc.1 (release candidate)</td></tr>
+<tr><td>Firmware</td><td>0.1.5e</td></tr>
+<tr><td>Crystals</td><td>5 MHz, overtones 1, 3, 5, 7, 9; 10 MHz, overtones 1, 3, 5</td></tr>
+<tr><td>Operating system</td><td>macOS. Installation instructions are given also for Windows and Linux, where this version has not been tested</td></tr>
+</table>
+
+<h3 id="s-conventions">Typographic conventions</h3>
+<ul>
+<li><b>Bold</b>: a control or a menu command of the program. The arrow separates the menu from the command, as in <b>Tools → PID Control</b>.</li>
+<li><code>Monospaced</code>: a file name, a command to type, or a text shown by the program.</li>
+<li>Text in a frame: a condition that affects the validity of the data or the state of the instrument.</li>
+</ul>
+<p>Screenshots were obtained from the program with <b>simulated data</b> of a 5 MHz crystal, in air and then in water. The values in the screenshots are not measurements. Graphs based on measured or calculated data are identified in the caption.</p>
+
+<h3 id="s-terms">Terms, symbols and units</h3>
+<table id="t-terms" class="keep"><caption>Terms.</caption>
+<thead><tr><th style="width:32mm">Term</th><th>Definition</th></tr></thead>
+<tr><td>Overtone, n</td><td>Resonance of odd order n of the crystal. The program names the overtones F1 (fundamental), F3, F5, F7 and F9</td></tr>
+<tr><td>Sweep</td><td>One scan of the frequency across one resonance: 18 001 points, 1 Hz apart</td></tr>
+<tr><td>Cycle</td><td>One sweep of every available overtone, in multiscan mode</td></tr>
+<tr><td>Run</td><td>Acquisition between <b>Start</b> and <b>Stop</b>. Each run produces one datalog</td></tr>
+<tr><td>Datalog</td><td>CSV file with the frequency, the dissipation and the temperature against time</td></tr>
+<tr><td>Published value</td><td>Averaged value of frequency or dissipation, which is plotted and written to the datalog</td></tr>
+<tr><td>Reference</td><td>Values subtracted from the plotted curves to show the shifts</td></tr>
+<tr><td>TEC</td><td>Thermoelectric cooler (Peltier element) that controls the temperature of the sensor</td></tr>
+</table>
+<table id="t-symbols" class="keep"><caption>Symbols and units.</caption>
+<thead><tr><th style="width:32mm">Symbol</th><th>Quantity</th><th style="width:44mm">Unit in the program</th></tr></thead>
+<tr><td>G, B</td><td>Conductance and susceptance of the crystal</td><td>mS</td></tr>
+<tr><td>f<sub>res</sub></td><td>Resonance frequency</td><td>Hz</td></tr>
+<tr><td>Γ</td><td>Half bandwidth at half maximum of the conductance peak</td><td>Hz</td></tr>
+<tr><td>D</td><td>Dissipation factor, D = 2Γ / f<sub>res</sub></td><td>10<sup>−6</sup>, shown as <code>ppm</code></td></tr>
+<tr><td>φ</td><td>Rotation angle of the conductance peak</td><td>degree</td></tr>
+<tr><td>Δf, ΔΓ, ΔD</td><td>Shifts from a reference</td><td>as the quantity</td></tr>
+</table>
+
+<!-- ================================================================ 2 -->
+<h2 id="principle">Principle of measurement</h2>
+
+<h3 id="s-chain">Measurement chain</h3>
+<p>The instrument applies a sinusoidal voltage of known frequency to a divider formed by the crystal and a resistor. A gain and phase detector compares the voltage across the resistor with the applied voltage. The microcontroller digitises the two outputs of the detector at each frequency of the sweep and transmits them to the computer. All the subsequent calculations are performed by the program ({{f-chain}}).</p>
+<figure id="f-chain"><img src="figures/signal_path.png" style="width:142mm" alt="Block diagram of the measurement chain"><figcaption>Measurement chain. Blue: measurement. Brown: temperature control.</figcaption></figure>
+
+<h3 id="s-quantities">Measured quantities</h3>
+<p>From the magnitude and the phase of the divider ratio, and from the known value of the resistor, the program calculates the complex admittance of the crystal, Y = G + iB. Near a resonance the conductance G(f) has a peak, and the plot of B against G, called <i>admittance locus</i>, is approximately a circle. {{f-sweep}} shows the three stages for one sweep.</p>
+<figure id="f-sweep"><img src="figures/path.svg" alt="Detector readings, admittance and fit of one sweep"><figcaption>Processing of one sweep: 5th overtone in water, measured data. (a) Magnitude |H| and phase |θ| of the divider ratio. (b) Conductance and susceptance. (c) Conductance (grey) and fitted function (blue), with the resonance frequency and the half bandwidth.</figcaption></figure>
+<p>The analysis of G(f) gives two independent quantities for each overtone:</p>
+<ul>
+<li>the <b>resonance frequency</b> f<sub>res</sub>;</li>
+<li>the <b>half bandwidth</b> Γ, half of the width of the peak at half of its height.</li>
+</ul>
+<p>The <b>dissipation factor</b> is derived from them:</p>
+<div class="eq" id="e-d"><math display="block"><mrow><mi>D</mi><mo>=</mo><mfrac><mrow><mn>2</mn><mi>Γ</mi></mrow><msub><mi>f</mi><mi>res</mi></msub></mfrac></mrow></math></div>
+<p>The peak measured by this instrument is not symmetric: it is rotated by an angle φ, which depends mainly on the frequency. As a consequence, the maximum of G does not coincide with f<sub>res</sub>. The default measurement method includes φ among the fitted parameters. The available methods are compared in {{s-methods}}.</p>
+
+<h3 id="s-average">From the sweep to the published value</h3>
+<p>Each published value is the mean of the last 8 sweeps of the overtone, after the lowest and the highest values have been discarded. Consequently:</p>
+<ul>
+<li>the first published values are available after 8 sweeps of each overtone, about one minute after <b>Start</b> in multiscan mode with five overtones;</li>
+<li>consecutive published values are not statistically independent;</li>
+<li>the response to a step is delayed, as quantified in {{s-response}}.</li>
+</ul>
+<p>The centre of each sweep is set from the last averaged frequency, so that the sweep window follows the resonance during the run.</p>
+
+<h3 id="s-shifts">Interpretation of the shifts</h3>
+<p>A QCM experiment is based on the shifts of f<sub>res</sub> and Γ from a reference state. The program reports the shifts but does not calculate mass, thickness or viscosity. {{t-shifts}} lists the relations expected in two reference cases [1, 2, 3].</p>
+<table id="t-shifts" class="keep"><caption>Expected shifts in two reference cases.</caption>
+<thead><tr><th style="width:44mm">Load on the crystal</th><th>Frequency</th><th>Half bandwidth</th><th>Dependence on n</th></tr></thead>
+<tr><td>Thin rigid layer (Sauerbrey)</td><td>Δf &lt; 0</td><td>ΔΓ ≪ −Δf</td><td>Δf / n constant</td></tr>
+<tr><td>Newtonian liquid (Kanazawa–Gordon)</td><td>Δf &lt; 0</td><td>ΔΓ = −Δf</td><td>Δf and ΔΓ proportional to √n</td></tr>
+</table>
+<p>If neither relation is satisfied, for example with a soft or hydrated layer, a viscoelastic model is required.</p>
+
+<!-- ================================================================ 3 -->
+<h2 id="install">Installation and connection</h2>
+
+<h3 id="s-requirements">Requirements</h3>
+<ul>
+<li>openQCM NEXT with firmware 0.1.5e, power supply and USB data cable.</li>
+<li>Computer with <a href="https://docs.conda.io/">conda</a> and git. A standalone application is not available in this version.</li>
+<li>Write permission in the folder of the program and sufficient disk space for the datalogs.</li>
+<li>Automatic sleep of the computer disabled during the acquisition.</li>
+</ul>
+
+<h3 id="s-installation">Installation</h3>
+<div class="proc">
+<p><b>Purpose.</b> Create the Python environment with the library versions required by the program.</p>
+<p><b>Procedure.</b> Execute the following commands in a terminal:</p>
+<pre>git clone -b impedance-analysis https://github.com/openQCM/openqcm-next.git
+cd openqcm-next/software
+conda env create -f environment.yml</pre>
+<p><b>Expected result.</b> An environment named <code>openqcm-next</code> is available in conda.</p>
+</div>
+<table id="t-os" class="keep"><caption>Variations of the installation.</caption>
+<thead><tr><th style="width:44mm">System</th><th>Variation</th></tr></thead>
+<tr><td>macOS, Apple silicon</td><td>Replace the last command with<br><code>CONDA_SUBDIR=osx-64 conda env create -f environment.yml</code><br>The program is executed through Rosetta 2</td></tr>
+<tr><td>Linux</td><td>Enable the access to the serial port with<br><code>sudo usermod -a -G dialout,uucp $USER</code><br>then log out and log in again</td></tr>
+<tr><td>Without conda</td><td><code>pip install -r requirements.txt</code> with Python 3.9. PyQt5 5.9.2 may not be available through pip on recent systems</td></tr>
+</table>
+<div class="note">The library versions are fixed. The interface requires PyQt 5.9.2: do not update the packages of the environment.</div>
+
+<h3 id="s-start">Starting the program</h3>
+<div class="proc">
+<p><b>Procedure.</b> From the folder <code>openqcm-next/software</code>, execute:</p>
+<pre>conda activate openqcm-next
+python run.py</pre>
+<p><b>Expected result.</b> The main window opens in the disconnected state. <b>Start</b> and the temperature commands are disabled.</p>
+</div>
+<p>The program must be started from the folder <code>software</code>, because the paths of its files are relative to that folder.</p>
+
+<h3 id="s-connect">Connecting the instrument</h3>
+<figure id="f-serial"><img src="figures/serial_connection.png" style="width:66mm" alt="Serial Connection panel"><figcaption>Panel <i>Serial Connection</i>: (1) list of the serial ports; (2) <b>Refresh</b>; (3) <b>Connect</b> / <b>Disconnect</b>.</figcaption></figure>
+<div class="proc">
+<p><b>Prerequisites.</b> The instrument is powered and connected by USB. No other program is using the serial port.</p>
+<p><b>Procedure.</b></p>
+<ol>
+<li>Select the port in the list ({{f-serial}}). If the port is not listed, press <b>Refresh</b>.</li>
+<li>Press <b>Connect</b>.</li>
+</ol>
+<p><b>Expected result.</b> The status bar shows <code>connected to &lt;port&gt; (exclusive)</code> and its indicator is yellow. The program has opened the port in exclusive mode, checked the firmware version, read the serial number and sent the stored PID parameters to the temperature controller.</p>
+</div>
+<p>If the firmware version is not the expected one, the program proposes the update described in {{s-firmware}}.</p>
+
+<h3 id="s-disconnect">Disconnecting and closing</h3>
+<p>Press <b>Disconnect</b> when no run is in progress, or close the program with <b>File → Quit</b>. The program asks for confirmation before closing. If a run is in progress, it is stopped and its datalog is closed.</p>
+
+<!-- ================================================================ 4 -->
+<h2 id="interface">User interface</h2>
+
+<h3 id="s-main">Main window</h3>
+<figure id="f-main"><img src="figures/main_window.png" alt="Main window with numbered parts"><figcaption>Main window during a multiscan run (simulated data). The numbers refer to {{t-main}}.</figcaption></figure>
+<table id="t-main"><caption>Parts of the main window.</caption>
+<thead><tr><th style="width:9mm">No.</th><th style="width:44mm">Part</th><th>Function</th><th style="width:26mm">See</th></tr></thead>
+<tr><td>1</td><td>Serial Connection</td><td>Selection of the port, connection, disconnection</td><td>{{s-connect}}</td></tr>
+<tr><td>2</td><td>Measurement Setup</td><td>Operating mode, overtones, measurement method, elapsed time</td><td>{{s-setup}}</td></tr>
+<tr><td>3</td><td>Temperature</td><td>Commands and state of the temperature controller</td><td>{{s-tempcard}}</td></tr>
+<tr><td>4</td><td>Plot Controls</td><td>Scale, reference and normalisation of the plots</td><td>{{s-plotcontrols}}</td></tr>
+<tr><td>5</td><td>Start / Stop</td><td>Start and end of the run. The name of the datalog is shown above the button</td><td>{{s-run}}</td></tr>
+<tr><td>6</td><td>Plots, System Log</td><td>Tabs of the central area</td><td>{{s-log}}</td></tr>
+<tr><td>7</td><td>Amplitude</td><td>Amplitude of the current sweeps</td><td>{{s-plots}}</td></tr>
+<tr><td>8</td><td>Temperature</td><td>Temperature read by the controller, against time</td><td>{{s-plots}}</td></tr>
+<tr><td>9</td><td>Frequency</td><td>Published resonance frequency, against time</td><td>{{s-plots}}</td></tr>
+<tr><td>10</td><td>Bandwidth Γ or Dissipation D</td><td>Published half bandwidth or dissipation, against time</td><td>{{s-plots}}</td></tr>
+<tr><td>11</td><td>Impedance</td><td>Conductance, susceptance and admittance locus of the current sweeps</td><td>{{s-panel}}</td></tr>
+<tr><td>12</td><td>Status bar</td><td>State, message, temperature, sampling time, progress</td><td>{{s-status}}</td></tr>
+</table>
+<p>The separators between the panels can be dragged to change their size.</p>
+
+<h3 id="s-setup">Measurement Setup</h3>
+<figure id="f-setup"><img src="figures/measurement_setup.png" style="width:150mm" alt="Measurement Setup in the three modes"><figcaption>Panel <i>Measurement Setup</i> in the three operating modes: (1) mode; (2) frequency, in single mode; (3) overtone buttons; (4) measurement method.</figcaption></figure>
+<table id="t-setup"><caption>Controls of <i>Measurement Setup</i>.</caption>
+<thead><tr><th style="width:40mm">Control</th><th>Values and function</th></tr></thead>
+<tr><td>Operating mode</td><td><b>Peak Detection</b>: search of the resonances. <b>Multiscan Measurement</b>: acquisition of all the detected overtones in sequence. <b>Single Measurement</b>: acquisition of one overtone</td></tr>
+<tr><td>F1, F3, F5, F7, F9</td><td>In multiscan mode they show or hide the curves; all the overtones are acquired and recorded in any case. In single mode they select the overtone to acquire. A button is disabled if Peak Detection discarded the overtone</td></tr>
+<tr><td>Measurement method</td><td><b>PS Lorentzian fit</b> (default), <b>Max / half width of G</b>, <b>Legacy (amplitude)</b>. See {{s-method}}</td></tr>
+<tr><td>Time elapsed (sec)</td><td>Duration of the run</td></tr>
+</table>
+<p>The operating mode and the measurement method can be changed only when no run is in progress.</p>
+
+<h3 id="s-tempcard">Temperature</h3>
+<figure id="f-temp"><img src="figures/temperature_card.png" style="width:72mm" alt="Temperature panel"><figcaption>Panel <i>Temperature</i>: (1) state of the controller; (2) <b>ON</b> / <b>OFF</b> and <b>RESET</b>; (3) <b>T SET</b> and set point; (4) temperature read.</figcaption></figure>
+<table id="t-temp" class="keep"><caption>Controls of <i>Temperature</i>.</caption>
+<thead><tr><th style="width:40mm">Control</th><th>Function</th></tr></thead>
+<tr><td><b>ON</b> / <b>OFF</b></td><td>Enables or disables the temperature control</td></tr>
+<tr><td>Set point</td><td>5 to 45 °C, in steps of 1 °C. Available when the control is enabled</td></tr>
+<tr><td><b>T SET</b></td><td>Sends the set point to the controller</td></tr>
+<tr><td><b>RESET</b></td><td>Clears an error of the controller. See {{s-tecerror}}</td></tr>
+</table>
+
+<h3 id="s-plotcontrols">Plot Controls</h3>
+<table id="t-plotcontrols" class="keep"><caption>Controls of <i>Plot Controls</i>. They are active during a run and do not modify the datalog.</caption>
+<thead><tr><th style="width:40mm">Control</th><th>Function</th></tr></thead>
+<tr><td><b>AUTO</b></td><td>Restores the automatic scale of the plots</td></tr>
+<tr><td><b>CLEAR</b></td><td>Deletes the curves from the plots</td></tr>
+<tr><td><b>SET REF</b> / <b>UNSET REF</b></td><td>Sets the newest values as reference, or removes the reference. See {{s-reference}}</td></tr>
+<tr><td><b>N-SCALE</b></td><td>Divides the frequency and the half bandwidth by n. See {{s-nscale}}</td></tr>
+</table>
+
+<h3 id="s-log">System Log</h3>
+<p>The tab <b>System Log</b> lists the events of the session: connection, messages of the acquisition, rejected fits, errors of the temperature controller. The events are also recorded in the file <code>openqcm-next.log</code>.</p>
+
+<h3 id="s-status">Status bar</h3>
+<figure id="f-status"><img src="figures/status_bar.png" style="width:112mm" alt="Five states of the status bar"><figcaption>Status bar: (1) connected, no run in progress; (2) Peak Detection in progress; (3) Peak Detection completed; (4) start of a run, average not yet complete; (5) acquisition in progress.</figcaption></figure>
+<table id="t-status" class="keep"><caption>Indicator of the status bar.</caption>
+<thead><tr><th style="width:40mm">Colour</th><th>State</th></tr></thead>
+<tr><td>Grey</td><td>Disconnected</td></tr>
+<tr><td>Yellow</td><td>Connected, no run in progress</td></tr>
+<tr><td>Orange</td><td>Processing in progress, or warning</td></tr>
+<tr><td>Green</td><td>Acquisition in progress, or Peak Detection completed</td></tr>
+<tr><td>Red</td><td>Error</td></tr>
+</table>
+<p>The field <code>T</code> shows the temperature read by the controller. The field <code>S</code> shows the time between two published values.</p>
+
+<h3 id="s-menus">Menus</h3>
+<table id="t-menus"><caption>Menu commands.</caption>
+<thead><tr><th style="width:62mm">Command</th><th>Function</th></tr></thead>
+<tr><td><b>File → Open Log…</b></td><td>Opens a datalog ({{s-view}}). Shortcut: Ctrl+O, ⌘O on macOS. Available also during a run</td></tr>
+<tr><td><b>File → Quit</b></td><td>Closes the program</td></tr>
+<tr><td><b>View → Sidebar</b>, <b>Status Bar</b></td><td>Show or hide the corresponding part of the window</td></tr>
+<tr><td><b>View → Δ Cursors (F / D)</b></td><td>Shows two cursors on the frequency and on the Γ / D plots ({{s-cursors}})</td></tr>
+<tr><td><b>View → Grid</b></td><td>Shows or hides the grid on all the plots</td></tr>
+<tr><td><b>View → Theme</b></td><td>Light or dark theme</td></tr>
+<tr><td><b>Tools → Raw Data View</b></td><td>Amplitude and phase of the current sweeps ({{s-raw}})</td></tr>
+<tr><td><b>Tools → Impedance Data View</b></td><td>Conductance and susceptance of the current sweeps ({{s-idv}})</td></tr>
+<tr><td><b>Tools → Peak Data View</b></td><td>Result of the last Peak Detection ({{s-peakview}})</td></tr>
+<tr><td><b>Tools → PID Control</b></td><td>Parameters of the temperature controller ({{s-pid}})</td></tr>
+<tr><td><b>Tools → Impedance Fit (live)</b></td><td>Fit of the current sweeps and its residual ({{s-fit}})</td></tr>
+<tr><td><b>Tools → Tec Current</b></td><td>Current of the TEC against time ({{s-tec}})</td></tr>
+<tr><td><b>Tools → Check Firmware Version</b></td><td>Reads the firmware version ({{s-firmware}}). Connected, no run in progress</td></tr>
+<tr><td><b>Tools → Check Board Serial Number</b></td><td>Reads the serial number of the board ({{s-serialnumber}}). Connected, no run in progress</td></tr>
+<tr><td><b>Help → Website</b>, <b>Email Support</b></td><td>Opens the web page of the software, or a message to the support</td></tr>
+<tr><td><b>Help → Check for Updates…</b></td><td>Compares the version of the program with the published one</td></tr>
+<tr><td><b>Help → About openQCM NEXT</b></td><td>Version of the program</td></tr>
+</table>
+
+<h3 id="s-availability">Availability of the controls</h3>
+<table id="t-availability" class="keep"><caption>Availability of the main controls in the three states of the program.</caption>
+<thead><tr><th>Control</th><th style="width:30mm">Disconnected</th><th style="width:34mm">Connected, idle</th><th style="width:30mm">Run in progress</th></tr></thead>
+<tr><td>List of the ports, <b>Refresh</b></td><td>yes</td><td>no</td><td>no</td></tr>
+<tr><td><b>Start</b> / <b>Stop</b></td><td>no</td><td>yes (<b>Start</b>)</td><td>yes (<b>Stop</b>)</td></tr>
+<tr><td>Operating mode, measurement method</td><td>yes</td><td>yes</td><td>no</td></tr>
+<tr><td>Temperature <b>ON</b> / <b>OFF</b></td><td>no</td><td>yes</td><td>yes</td></tr>
+<tr><td><b>AUTO</b>, <b>CLEAR</b>, <b>SET REF</b></td><td>no</td><td>no</td><td>yes</td></tr>
+<tr><td><b>File → Open Log…</b>, <b>Tools → Peak Data View</b></td><td>yes</td><td>yes</td><td>yes</td></tr>
+</table>
+
+<!-- ================================================================ 5 -->
+<h2 id="procedure">Measurement procedure</h2>
+
+<h3 id="s-sequence">Sequence of operations</h3>
+<table id="t-sequence" class="keep"><caption>Sequence of operations for a measurement.</caption>
+<thead><tr><th style="width:9mm">Step</th><th style="width:50mm">Operation</th><th>Condition to proceed</th><th style="width:26mm">See</th></tr></thead>
+<tr><td>1</td><td>Connect the instrument</td><td>Yellow indicator, firmware 0.1.5e</td><td>{{s-connect}}</td></tr>
+<tr><td>2</td><td>Set the temperature (optional)</td><td><code>Status in range</code></td><td>{{s-temp}}</td></tr>
+<tr><td>3</td><td>Execute Peak Detection</td><td>Fundamental and required overtones detected</td><td>{{s-peak}}</td></tr>
+<tr><td>4</td><td>Select mode and method</td><td>–</td><td>{{s-method}}</td></tr>
+<tr><td>5</td><td>Start the run</td><td><code>Monitoring!</code>, green indicator</td><td>{{s-run}}</td></tr>
+<tr><td>6</td><td>Verify the sweeps</td><td>Acceptance criteria satisfied</td><td>{{s-criteria}}</td></tr>
+<tr><td>7</td><td>Record the baseline, then perform the experiment</td><td>Frequency and Γ stable</td><td>{{s-during}}</td></tr>
+<tr><td>8</td><td>Stop the run and archive the datalog</td><td>–</td><td>{{s-stop}}</td></tr>
+</table>
+
+<h3 id="s-temp">Setting the temperature</h3>
+<div class="proc">
+<p><b>Prerequisites.</b> Instrument connected. No error of the temperature controller.</p>
+<p><b>Procedure.</b></p>
+<ol>
+<li>Press <b>ON</b>.</li>
+<li>Enter the set point, from 5 to 45 °C.</li>
+<li>Press <b>T SET</b>.</li>
+</ol>
+<p><b>Expected result.</b> The state changes from <code>Active getting setpoint</code> to <code>Status in range</code> when the set point is reached.</p>
+</div>
+<p>The commands can be used before and during a run; during a run they are transmitted at the next sweep. The displayed temperature is that read by the controller, not that of the liquid in contact with the crystal. After the introduction of a liquid, wait for thermal equilibrium.</p>
+
+<h3 id="s-peak">Peak Detection</h3>
+<p>Peak Detection searches the resonances of the crystal between 1 and 51 MHz, with a step of 500 Hz. It identifies the nominal frequency of the crystal (5 or 10 MHz) from the fundamental and stores the frequencies of the overtones, which are the initial frequencies of the measurement.</p>
+<div class="note">Peak Detection must be executed before the first measurement and after each replacement of the crystal. The program does not prevent a run without it: in this case the run ends immediately with the message <i>The acquisition ended unexpectedly</i>.</div>
+<div class="proc">
+<p><b>Prerequisites.</b> Instrument connected, crystal mounted, no run in progress.</p>
+<p><b>Procedure.</b></p>
+<ol>
+<li>In <i>Measurement Setup</i> select <b>Peak Detection</b>.</li>
+<li>Press <b>Start</b>. <b>Stop</b> cancels the operation.</li>
+<li>At the end, read the message with the frequencies detected ({{f-peakresult}}).</li>
+<li>Verify the peaks in <b>Tools → Peak Data View</b> ({{s-peakview}}).</li>
+</ol>
+<p><b>Expected result.</b> The status bar shows <code>Calibration Success</code>. The fundamental and the overtones required by the experiment are listed.</p>
+</div>
+<figure id="f-peakresult"><img src="figures/peak_detection_result.png" style="width:86mm" alt="Message with the result of Peak Detection"><figcaption>Result of Peak Detection (simulated data).</figcaption></figure>
+<table id="t-peakresult" class="keep"><caption>Outcome of Peak Detection.</caption>
+<thead><tr><th style="width:52mm">Outcome</th><th>Consequence</th></tr></thead>
+<tr><td>All the overtones detected</td><td>The measurement can start</td></tr>
+<tr><td>One or more overtones discarded</td><td>The message lists them. Their buttons are disabled and their values in the datalog are <code>nan</code>. The other overtones can be measured</td></tr>
+<tr><td>Fundamental not identified</td><td>The measurement is not possible. Check the crystal and the contacts, then repeat</td></tr>
+</table>
+<p>The results are stored in the folder <code>software/openQCM</code>, in <code>PeakFrequencies.txt</code> and in <code>Calibration_5MHz.txt</code> or <code>Calibration_10MHz.txt</code>. The next Peak Detection overwrites them.</p>
+
+<h3 id="s-peakview">Verification of the detected peaks</h3>
+<p><b>Tools → Peak Data View</b> shows the data of the last Peak Detection. The connection with the instrument is not required.</p>
+<figure id="f-peakview"><img src="figures/peak_data_view.png" style="width:122mm" alt="Peak Data View with numbered parts"><figcaption><i>Peak Data View</i> (simulated data): (1) crystal, number of peaks and source file; (2) raw sweep, baseline and baseline-corrected sweep; (3) peak of the amplitude; (4) phase at the frequency of the amplitude peak; (5) maximum of the phase.</figcaption></figure>
+<p>An overtone is discarded by the program if at least one of the following conditions occurs:</p>
+<ul>
+<li>the distance between the maxima of amplitude and phase is greater than 12.5 kHz;</li>
+<li>the maximum of the phase is not greater than 10°.</li>
+</ul>
+<p>Verify in addition that each peak is isolated and that its frequency is close to an odd multiple of the fundamental.</p>
+
+<h3 id="s-method">Selection of the mode and of the method</h3>
+<table id="t-modes" class="keep"><caption>Acquisition modes.</caption>
+<thead><tr><th style="width:44mm"></th><th>Multiscan Measurement</th><th>Single Measurement</th></tr></thead>
+<tr><td>Overtones acquired</td><td>all those detected, in sequence</td><td>one</td></tr>
+<tr><td>Time between published values</td><td>about 8 s with five overtones</td><td>about 2 s</td></tr>
+<tr><td>Plots at the start</td><td>reference and N-SCALE set automatically</td><td>absolute values</td></tr>
+</table>
+<p>Use multiscan mode when the comparison between overtones is required for the interpretation. Use single mode when a shorter sampling time is required and one overtone is sufficient.</p>
+<table id="t-methods" class="keep"><caption>Measurement methods.</caption>
+<thead><tr><th style="width:44mm">Method</th><th>Frequency and dissipation</th><th style="width:48mm">Use</th></tr></thead>
+<tr><td><b>PS Lorentzian fit</b> (default)</td><td>Fit of G(f) with a phase-shifted Lorentzian. Gives f<sub>res</sub>, Γ and φ</td><td>Standard measurements</td></tr>
+<tr><td><b>Max / half width of G</b></td><td>Frequency of the maximum of G, half width at half height</td><td>Comparison with the fit</td></tr>
+<tr><td><b>Legacy (amplitude)</b></td><td>Frequency of the maximum of the amplitude, width 0.3 dB below the maximum, in Hz</td><td>Continuity with data of the original NEXT software</td></tr>
+</table>
+<div class="note">Values obtained with different methods are not comparable. The method is recorded only in the name of the datalog ({{s-files}}).</div>
+
+<h3 id="s-run">Starting the run</h3>
+<div class="proc">
+<p><b>Prerequisites.</b> Peak Detection executed with the crystal in use. Mode and method selected.</p>
+<p><b>Procedure.</b> Press <b>Start</b>.</p>
+<p><b>Expected result.</b></p>
+<ol>
+<li>The name of the datalog appears above the button, which becomes <b>Stop</b>.</li>
+<li>The status bar shows <code>processing early data...</code> while the averages are being filled: about one minute in multiscan mode.</li>
+<li>The status bar shows <code>Monitoring!</code> with a green indicator. The published values are plotted and recorded.</li>
+</ol>
+</div>
+
+<h3 id="s-during">Operations during the run</h3>
+<ul>
+<li>Before the experiment, verify the acceptance criteria of {{s-criteria}} on every overtone, and repeat the verification after each change of the medium.</li>
+<li>Wait until the frequency and Γ are stable before applying the change to be measured.</li>
+<li>Record the time of each operation on the sample separately. The program has no function for annotations.</li>
+<li>The plots, the windows of the menu <b>Tools</b> and other datalogs can be used without effect on the acquisition.</li>
+<li>Do not disconnect the instrument.</li>
+</ul>
+
+<h3 id="s-stop">Stopping the run</h3>
+<p>Press <b>Stop</b>. The run ends, the datalog is closed and the plots are cleared.</p>
+<div class="note"><b>Stop</b> also disables the temperature control and restores the set point of 25 °C. To continue at another temperature, repeat the procedure of {{s-temp}}.</div>
+<p>If the run is interrupted by a failure of the connection or of the computer, the datalog contains the data up to the last complete cycle.</p>
+
+<!-- ================================================================ 6 -->
+<h2 id="verification">Verification of the sweeps</h2>
+<p>The published values are meaningful only if each overtone has a single, complete and correctly fitted conductance peak. This condition cannot be verified on the plots against time. The program provides four views of the current sweeps; the acceptance criteria are in {{s-criteria}}.</p>
+
+<h3 id="s-panel">Impedance panel</h3>
+<p>The panel <i>Impedance</i> of the main window ({{f-main}}, part 11) shows, for all the overtones acquired:</p>
+<ul>
+<li><b>Conductance G</b> against frequency;</li>
+<li><b>Susceptance B</b> against frequency;</li>
+<li><b>Admittance locus</b>, B against G, with the fitted circle (dashed line).</li>
+</ul>
+<p>In multiscan mode each curve is translated near the fundamental, so that all the overtones are visible on the same axis. The axis is named <i>Frequency, overtones at f/n</i>. The width of the curves is not scaled.</p>
+
+<h3 id="s-raw">Raw Data View</h3>
+<figure id="f-raw"><img src="figures/raw_data_view.png" style="width:132mm" alt="Raw Data View with numbered parts"><figcaption><i>Raw Data View</i> (simulated data): (1) overtones; (2) frequency of the maximum of the amplitude; (3) samples and filtered curve; (4) maximum of the amplitude; (5) phase.</figcaption></figure>
+<p>This window shows the amplitude and the phase before the calculation of the admittance. It is used to verify that the signal is present and free of discontinuities. The maximum of the amplitude is not the resonance frequency published by the default method.</p>
+
+<h3 id="s-idv">Impedance Data View</h3>
+<figure id="f-idv"><img src="figures/impedance_data_view.png" style="width:116mm" alt="Impedance Data View with numbered parts"><figcaption><i>Impedance Data View</i> (simulated data): (1) overtones; (2) f<sub>res</sub>, Γ and D of the last sweep; (3) resonance frequency on the conductance; (4) band between f<sub>res</sub> − Γ and f<sub>res</sub> + Γ; (5) susceptance.</figcaption></figure>
+<p>This window shows the conductance and the susceptance of one overtone at a time. The text at the top reports two conditions in addition to the values: <code>fit rejected (…): maximum of G</code> and <code>band wider than the sweep</code>.</p>
+
+<h3 id="s-fit">Impedance Fit</h3>
+<figure id="f-fit"><img src="figures/impedance_fit.png" style="width:138mm" alt="Impedance Fit window with numbered parts"><figcaption><i>Impedance Fit (live)</i> (simulated data): (1) <b>freeze</b>; (2) conductance and fitted function, with the fit window in grey; (3) residual; (4) susceptance; (5) admittance locus; (6) table of the results.</figcaption></figure>
+<p>The option <b>freeze</b> stops the update of the window, not the acquisition. The table contains one row for each overtone, with the values of the last sweep, not averaged ({{t-fit}}).</p>
+<table id="t-fit" class="keep"><caption>Columns of the table of <i>Impedance Fit</i>.</caption>
+<thead><tr><th style="width:36mm">Column</th><th>Content</th></tr></thead>
+<tr><td><code>n</code></td><td>Overtone order</td></tr>
+<tr><td><code>f_res</code>, <code>Γ</code>, <code>D</code></td><td>Resonance frequency, half bandwidth, dissipation of the last sweep</td></tr>
+<tr><td><code>φ</code></td><td>Rotation angle of the peak. Green below 30°, orange up to 60°, red above</td></tr>
+<tr><td><code>rms</code></td><td>Root mean square of the residual, in percent of the range of G in the fit window. Green below 2 %, orange up to 5 %, red above</td></tr>
+<tr><td><code>source</code></td><td><code>fit</code>: values from the fit. <code>max of G, fit rejected</code>: values from the maximum of G. <code>max of G</code>: the selected method does not use the fit. The tooltip gives the number of sweeps published in each way</td></tr>
+</table>
+
+<h3 id="s-criteria">Acceptance criteria</h3>
+<p>With the default method, an overtone is suitable for the analysis if it satisfies all the criteria of {{t-criteria}}.</p>
+<table id="t-criteria" class="keep"><caption>Acceptance criteria of an overtone.</caption>
+<thead><tr><th style="width:9mm">No.</th><th>Criterion</th><th style="width:40mm">Where to verify</th><th>If not satisfied</th></tr></thead>
+<tr><td>1</td><td>The conductance has one peak, without shoulders or secondary maxima</td><td><i>Impedance Data View</i>, admittance locus</td><td>Check mounting, contacts and bubbles; repeat Peak Detection</td></tr>
+<tr><td>2</td><td>The peak is entirely inside the sweep window</td><td><i>Impedance Data View</i></td><td>Exclude the overtone: the damping is too high for the window</td></tr>
+<tr><td>3</td><td><code>source</code> is <code>fit</code>, except for isolated sweeps</td><td><i>Impedance Fit</i>, table</td><td>Verify criteria 1 and 2</td></tr>
+<tr><td>4</td><td><code>rms</code> is below 5 % and does not increase during the run</td><td><i>Impedance Fit</i>, table</td><td>Verify criteria 1 and 2</td></tr>
+</table>
+<p>For comparison, the residual of 45 sweeps measured in air, water and isopropanol [5], all accepted by the program, was 1.0–2.7 % in air and 0.15–0.65 % in the liquids.</p>
+<figure id="f-gallery"><img src="figures/gallery.svg" style="width:150mm" alt="Conductance and locus in four cases"><figcaption>Conductance (top) and admittance locus (bottom) in four cases, calculated with the equivalent circuit of the crystal; each panel has its own scale. (a), (b) Single peak, criteria satisfied. (c) Second resonance near the main one: criterion 1 not satisfied. (d) Peak wider than the window: criterion 2 not satisfied.</figcaption></figure>
+<p>An irregular susceptance or locus with a regular conductance peak does not invalidate the measurement, because f<sub>res</sub>, Γ and D are obtained from G only.</p>
+
+<h3 id="s-rejected">Rejected fits</h3>
+<p>The program verifies each fit with the limits of {{s-gate}}. If a limit is exceeded, the frequency of the maximum of G and the half width at half height are used for that sweep. The event is reported in the System Log as <code>WARNING: F&lt;n&gt;, Lorentzian fit rejected</code>. Isolated events have a negligible effect on the average; frequent events indicate a distorted peak.</p>
+
+<!-- ================================================================ 7 -->
+<h2 id="realtime">Real-time plots</h2>
+<p>The commands described in this chapter modify only the plots. The datalog always contains the absolute values.</p>
+
+<h3 id="s-plots">Plotted quantities</h3>
+<table id="t-plots" class="keep"><caption>Plots of the central area.</caption>
+<thead><tr><th style="width:46mm">Plot</th><th>Quantity</th><th>Data</th></tr></thead>
+<tr><td>Amplitude</td><td>Magnitude of the divider ratio, dB</td><td>Current sweeps</td></tr>
+<tr><td>Temperature</td><td>Temperature read by the controller, °C</td><td>Against time</td></tr>
+<tr><td>Resonance Frequency</td><td>f<sub>res</sub>, Hz</td><td>Published values against time</td></tr>
+<tr><td>Bandwidth Γ or Dissipation</td><td>Γ in Hz, or D in ppm</td><td>Published values against time</td></tr>
+</table>
+<p>The numerical values above the curves are the newest published values, with the reference and the normalisation in use.</p>
+
+<h3 id="s-reference">Reference</h3>
+<p><b>SET REF</b> stores the newest values of each overtone and subtracts them from the curves, which then represent the shifts. <b>UNSET REF</b> restores the absolute values.</p>
+<p>In multiscan mode the reference is set automatically on the first published values. The System Log reports <code>Reference set automatically on …</code> for each overtone. To move the reference to another instant, for example to a baseline in liquid, press <b>UNSET REF</b> and then <b>SET REF</b>.</p>
+
+<h3 id="s-nscale">Normalisation by the overtone order</h3>
+<p>When <b>N-SCALE</b> is active (blue button), the frequency and the half bandwidth are divided by n, and the labels of the axes show <i>/ n</i>. The dissipation D is never divided. In multiscan mode the normalisation is active at the start.</p>
+<p>With a thin rigid layer the normalised frequency shifts of all the overtones coincide. With a Newtonian liquid they decrease as 1/√n ({{s-shifts}}).</p>
+
+<h3 id="s-gammad">Half bandwidth or dissipation</h3>
+<p>The list at the right of the second readout selects <b>Dissipation D (ppm)</b> or <b>Bandwidth Γ (Hz)</b>. The two quantities are related by {{e-d}}. Γ has the same unit as the frequency, which allows a direct comparison of ΔΓ and −Δf. With the method <i>Legacy</i> the list is not available, because the only quantity measured is the width of the amplitude, in Hz.</p>
+
+<h3 id="s-cursors">Cursors</h3>
+<p><b>View → Δ Cursors (F / D)</b> shows two vertical cursors on the frequency and on the Γ / D plots. Drag the cursors to the two instants to be compared. The label shows the time interval Δt and the difference between the values nearest to the cursors.</p>
+<figure id="f-cursors"><img src="figures/cursors.png" style="width:140mm" alt="Two cursors on the frequency plot"><figcaption>Cursors on the frequency plot (simulated data).</figcaption></figure>
+<div class="note">In multiscan mode the cursors read only the fundamental, regardless of the curves shown. For the other overtones use the two-window analysis ({{s-two}}).</div>
+
+<h3 id="s-zoom">Scale, grid and export</h3>
+<p>Drag to move the plot and use the wheel to change the scale. The right button opens the menu of {{t-context}}.</p>
+<table id="t-context" class="keep"><caption>Context menu of the plots.</caption>
+<thead><tr><th style="width:62mm">Command</th><th>Function</th></tr></thead>
+<tr><td><b>Auto-scale</b></td><td>Enables the automatic scale of the plot</td></tr>
+<tr><td><b>Reset zoom</b></td><td>Shows all the data once</td></tr>
+<tr><td><b>Mouse: select/zoom mode</b> / <b>pan mode</b></td><td>Enlarges the rectangle selected with the mouse, or moves the plot</td></tr>
+<tr><td><b>Show grid</b> / <b>Hide grid</b></td><td>Grid of the plot</td></tr>
+<tr><td><b>Show Δ cursors</b> / <b>Hide Δ cursors</b></td><td>Cursors, on the frequency and Γ / D plots</td></tr>
+<tr><td><b>Export…</b></td><td>Saves the plot as an image or as data</td></tr>
+</table>
+
+<h3 id="s-response">Response time</h3>
+<p>Because of the average of {{s-average}}, a step of the measured quantity appears in the published values from the 2nd sweep and is complete at the 7th sweep after the change ({{f-average}}). In multiscan mode with five overtones this corresponds to about 56 s. Faster kinetics cannot be resolved in this mode.</p>
+<figure id="f-average"><img src="figures/average.svg" style="width:112mm" alt="Response of the average to a step"><figcaption>Response of the published value to a step (grey), calculated with the average used by the program.</figcaption></figure>
+
+<!-- ================================================================ 8 -->
+<h2 id="datalog">Datalog</h2>
+
+<h3 id="s-files">Files and names</h3>
+<p>Each run creates one datalog in the folder <code>software/logged_data</code>. The data are written during the acquisition; no save command is required. The name contains the date and time of the start (<code>&lt;start&gt;</code>), the mode, the overtone in single mode (<code>&lt;n&gt;</code>) and the method ({{t-names}}).</p>
+<table id="t-names" class="keep"><caption>Names of the datalogs.</caption>
+<thead><tr><th>Method</th><th>Multiscan</th><th>Single</th></tr></thead>
+<tr><td>PS Lorentzian fit</td><td><code>&lt;start&gt;_multi.csv</code></td><td><code>&lt;start&gt;_F&lt;n&gt;.csv</code></td></tr>
+<tr><td>Max / half width of G</td><td><code>&lt;start&gt;_multi_max.csv</code></td><td><code>&lt;start&gt;_F&lt;n&gt;_max.csv</code></td></tr>
+<tr><td>Legacy (amplitude)</td><td><code>&lt;start&gt;_multi_legacy.csv</code></td><td><code>&lt;start&gt;_F&lt;n&gt;_legacy.csv</code></td></tr>
+</table>
+<div class="note">The method is not recorded inside the file. If the file is renamed, keep the suffix. The files of the branch <code>main</code> have no suffix but contain the amplitude method.</div>
+
+<h3 id="s-format">Format</h3>
+<p>The file is a comma-separated text with decimal point and one header line. It contains one row per cycle in multiscan mode and one row per sweep in single mode.</p>
+<table id="t-format"><caption>Columns of the datalog.</caption>
+<thead><tr><th style="width:56mm">Column</th><th style="width:22mm">Unit</th><th>Content</th></tr></thead>
+<tr><td><code>Date</code>, <code>Time</code></td><td>–</td><td>Local date and time</td></tr>
+<tr><td><code>Relative_time</code></td><td>s</td><td>Time from the first published values, not from <b>Start</b></td></tr>
+<tr><td><code>Temperature</code></td><td>°C</td><td>Temperature read by the controller</td></tr>
+<tr><td><code>Frequency_0</code> … <code>Frequency_4</code></td><td>Hz</td><td>Multiscan: f<sub>res</sub> of the overtones 1, 3, 5, 7, 9</td></tr>
+<tr><td><code>Dissipation_0</code> … <code>Dissipation_4</code></td><td>10<sup>−6</sup></td><td>Multiscan: D of the overtones 1, 3, 5, 7, 9</td></tr>
+<tr><td><code>Resonance_Frequency</code>, <code>Dissipation</code></td><td>Hz, 10<sup>−6</sup></td><td>Single: f<sub>res</sub> and D of the selected overtone</td></tr>
+</table>
+<ul>
+<li>The index of the column is a position, not the overtone order: <code>Frequency_1</code> is the 3rd overtone.</li>
+<li>The half bandwidth in Hz is Γ = <code>Dissipation</code> · 10<sup>−6</sup> · <code>Frequency</code> / 2.</li>
+<li>With the method <i>Legacy</i>, <code>Dissipation</code> is a width in MHz.</li>
+<li><code>nan</code> identifies an overtone discarded by Peak Detection or a value that could not be measured.</li>
+<li>With a 10 MHz crystal the rows contain three overtones and are shorter than the header.</li>
+</ul>
+
+<h3 id="s-view">Datalog View</h3>
+<p><b>File → Open Log…</b> opens a datalog in a separate window. Several windows can be open at the same time.</p>
+<figure id="f-view"><img src="figures/datalog_view.png" style="width:150mm" alt="Datalog View with numbered parts"><figcaption><i>Datalog View</i> with the two-window analysis (simulated data): (1) absolute values at the reference; (2) overtone buttons; (3) command of the two-window analysis; (4) temperature; (5) reference line; (6) initial window; (7) final window; (8) results.</figcaption></figure>
+<p>The curves are shifts from the reference line, which can be dragged along the time axis. The reference value is the mean of 5 consecutive samples. The buttons <b>F1</b> … <b>F9</b> show or hide the overtones.</p>
+
+<h3 id="s-two">Two-window analysis</h3>
+<div class="proc">
+<p><b>Purpose.</b> Calculate the shift between two intervals of the run, for every overtone.</p>
+<p><b>Procedure.</b></p>
+<ol>
+<li>Open the datalog and press <b>Two-window analysis</b>.</li>
+<li>Drag the green band to the initial state, for example the baseline.</li>
+<li>Drag the amber band to the final state. Both intervals must be stable in frequency, Γ and temperature.</li>
+<li>Read the results in the panel at the right.</li>
+</ol>
+</div>
+<table id="t-two" class="keep"><caption>Results of the two-window analysis.</caption>
+<thead><tr><th style="width:62mm">Result</th><th>Definition</th></tr></thead>
+<tr><td>Frequency shift, Dissipation shift</td><td>Mean of the final window minus mean of the initial window. Not divided by n</td></tr>
+<tr><td>Frequency std, Dissipation std</td><td>Standard deviation in each window</td></tr>
+<tr><td>Frequency noise (Hadamard / order)</td><td>Hadamard deviation in each window, {{e-hadamard}}, divided by n</td></tr>
+</table>
+<div class="eq" id="e-hadamard"><math display="block"><mrow><msub><mi>σ</mi><mi>H</mi></msub><mo>=</mo><msqrt><mrow><mfrac><mn>1</mn><mrow><mn>6</mn><mi>N</mi></mrow></mfrac><munderover><mo>∑</mo><mrow><mi>k</mi><mo>=</mo><mn>1</mn></mrow><mi>N</mi></munderover><msup><mrow><mo stretchy="false">(</mo><msub><mi>f</mi><mrow><mi>k</mi><mo>+</mo><mn>1</mn></mrow></msub><mo>−</mo><mn>2</mn><msub><mi>f</mi><mi>k</mi></msub><mo>+</mo><msub><mi>f</mi><mrow><mi>k</mi><mo>−</mo><mn>1</mn></mrow></msub><mo stretchy="false">)</mo></mrow><mn>2</mn></msup></mrow></msqrt></mrow></math></div>
+<p>where f<sub>k</sub> are the published frequencies in the window and N is the number of terms. This estimate is not affected by a constant drift. Since the published values are averages of overlapping sets of sweeps, it does not represent the noise of a single sweep.</p>
+
+<h3 id="s-python">Reading the datalog with Python</h3>
+<p>The following example calculates Δf and ΔΓ between two time intervals for the five overtones of a multiscan datalog.</p>
+<pre>import pandas as pd
+
+d = pd.read_csv("2026-12-22_16-25-41_multi.csv")
+t = d["Relative_time"]                                      # s
+initial, final = t.between(0, 120), t.between(600, 720)
+
+for k, n in enumerate((1, 3, 5, 7, 9)):
+    f = d[f"Frequency_{k}"]                                 # Hz
+    gamma = d[f"Dissipation_{k}"] * 1e-6 * f / 2            # Hz
+    delta_f = f[final].mean() - f[initial].mean()
+    delta_gamma = gamma[final].mean() - gamma[initial].mean()
+    print(f"n = {n}: {delta_f:9.1f} Hz {delta_gamma:9.1f} Hz")</pre>
+
+<h3 id="s-archive">Archiving</h3>
+<p>Copy the datalog, with its original name, to a folder outside the program. Record with it the information that the file does not contain:</p>
+<ul>
+<li>version of the software, version of the firmware and serial number of the instrument;</li>
+<li>nominal frequency, coating and mounting of the crystal;</li>
+<li>result of Peak Detection and overtones excluded from the analysis;</li>
+<li>temperature set point and PID parameters, if modified;</li>
+<li>time of each operation on the sample.</li>
+</ul>
+
+<!-- ================================================================ 9 -->
+<h2 id="controller">Temperature controller and firmware</h2>
+
+<h3 id="s-tecstate">States of the temperature controller</h3>
+<table id="t-tecstate" class="keep"><caption>States shown in the panel <i>Temperature</i>.</caption>
+<thead><tr><th style="width:80mm">Text</th><th>State</th></tr></thead>
+<tr><td><code>Temperature Control: Not active</code>, or <code>Temperature Control</code> after <b>Stop</b></td><td>Control disabled</td></tr>
+<tr><td><code>Temperature Control: Active getting setpoint</code></td><td>Control enabled, set point not yet reached</td></tr>
+<tr><td><code>Temperature Control: Status in range</code></td><td>Control enabled, set point reached</td></tr>
+<tr><td><code>Error: &lt;name&gt; -- press RESET</code></td><td>Control stopped by an error</td></tr>
+</table>
+
+<h3 id="s-tecerror">Reset after an error</h3>
+<div class="proc">
+<p><b>Procedure.</b></p>
+<ol>
+<li>Identify the error in the panel and apply the action of {{t-tecerrors}}.</li>
+<li>If the heat sink is hot, wait until it has cooled down.</li>
+<li>Press <b>RESET</b>.</li>
+<li>Press <b>ON</b> and verify the set point.</li>
+</ol>
+<p><b>Expected result.</b> The System Log reports <code>TEC controls released: error register clear</code>. The set point and the PID parameters are preserved.</p>
+</div>
+<p><b>ON</b> and <b>T SET</b> remain disabled until the error has been cleared.</p>
+
+<h3 id="s-pid">PID parameters</h3>
+<p><b>Tools → PID Control</b> sets the parameters of the control loop. The default values are suitable for normal operation. Modify them only if the temperature oscillates or reaches the set point too slowly.</p>
+<figure id="f-pid"><img src="figures/pid_control.png" style="width:72mm" alt="PID Control window"><figcaption>Window <i>PID Control</i>.</figcaption></figure>
+<table id="t-pid" class="keep"><caption>PID parameters, ranges and presets.</caption>
+<thead><tr><th>Parameter</th><th>Unit</th><th>Range</th><th>Default #0 (Factory)</th><th>Default #1</th></tr></thead>
+<tr><td>Cycling time</td><td>ms</td><td>1–1000</td><td>50</td><td>50</td></tr>
+<tr><td>P share</td><td>mA/K</td><td>0–100 000</td><td>1000</td><td>500</td></tr>
+<tr><td>I share</td><td>mA/(K·s)</td><td>0–100 000</td><td>200</td><td>50</td></tr>
+<tr><td>D share</td><td>(mA·s)/K</td><td>0–100 000</td><td>100</td><td>300</td></tr>
+</table>
+<ul>
+<li><b>Set PID</b> stores the values, sends them to the controller and reads them back. The stored values are sent again at each connection.</li>
+<li><b>Read PID</b> reads the values held by the controller, without storing them.</li>
+<li>A new installation uses <i>Default #1</i>.</li>
+</ul>
+
+<h3 id="s-tec">Current of the TEC</h3>
+<p><b>Tools → Tec Current</b> shows the current of the TEC during a run, in mA. A current that remains at its limit indicates that the set point cannot be reached: select a set point closer to the ambient temperature.</p>
+
+<h3 id="s-firmware">Firmware update</h3>
+<p>The program checks the firmware version at each connection. If the version is not 0.1.5e, it proposes the update. The check can be repeated with <b>Tools → Check Firmware Version</b>.</p>
+<div class="proc">
+<p><b>Prerequisites.</b> No run in progress. Datalogs archived.</p>
+<p><b>Procedure.</b></p>
+<ol>
+<li>Accept the update with <b>Yes</b>. The program disconnects and opens the loader with the firmware file: Teensy Loader on macOS, TyUploader on Windows.</li>
+<li>Load the firmware with the loader [6, 7]. Do not disconnect the instrument before the end.</li>
+<li>In the program, press <b>Refresh</b> if the port has changed, then <b>Connect</b>.</li>
+<li>Verify the version, execute Peak Detection and perform a short run.</li>
+</ol>
+</div>
+<div class="note">The update from the program has not yet been tested with this version. On Linux the loader is not included: follow the instructions of <code>firmware/README.md</code>.</div>
+
+<h3 id="s-serialnumber">Serial number</h3>
+<p><b>Tools → Check Board Serial Number</b> reads the serial number stored in the board. The message <code>S/N not programmed</code> indicates that the number has not been written; it does not affect the operation of the instrument.</p>
+
+<h3 id="s-update">Software update</h3>
+<p>From the folder <code>software</code> of a copy obtained with git:</p>
+<pre>git stash push openQCM/config.txt
+git pull
+git stash pop</pre>
+<p>The first and the last command preserve the local settings.</p>
+
+<!-- ================================================================ 10 -->
+<h2 id="messages">Messages and troubleshooting</h2>
+<p>For each problem, read first the status bar and then the tab <b>System Log</b>.</p>
+
+<h3 id="s-m-connection">Connection</h3>
+<table id="t-m-connection"><caption>Connection messages.</caption>
+<thead><tr><th style="width:56mm">Message</th><th style="width:48mm">Cause</th><th>Action</th></tr></thead>
+<tr><td><code>no serial port found</code>, <code>No serial port selected!</code></td><td>Instrument not detected</td><td>Check cable and power supply, press <b>Refresh</b></td></tr>
+<tr><td><code>Port … is already in use by another openQCM instance!</code></td><td>Program open twice</td><td>Close the other instance</td></tr>
+<tr><td><code>Unable to open port …</code></td><td>Port used by another program, or missing permission</td><td>Close serial monitors and loaders. On Linux see {{t-os}}</td></tr>
+<tr><td><i>The board is still sending measurement data</i></td><td>Sweep not yet completed</td><td>Wait and repeat</td></tr>
+<tr><td><i>The connection to the board was lost during the acquisition</i></td><td>Cable disconnected or board reset</td><td>Restore the connection, press <b>Connect</b>. The datalog is saved up to the last complete cycle</td></tr>
+<tr><td><code>Serial stall: … empty line sent</code></td><td>Behaviour of the USB driver of macOS 27</td><td>None. No data are lost</td></tr>
+</table>
+
+<h3 id="s-m-peak">Peak Detection</h3>
+<table id="t-m-peak"><caption>Peak Detection messages.</caption>
+<thead><tr><th style="width:56mm">Message</th><th style="width:48mm">Cause</th><th>Action</th></tr></thead>
+<tr><td><code>empty buffer - reconnect the device and retry</code></td><td>No data received</td><td>Disconnect and reconnect the instrument, repeat</td></tr>
+<tr><td><code>signal acquisition error - retry</code></td><td>Incomplete data</td><td>Repeat</td></tr>
+<tr><td><code>peak not found - retry</code>, <i>unable to identify fundamental peak</i></td><td>Crystal missing, damaged or incorrectly mounted</td><td>Check crystal and contacts, repeat</td></tr>
+<tr><td>Overtones discarded</td><td>Weak or distorted peaks</td><td>Examine <i>Peak Data View</i>; clean and mount the crystal again</td></tr>
+</table>
+
+<h3 id="s-m-measure">Measurement</h3>
+<table id="t-m-measure"><caption>Messages and symptoms during the measurement.</caption>
+<thead><tr><th style="width:56mm">Message or symptom</th><th style="width:48mm">Cause</th><th>Action</th></tr></thead>
+<tr><td><i>The acquisition ended unexpectedly</i>, at the start</td><td>Peak Detection never executed (most frequent)</td><td>Execute Peak Detection ({{s-peak}})</td></tr>
+<tr><td>The same message, during a run</td><td>Error of the program</td><td>Restart the program; send <code>openqcm-next.log</code> to the support</td></tr>
+<tr><td><i>The selected overtone was discarded by the last Peak Detection</i></td><td>No valid peak for the overtone</td><td>Select another overtone or repeat Peak Detection</td></tr>
+<tr><td><code>Warning: bandwidth not measurable on F&lt;n&gt;</code></td><td>Peak wider than the window, or too weak</td><td>Apply the criteria of {{t-criteria}}</td></tr>
+<tr><td><code>Warning: lower -3dB frequency not found</code>, or <code>upper</code></td><td>The same, in single mode</td><td>Apply the criteria of {{t-criteria}}</td></tr>
+<tr><td><code>WARNING: F&lt;n&gt;, Lorentzian fit rejected</code></td><td>Disturbed sweep, or distorted peak if frequent</td><td>See {{s-rejected}}</td></tr>
+<tr><td>No published values after <b>Start</b></td><td>Average not yet complete</td><td>Wait about one minute in multiscan mode</td></tr>
+<tr><td>Slow drift of the frequency</td><td>Temperature or mounting not stable</td><td>Wait for <code>Status in range</code> and for a stable baseline</td></tr>
+<tr><td>Simultaneous steps of f<sub>res</sub> and Γ</td><td>Possible bubble or change of the mounting</td><td>Examine the conductance peak</td></tr>
+</table>
+
+<h3 id="s-m-tec">Temperature controller</h3>
+<table id="t-tecerrors"><caption>Errors of the temperature controller. After the action, execute the reset of {{s-tecerror}}.</caption>
+<thead><tr><th style="width:56mm">Error</th><th style="width:48mm">Cause</th><th>Action</th></tr></thead>
+<tr><td><i>Internal temperature too high</i></td><td>Controller overheated</td><td>Let the heat sink cool down</td></tr>
+<tr><td><i>Thermal Latch-Up</i></td><td>TEC at its current limit without reaching the set point</td><td>Let the heat sink cool down; select a set point closer to the ambient temperature</td></tr>
+<tr><td><i>Cycling time too small</i>, <i>Value out of range</i></td><td>Invalid parameters</td><td>Select a preset in <b>PID Control</b></td></tr>
+<tr><td><i>No Sensor detected</i>, <i>No TEC detected</i>, <i>TEC mispoled</i></td><td>Hardware fault</td><td>Contact the support</td></tr>
+</table>
+
+<h3 id="s-support">Support</h3>
+<p>Write to <a href="mailto:info@openqcm.com">info@openqcm.com</a> and include: version of the software and of the firmware, operating system, datalog, file <code>openqcm-next.log</code>, operations performed and exact text of the message.</p>
+
+<!-- ================================================================ A -->
+<h2 id="equations" class="app">Equations and measurement methods</h2>
+
+<h3 id="s-divider">Impedance of the crystal</h3>
+<p>The crystal, of impedance Z<sub>q</sub> = R<sub>q</sub> + iX<sub>q</sub>, is in series with a resistor R = 52.3 Ω. The transfer function of the divider is</p>
+<div class="eq" id="e-h"><math display="block"><mrow><mi>H</mi><mo>=</mo><mfrac><mi>R</mi><mrow><msub><mi>Z</mi><mi>q</mi></msub><mo>+</mo><mi>R</mi></mrow></mfrac></mrow></math></div>
+<p>The detector gives the magnitude of H through the voltage V<sub>MAG</sub>, corrected for the attenuator of the reference input. The modulus of the total impedance is</p>
+<div class="eq" id="e-m"><math display="block"><mrow><mi>M</mi><mo>=</mo><mo stretchy="false">|</mo><msub><mi>Z</mi><mi>q</mi></msub><mo>+</mo><mi>R</mi><mo stretchy="false">|</mo><mo>=</mo><mi>R</mi><mo>·</mo><msup><mn>10</mn><mrow><mo stretchy="false">(</mo><msub><mi>V</mi><mi>CP</mi></msub><mo>−</mo><msub><mi>V</mi><mi>MAG</mi></msub><mo stretchy="false">)</mo><mo>/</mo><mn>0.6</mn></mrow></msup></mrow></math></div>
+<p>with V<sub>CP</sub> = 0.9 V. The second output of the detector gives the absolute value of the phase θ. In air the phase crosses zero at the resonance: the program determines the offset of the phase channel from this point and restores the sign. In liquid the phase does not reach zero and the reading is used without correction. Then</p>
+<div class="eq" id="e-z"><math display="block"><mrow><msub><mi>R</mi><mi>q</mi></msub><mo>=</mo><mi>M</mi><mspace width="0.17em"/><mi>cos</mi><mspace width="0.17em"/><mi>θ</mi><mo>−</mo><mi>R</mi><mo>,</mo><mspace width="1.6em"/><msub><mi>X</mi><mi>q</mi></msub><mo>=</mo><mo>−</mo><mi>M</mi><mspace width="0.17em"/><mi>sin</mi><mspace width="0.17em"/><mi>θ</mi></mrow></math></div>
+
+<h3 id="s-admittance">Admittance of the crystal</h3>
+<div class="eq" id="e-y"><math display="block"><mrow><mi>G</mi><mo>=</mo><mfrac><msub><mi>R</mi><mi>q</mi></msub><mrow><msubsup><mi>R</mi><mi>q</mi><mn>2</mn></msubsup><mo>+</mo><msubsup><mi>X</mi><mi>q</mi><mn>2</mn></msubsup></mrow></mfrac><mo>,</mo><mspace width="1.6em"/><mi>B</mi><mo>=</mo><mfrac><mrow><mo>−</mo><msub><mi>X</mi><mi>q</mi></msub></mrow><mrow><msubsup><mi>R</mi><mi>q</mi><mn>2</mn></msubsup><mo>+</mo><msubsup><mi>X</mi><mi>q</mi><mn>2</mn></msubsup></mrow></mfrac></mrow></math></div>
+<p>G does not depend on the sign of θ, which affects only B. In the Butterworth–Van Dyke equivalent circuit the parallel capacitance C<sub>0</sub> adds a term to B and does not modify G. For these reasons the resonance parameters are obtained from G.</p>
+
+<h3 id="s-lorentz">Phase-shifted Lorentzian</h3>
+<p>The default method fits G(f) with the real part of a complex Lorentzian rotated by the angle φ [3]:</p>
+<div class="eq" id="e-l"><math display="block"><mrow><mi>G</mi><mo stretchy="false">(</mo><mi>f</mi><mo stretchy="false">)</mo><mo>=</mo><msub><mi>G</mi><mi>max</mi></msub><mfrac><mrow><mi>Γ</mi><mo stretchy="false">(</mo><mi>Γ</mi><mspace width="0.17em"/><mi>cos</mi><mspace width="0.17em"/><mi>φ</mi><mo>−</mo><mi>Δ</mi><mspace width="0.17em"/><mi>sin</mi><mspace width="0.17em"/><mi>φ</mi><mo stretchy="false">)</mo></mrow><mrow><msup><mi>Δ</mi><mn>2</mn></msup><mo>+</mo><msup><mi>Γ</mi><mn>2</mn></msup></mrow></mfrac><mo>+</mo><msub><mi>G</mi><mi>off</mi></msub><mo>,</mo><mspace width="1.2em"/><mi>Δ</mi><mo>=</mo><msub><mi>f</mi><mi>res</mi></msub><mo>−</mo><mi>f</mi></mrow></math></div>
+<p>The five free parameters are G<sub>max</sub>, f<sub>res</sub>, Γ, φ and G<sub>off</sub>. The fit window extends 3Γ on each side of the maximum. The maximum of this function is displaced from the resonance by</p>
+<div class="eq" id="e-shift"><math display="block"><mrow><msub><mi>f</mi><mrow><mi>max</mi><mspace width="0.2em"/><mi>G</mi></mrow></msub><mo>−</mo><msub><mi>f</mi><mi>res</mi></msub><mo>=</mo><mi>Γ</mi><mspace width="0.17em"/><mi>tan</mi><mspace width="0.17em"/><mfrac><mi>φ</mi><mn>2</mn></mfrac></mrow></math></div>
+<p>On the instruments tested, φ varies from about −8° at 5 MHz to about −28° at 45 MHz.</p>
+
+<h3 id="s-gate">Validity limits of the fit</h3>
+<table id="t-gate" class="keep"><caption>Limits applied to each fit. If one is exceeded, the fit is rejected.</caption>
+<thead><tr><th>Quantity</th><th>Limit</th><th>Range measured [5]</th></tr></thead>
+<tr><td>Residual (rms), in percent of the range of G</td><td>≤ 5 %</td><td>0.15–2.7 %</td></tr>
+<tr><td>Absolute value of φ</td><td>≤ 60°</td><td>5–28°</td></tr>
+<tr><td>Fitted Γ divided by the half width at half height</td><td>0.3–3</td><td>0.93–1.09</td></tr>
+</table>
+
+<h3 id="s-methods">Comparison of the methods</h3>
+<p>{{f-methods}} shows the resonance frequency obtained with the three methods on the same sweep.</p>
+<figure id="f-methods"><img src="figures/methods.svg" style="width:118mm" alt="Frequencies of the three methods on one sweep"><figcaption>Conductance and amplitude of one sweep, 9th overtone in water, measured data. A: PS Lorentzian fit. B: maximum of G, 485 Hz below A. C: maximum of the amplitude, 1877 Hz below A.</figcaption></figure>
+<p>In the measured data [5] the difference between A and B is up to 47 Hz in air and between 80 and 700 Hz in the liquids. The difference depends on Γ, according to {{e-shift}}; therefore it is not eliminated by the subtraction of a reference in air.</p>
+
+<h3 id="s-verification">Comparison with the theory in liquids</h3>
+<p>{{f-shifts}} compares the shifts measured in water and isopropanol with the Kanazawa–Gordon relation for a Newtonian liquid [1].</p>
+<figure id="f-shifts"><img src="figures/shifts.svg" style="width:150mm" alt="Shifts in water and isopropanol against overtone order"><figcaption>Shifts of f<sub>res</sub> and Γ from air at 25 °C, measured data, one sweep for each point, PS Lorentzian fit.</figcaption></figure>
+<p>On the overtones 3–9 the shifts of both quantities agree with the theory within 8 %. On the fundamental ΔΓ exceeds the theory by 29–36 %; this excess is attributed to the crystal or to its mounting. The data were obtained with one instrument and one crystal. The method has not been compared with a reference impedance analyser.</p>
+
+<!-- ================================================================ B -->
+<h2 id="specs" class="app">Specifications and limitations</h2>
+
+<h3 id="s-specs">Specifications</h3>
+<table id="t-specs" class="keep"><caption>Parameters of the acquisition.</caption>
+<thead><tr><th style="width:70mm">Parameter</th><th>Value</th></tr></thead>
+<tr><td>Sweep window</td><td>18 kHz: 12 kHz below and 6 kHz above the centre frequency</td></tr>
+<tr><td>Points of a sweep, step</td><td>18 001, 1 Hz</td></tr>
+<tr><td>Sampling time, multiscan with five overtones</td><td>about 8 s</td></tr>
+<tr><td>Sampling time, single</td><td>about 2 s</td></tr>
+<tr><td>Average</td><td>8 sweeps, lowest and highest excluded</td></tr>
+<tr><td>Peak Detection</td><td>1–51 MHz, step 500 Hz</td></tr>
+<tr><td>Temperature set point</td><td>5–45 °C, step 1 °C</td></tr>
+</table>
+
+<h3 id="s-limits">Limitations</h3>
+<ul>
+<li>Only 5 MHz and 10 MHz crystals are supported.</li>
+<li>With 10 MHz crystals the overtones above 50 MHz are not acquired.</li>
+<li>The clock of the synthesiser is not calibrated: the absolute frequency is affected by a systematic error. Use the shifts within one run.</li>
+<li>The overtones are acquired in sequence, not simultaneously.</li>
+<li>The temperature is that of the controller, not that of the sample.</li>
+</ul>
+
+<h3 id="s-open">Functions not yet verified</h3>
+<p>Version 1.0.0-rc.1 is a release candidate. At the date of this manual the following verifications are open: operation on Windows and Linux; a run in liquid with this version of the software; firmware update from the program. The measured data of this manual are sweeps recorded in September 2026 and analysed with the default method. The complete list is in <code>docs/VERIFICATION_1.0.0.md</code>.</p>
+
+<!-- ================================================================ C -->
+<h2 id="references" class="app">References</h2>
+<div class="refs">
+<p><b>[1]</b>K. K. Kanazawa, J. G. Gordon, <i>Frequency of a quartz microbalance in contact with liquid</i>, Anal. Chem. 57 (1985) 1770–1771. <a href="https://doi.org/10.1021/ac00285a062">doi 10.1021/ac00285a062</a></p>
+<p><b>[2]</b>R. Battaglia, <i>Mastering Quartz Crystal Microbalance: An Essential Guide to QCM Technology</i> (2023), §2.4.3, §2.4.6, §3.3.4, Appendix B.</p>
+<p><b>[3]</b>D. Johannsmann, A. Langhoff, C. Leppin, <i>Studying Soft Interfaces with Shear Waves</i>, Sensors 21 (2021) 3490. <a href="https://doi.org/10.3390/s21103490">doi 10.3390/s21103490</a></p>
+<p><b>[4]</b>Documents in the repository: <code>docs/impedance-analysis/METHOD.md</code> and <code>ALGORITHM.md</code> (measurement method), <code>software/docs/DATA_FORMAT_datalog.md</code> (format of the datalog, including older files).</p>
+<p><b>[5]</b>Measured data in the repository: <code>research/air-ipa-water-1920-2026-09-11</code>, sweeps in air, water and isopropanol, 11 September 2026.</p>
+<p><b>[6]</b>PJRC, <i>Teensy Loader</i>. <a href="https://www.pjrc.com/teensy/loader_mac.html">pjrc.com/teensy/loader_mac.html</a></p>
+<p><b>[7]</b>Koromix, <i>TyTools and TyUploader</i>. <a href="https://koromix.dev/tytools">koromix.dev/tytools</a></p>
+</div>
+<p>The software is distributed under the licence GPL-3.0-or-later.</p>
+</body>
+</html>

@@ -1,5 +1,5 @@
 """
-Screenshots of the user manual (docs/guide/user-manual.md), from SIMULATED data.
+Screenshots of the software manual (docs/guide/manual.html), from SIMULATED data.
 
 No instrument and no serial port. A quartz crystal of 5 MHz is simulated, first in air and
 then in water, and its sweeps go through the real program:

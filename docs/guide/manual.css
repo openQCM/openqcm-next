@@ -1,0 +1,54 @@
+@page { size: A4; margin: 22mm 22mm 20mm 24mm;
+  @top-left { content: "openQCM NEXT – Software Manual"; font: 8pt Arial; color: #666; }
+  @top-right { content: "Version 1.0.0-rc.1"; font: 8pt Arial; color: #666; }
+  @bottom-right { content: counter(page); font: 9pt Arial; color: #222; } }
+@page :first { @top-left { content: none; } @top-right { content: none; } @bottom-right { content: none; } }
+* { box-sizing: border-box; }
+body { margin: 0; font: 10pt/1.45 Arial, sans-serif; color: #222; }
+a { color: #00759F; text-decoration: none; }
+p { margin: 0 0 2.4mm; }
+ul, ol { margin: 0 0 2.4mm; padding-left: 6mm; }
+li { margin-bottom: 0.9mm; }
+code { font: 8.8pt Menlo, monospace; }
+pre { font: 8pt/1.45 Menlo, monospace; background: #F5F5F5; border: 0.2mm solid #DDD; padding: 2.2mm 3mm; margin: 0 0 3mm; break-inside: avoid; }
+img { display: block; max-width: 100%; margin: 0 auto; }
+
+.cover { break-after: page; padding-top: 48mm; }
+.cover img { width: 26mm; margin: 0 0 12mm; }
+.cover h1 { font-size: 26pt; line-height: 1.2; margin: 0 0 2mm; }
+.cover .sub { font-size: 14pt; color: #444; margin: 0 0 16mm; }
+.cover table { width: 118mm; margin: 0; }
+
+h2 { break-before: page; font-size: 17pt; line-height: 1.25; margin: 0 0 5mm; padding-bottom: 1.6mm; border-bottom: 0.4mm solid #008EC0; }
+h3 { font-size: 12pt; line-height: 1.3; margin: 6mm 0 2mm; break-after: avoid; }
+h2 + h3 { margin-top: 0; }
+h4 { font-size: 10pt; margin: 3.5mm 0 1.2mm; break-after: avoid; }
+h2 .n { display: inline-block; width: 12mm; color: #008EC0; }
+h3 .n { display: inline-block; width: 12mm; color: #008EC0; }
+.front { font-size: 17pt; margin: 0 0 5mm; font-weight: bold; }
+
+table { border-collapse: collapse; width: 100%; margin: 1.5mm 0 4.5mm; font-size: 9pt; line-height: 1.38; }
+caption { text-align: left; font-size: 9pt; padding-bottom: 1.4mm; break-after: avoid; }
+tr { break-inside: avoid; }
+thead { display: table-header-group; }
+th { text-align: left; font-weight: bold; background: #EBF6FA; border-top: 0.3mm solid #008EC0; border-bottom: 0.3mm solid #008EC0; padding: 1.2mm 2mm; vertical-align: bottom; }
+td { text-align: left; vertical-align: top; padding: 1.1mm 2mm; border-bottom: 0.2mm solid #D5D5D5; }
+.keep { break-inside: avoid; }
+.toc { font-size: 9.6pt; margin: 0; }
+.toc td { border: 0; padding: 0.35mm 0; }
+.toc td:first-child { width: 13mm; }
+.toc td:last-child { text-align: right; width: 12mm; }
+.toc a { color: inherit; }
+.toc .l2 td { font-weight: bold; padding-top: 2mm; }
+
+figure { margin: 3mm 0 5mm; break-inside: avoid; }
+figcaption { font-size: 9pt; line-height: 1.4; margin-top: 1.8mm; }
+.proc { border-left: 0.6mm solid #008EC0; padding: 0 0 0 4mm; margin: 2mm 0 4.5mm; }
+.proc p, .proc ol { margin-bottom: 1.6mm; }
+.proc > :last-child { margin-bottom: 0; }
+.note { border: 0.25mm solid #DD8E6B; background: #FDF7F4; padding: 2mm 3mm; margin: 2mm 0 4mm; break-inside: avoid; }
+.eq { position: relative; margin: 2.5mm 0 3.5mm; break-inside: avoid; }
+.eq .k { position: absolute; right: 0; top: 50%; transform: translateY(-50%); }
+math { font-size: 11.5pt; }
+.refs p { padding-left: 9mm; text-indent: -9mm; font-size: 9.2pt; }
+.refs b { display: inline-block; width: 9mm; text-indent: 0; }

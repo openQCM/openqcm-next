@@ -1,5 +1,5 @@
 """
-Schematics of the user manual (docs/guide/user-manual.md): signal path, first measurement, firmware update.
+Schematics of the software manual (docs/guide/manual.html): signal path, first measurement, firmware update.
 
 Not measured data and not wiring diagrams. Drawn with Qt, in the two colours of the interface
 (openQCM/ui/theme.py): blue for the structure, brown for the point that needs attention.

@@ -24,7 +24,7 @@ a low-cost gain and phase detector.
 
 | You want to | Go to |
 |---|---|
-| **use the instrument** | [Install](#install), then the [user manual](docs/guide/user-manual.md) ([PDF](docs/guide/openQCM_NEXT_Software_User_Manual_v1.0.0-rc.1.pdf)); in short: [Use](#use), [Output data](#output-data) |
+| **use the instrument** | [Install](#install), then the [software manual](docs/guide/openQCM_NEXT_Software_Manual_v1.0.0-rc.1.pdf) (PDF); in short: [Use](#use), [Output data](#output-data) |
 | **understand or change the software** | [developer guide](docs/guide/development.md) |
 | **flash or change the firmware** | [`firmware/README.md`](firmware/README.md) |
 | **understand the measurement** | [measurement method](docs/impedance-analysis/METHOD.md), then the [algorithm reference](docs/impedance-analysis/ALGORITHM.md) |
@@ -74,7 +74,7 @@ Start the program from the `software/` folder: it reads and writes its files rel
 
 ## Use
 
-In short; the [user manual](docs/guide/user-manual.md) has every step with screenshots.
+In short; the [software manual](docs/guide/openQCM_NEXT_Software_Manual_v1.0.0-rc.1.pdf) (PDF) has every step with screenshots.
 
 1. **Connect.** *Refresh* lists the serial ports, *Connect* opens the selected one. If the firmware is not the expected one, the software
    offers the update.

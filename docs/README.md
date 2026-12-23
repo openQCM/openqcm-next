@@ -3,7 +3,7 @@
 | You want to | Read |
 |---|---|
 | install and start the software | [`README.md`](../README.md), sections "Install" and "Use" |
-| use the software, step by step | [`guide/user-manual.md`](guide/user-manual.md), or the [PDF](guide/openQCM_NEXT_Software_User_Manual_v1.0.0-rc.1.pdf) made from it by [`guide/build_manual_pdf.py`](guide/build_manual_pdf.py) |
+| use the software, step by step | the [software manual](guide/openQCM_NEXT_Software_Manual_v1.0.0-rc.1.pdf) (PDF), made from [`guide/manual.html`](guide/manual.html) by [`guide/build_manual.py`](guide/build_manual.py) |
 | understand or change the code | [`guide/development.md`](guide/development.md) |
 | flash or change the firmware | [`firmware/README.md`](../firmware/README.md) |
 | understand the measurement | [`impedance-analysis/METHOD.md`](impedance-analysis/METHOD.md), then [`ALGORITHM.md`](impedance-analysis/ALGORITHM.md) |
@@ -37,7 +37,7 @@ Earlier descriptions of the method are in [`archive/method/`](../archive/README.
 ## Figures
 
 [`figures/`](figures/) holds the architecture diagrams of the README and of the developer guide; those of the method are in
-[`impedance-analysis/figures/`](impedance-analysis/figures/). The screenshots of the user manual are in [`guide/figures/`](guide/figures/), with the script that
+[`impedance-analysis/figures/`](impedance-analysis/figures/). The figures of the software manual are in [`guide/figures/`](guide/figures/), with the script that
 makes them from simulated data.
 
 ## Internal notes
