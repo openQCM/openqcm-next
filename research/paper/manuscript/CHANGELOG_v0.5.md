@@ -117,3 +117,8 @@ No result changed: pipeline run again from an empty results folder, every file i
   on the axes of Figs. S1–S3, S5, S7, S8, S10 and S12. Now set as subscripts (`md2tex.py` for the headers).
 - **Table S5.** The header "max |ε_f| [%]" was cut at its vertical bars and spread over three columns; one column now.
 - **Figs. S9 and S12.** Legends below the panels, at the size of the axis labels; in S12 each entry shows marker, line and slope.
+
+## Table S10, label of the air data of 2026-09-03 (2026-12-23)
+
+"Same instrument class" is now "first instrument, crystal not certain": Marco confirmed that the board is the one of DS-2; the crystal was either
+another one or the same regenerated. No number changed.

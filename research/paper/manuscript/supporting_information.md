@@ -577,11 +577,11 @@ The repository's two-channel forward model, which fits a BVD crystal through the
 | DS-3 | water | 5 | 24.954 | -14.4 | 0.02 | -14.5 | -14.4 | 3 |
 | DS-3 | water | 7 | 34.930 | -28.7 | 0.01 | -28.7 | -28.7 | 3 |
 | DS-3 | water | 9 | 44.908 | -31.9 | 0.03 | -32.0 | -31.9 | 3 |
-| air 2026-09-03 (same instrument class) | air | 1 | 4.999 | -7.8 | n/a | -7.8 | -7.8 | 1 |
-| air 2026-09-03 (same instrument class) | air | 3 | 14.974 | -17.5 | n/a | -17.5 | -17.5 | 1 |
-| air 2026-09-03 (same instrument class) | air | 5 | 24.951 | -22.6 | n/a | -22.6 | -22.6 | 1 |
-| air 2026-09-03 (same instrument class) | air | 7 | 34.926 | -25.7 | n/a | -25.7 | -25.7 | 1 |
-| air 2026-09-03 (same instrument class) | air | 9 | 44.903 | -28.9 | n/a | -28.9 | -28.9 | 1 |
+| air 2026-09-03 (first instrument, crystal not certain) | air | 1 | 4.999 | -7.8 | n/a | -7.8 | -7.8 | 1 |
+| air 2026-09-03 (first instrument, crystal not certain) | air | 3 | 14.974 | -17.5 | n/a | -17.5 | -17.5 | 1 |
+| air 2026-09-03 (first instrument, crystal not certain) | air | 5 | 24.951 | -22.6 | n/a | -22.6 | -22.6 | 1 |
+| air 2026-09-03 (first instrument, crystal not certain) | air | 7 | 34.926 | -25.7 | n/a | -25.7 | -25.7 | 1 |
+| air 2026-09-03 (first instrument, crystal not certain) | air | 9 | 44.903 | -28.9 | n/a | -28.9 | -28.9 | 1 |
 | water 2026-07-28 (board not recorded) | water | 1 | 4.998 | 2.2 | n/a | 2.2 | 2.2 | 1 |
 
 (b) stability per overtone
@@ -621,7 +621,7 @@ The repository's two-channel forward model, which fits a BVD crystal through the
 | DS-3 | glucose 7.5 % | 1.1 / -20.2 / -14.5 / -27.8 / -30.7 | no | 5.6 |
 | DS-3 | glucose 10 % | 1.2 / -20.8 / -14.6 / -27.5 / -30.4 | no | 6.2 |
 | DS-3 | water | 0.7 / -18.8 / -14.4 / -28.7 / -31.9 | no | 4.4 |
-| air 2026-09-03 (same instrument class) | air | -7.8 / -17.5 / -22.6 / -25.7 / -28.9 | yes | 0.0 |
+| air 2026-09-03 (first instrument, crystal not certain) | air | -7.8 / -17.5 / -22.6 / -25.7 / -28.9 | yes | 0.0 |
 
 **Table S11.** Glucose: ratios to water and their KG reading, the dependence on concentration, steps between concentrations in units of the replica scatter, and the resolution. In (a), $x$ from Δf (from ΔΓ) at a single overtone is the measured ratio $R_{f,n} = \Delta f_{n,\mathrm{sol}}/\Delta f_{n,w}$ ($R_{\Gamma,n}$) of main-text Fig. 7c; it equals $\sqrt{\rho\eta}/\sqrt{\rho\eta}_w$ only within the KG interpretation (main text Eq. 8), so the means over $n$, the lines of (b) and the $\sigma_x$ of (c) are KG-based estimates from the same shifts, not measurements of the density–viscosity product. The step/σ counts in parentheses in (c) do not depend on the model.
 

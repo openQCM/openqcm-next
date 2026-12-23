@@ -161,6 +161,6 @@ if __name__ == "__main__":
         assert tag in s, tag
         s = s.replace(tag, fn())
     assert "{{TABLE:" not in s
-    s = s.replace("(board 1920 class)", "(same instrument class)")   # dataset label of results/v2/asis/phi_all.csv; the board number is not cited in the paper
+    s = s.replace("(board 1920 class)", "(first instrument, crystal not certain)")   # dataset label of results/v2/asis/phi_all.csv; the board number is not cited in the paper
     open(os.path.join(MS, "supporting_information.md"), "w").write(s)
     print("wrote supporting_information.md", len(s), "chars")
