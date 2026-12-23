@@ -5,6 +5,11 @@ Conventional Commits. Versions are marked by Git tags.
 
 ## [Unreleased] — `main`
 
+### Docs — README (2026-12-23)
+
+`0c5db96`: a pointer to the paper, the data and the branch `impedance-analysis`. `eca441d`: the README still gave D as the band / 10⁶ Hz and
+described a sampling interval selector; since 2026-12-18 D is band / F in ppm and the selector is gone.
+
 ### Docs — superseded material to `archive/` (2026-12-23)
 
 Second phase of the reorganisation. `d9e27e3` firmware `0.1.5a`–`d`, `e8dbf98` Peak Detection prototypes, `17efdcb` `CLEANUP_PLAN.md` and
