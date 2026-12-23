@@ -30,8 +30,8 @@ with five overtones), one row per sweep in *Single* (about 2 s).
 | `Relative_time` | s | 3 multiscan, 2 single | time from the **first averaged values of the run**, not from START |
 | `Temperature` | °C | 2 | temperature read by the controller, not the temperature of the liquid |
 | `Frequency_0` … `Frequency_4` | Hz | 2 | *Multiscan*: resonance frequency of the overtones 1, 3, 5, 7, 9 |
-| `Dissipation_0` … `Dissipation_4` | 10⁻⁶ | all | *Multiscan*: dissipation of the same overtones |
-| `Resonance_Frequency`, `Dissipation` | Hz, 10⁻⁶ | 2, all | *Single*: the same two quantities, of the overtone in the file name |
+| `Dissipation_0` … `Dissipation_4` | 10⁻⁶; *Legacy*: MHz | all | *Multiscan*: dissipation of the same overtones |
+| `Resonance_Frequency`, `Dissipation` | Hz, 10⁻⁶ (*Legacy*: MHz) | 2, all | *Single*: the same two quantities, of the overtone in the file name |
 
 In *Multiscan* the two columns of an overtone are side by side: `Frequency_0, Dissipation_0, Frequency_1, Dissipation_1, …`. A real file:
 
@@ -46,7 +46,8 @@ Date,Time,Relative_time,Temperature,Frequency_0,Dissipation_0,Frequency_1,Dissip
 - **Every value is an average**: the trimmed mean of the last 8 sweeps of that overtone, the lowest and the highest left out. Two rows closer than 8
   sweeps share data, so they are not independent.
 - **Dissipation** is D = 2Γ/f, with Γ the half bandwidth of the conductance peak in Hz. To go back to it: Γ = D · 10⁻⁶ · f / 2. With
-  the *Legacy* method it is the width of the amplitude 0.3 dB below its maximum, over f: it is not 1/Q.
+  the *Legacy* method it is the width of the amplitude 0.3 dB below its maximum, in Hz, over a fixed 10⁶: it is not 1/Q, it is not divided by f, and the
+  window shows it in Hz.
 - **Values are absolute.** SET REF, N-SCALE and the choice between D and Γ change the plots, never the file.
 - **Time zero.** The first 8 sweeps of each overtone fill the averages. `Relative_time` starts when the first values are ready, about a minute
   after START with five overtones. In *Multiscan* that cycle writes no row, so the first row is at about 14 s.
@@ -82,10 +83,11 @@ The header is the same in all of them, so **the date of the file says what it ho
 | up to 2026-12-17, single | values of the amplitude method, `Dissipation` as width at −0.3 dB in MHz; the first rows are `nan`, with a `Relative_time` of about 1.8 · 10⁹ s |
 | 2026-07-27 to 2026-12-22, multiscan | `_multi.csv` is the maximum of G and `_multi_lorentzian.csv` is today's default method |
 | up to 2026-12-22, single | the fundamental is `F0`, not `F1` |
+| 2026-12-17 to 2026-12-23, `_legacy` | `Dissipation` is the width over the frequency, in 10⁻⁶ |
 | up to 2026-12-22, some runs | `_amplitude.csv` beside the datalog: the amplitude method on the same sweeps |
 
-Files of the branch `main` always come from the amplitude method. Their `Dissipation` is the width at −0.3 dB in MHz before 2026-12-18, and the
-width over the frequency in 10⁻⁶ since then. Their name has no suffix, so ⚠️ a `_multi.csv` alone does not say which branch wrote it: note it with the
+Files of the branch `main` always come from the amplitude method. Their `Dissipation` is the width at −0.3 dB in MHz; only from 2026-12-18 to
+2026-12-23 it is the width over the frequency, in 10⁻⁶. Their name has no suffix, so ⚠️ a `_multi.csv` alone does not say which branch wrote it: note it with the
 data.
 
-*File → Open Log…* reads all of them. It recognises the unit of the dissipation from its size, and draws the column as it is.
+*File → Open Log…* reads all of them. It recognises the unit of the dissipation from its size: a width in MHz is drawn in Hz, a value in 10⁻⁶ as it is.

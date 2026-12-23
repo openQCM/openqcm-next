@@ -109,7 +109,7 @@ Datalogs are CSV files in `software/logged_data/`, one per run, named by the sta
 | `Relative_time` | s | time from the first averaged values, about a minute after START |
 | `Temperature` | °C | temperature read by the controller |
 | `Frequency_0` … `Frequency_4`, or `Resonance_Frequency` | Hz | resonance frequency of the overtones 1, 3, 5, 7, 9 |
-| `Dissipation_0` … `Dissipation_4`, or `Dissipation` | 10⁻⁶ | dissipation: D = 2Γ/f, or width / f with the *Legacy* method |
+| `Dissipation_0` … `Dissipation_4`, or `Dissipation` | 10⁻⁶ | dissipation D = 2Γ/f. With the *Legacy* method: width at −0.3 dB in Hz / 10⁶, shown in Hz in the window |
 
 Every value is a trimmed mean of the last 8 sweeps. An overtone that Peak Detection discarded is `nan`; an overtone that was
 never measured, as with a 10 MHz crystal, can be missing from the row, which is then shorter than the header. The three methods are not comparable with each other. ⚠️ Files written before 22 December 2026 have

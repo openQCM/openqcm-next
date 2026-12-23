@@ -195,7 +195,7 @@ drop-down of the Measurement Setup before START and locked during the run:
 |---|---|---|
 | **PS Lorentzian fit** (default) | the phase-shifted Lorentzian, fitted to G; the maximum of G as fallback | `<ts>_multi.csv` |
 | **Max / half width of G** | the maximum of G and the two-sided half width at half height | `<ts>_multi_max.csv` |
-| **Legacy (amplitude)** | the method of `main`: maximum of the amplitude and its −0.3 dB band; D = band / F, in ppm | `<ts>_multi_legacy.csv` |
+| **Legacy (amplitude)** | the method of `main`: maximum of the amplitude and its −0.3 dB band; D = band in Hz / 10⁶, shown in Hz | `<ts>_multi_legacy.csv` |
 
 The three datalogs are not comparable with each other. A legacy D is the number `main` logs. In single mode the datalogs are `<ts>_F<n>.csv`, `<ts>_F<n>_max.csv`
 and `<ts>_F<n>_legacy.csv`, with n = 1, 3, 5, 7, 9.

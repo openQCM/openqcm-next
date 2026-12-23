@@ -514,13 +514,12 @@ by **2 to 4 %** in water on n = 3–9 and by **3 to 16 %** in isopropanol, growi
 ## 9. Step 8 — what is published, and in which units
 
 `impedance_sweep()` returns the pair of the sweep, `(f_res, Γ)`, of the run's method: the fit, the seed, or for *Legacy* the maximum of the
-amplitude and **half** of its −0.3 dB width. The acquisition process then computes
+amplitude and **half** of its −0.3 dB width. `published_dissipation()` then gives
 
 ```python
 D = 2.0 * pub_gamma / pub_fres * 1e6      # NaN when f_res is not a positive finite number
+D = band.bandwidth / 1e6                  # Legacy: the number main logs, resonance.amplitude_dissipation()
 ```
-
-which for *Legacy* is width / frequency, the number `main` logs.
 
 **Averaging.** Each overtone has a ring buffer of the last `Constants.environment` = 8 sweeps, for f_res and for D. What is logged is their
 trimmed mean, `averaging.robust_mean()`: with 8 values it drops the lowest and the highest and averages the other 6. Nothing is logged until the
@@ -550,12 +549,12 @@ Cross-check on the paper's own conversion, Eq. (12) — `ΔΓ/n = (f₀/2)·ΔD`
 of ΔΓ/n at f₀ = 5 MHz: raising Γ by 2.5·n Hz on overtone n moves the published D by +0.995 ppm on
 n = 1, 3 and 9 alike, measured with the half width of §8, whose baseline bias is the missing 0.5 %.
 
-⚠️ **The dissipation of `main`, and of *Legacy*, is not this D.** It is the width of the amplitude at −0.3 dB over the frequency: another
-curve and another threshold, so it is not 1/Q and no constant converts one into the other. Two datalogs compare only if they were written by the same
+⚠️ **The dissipation of `main`, and of *Legacy*, is not this D.** It is the width of the amplitude at −0.3 dB in Hz over a fixed 10⁶, the same
+for every overtone: another curve, another threshold and no frequency, so it is not 1/Q and no constant converts one into the other. Two datalogs compare only if they were written by the same
 method.
 
 **The dissipation panel has a selector, and N-SCALE follows it** (2026-09-02). The buffers and the
-datalog always carry D; the panel can draw either quantity, Γ being recovered exactly as
+datalog always carry D; in a *Legacy* run the panel shows the amplitude band in Hz and the selector is hidden. With the other methods the panel can draw either quantity, Γ being recovered exactly as
 `Γ[Hz] = D[ppm]·1e-6·f_res/2` from the resonance frequency measured in the same sweep:
 
 | shown | N-SCALE off | N-SCALE on |
