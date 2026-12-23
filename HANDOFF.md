@@ -2,13 +2,37 @@
 
 > Technical starting point to continue development of the software and of the
 > `impedance-analysis` branch. Working language: Italian in chat, English in the repo.
-> Last updated: 2026-12-22.
+> Last updated: 2026-12-23.
 >
 > Starting a new session: paste [`docs/SESSION_PROMPT.md`](docs/SESSION_PROMPT.md)
 > as the first message. It is a shortcut into this file, not a replacement for it. On this branch the
 > session of 2026-09-17 onwards starts from
 > [`docs/impedance-analysis/SESSION_PROMPT_2026-09-17.md`](docs/impedance-analysis/SESSION_PROMPT_2026-09-17.md),
 > which points here and at the plan.
+
+---
+
+## Reorganisation of the repository (started 2026-12-23) — in progress
+
+Goal (Marco): two readers who do not know the project, a developer and a researcher, find their way. No change to the software's
+behaviour, no change to raw data, `research/paper/` and the study folders it cites keep their paths. One phase at a time, each after Marco's ok.
+
+| phase | content | state |
+|---|---|---|
+| 1 | indexes `docs/README.md`, `research/README.md`, `firmware/README.md`; `CITATION.cff`; the two untracked studies out of the repository | done 2026-12-23 |
+| 2 | superseded material to `archive/` (firmware `0.1.5a`–`d`, old method documents, `admittance-circle-fit`, `peak-detection`, executed plans); working notes to `docs/internal/` or out; `LEGGIMI.md` translated | to do |
+| 3 | README of this branch, for the two readers; on `main` a pointer to the paper and the data | to do |
+| 4 | one page on the method, datalog format, developer guide, `ALGORITHM.md` aligned with `impedanceChain.py`, research environment | to do |
+| 5 | README of every study on one model; full datalog of 2024-05-29 | to do |
+| 6 | after 1.0.0: duplicated icons, old `.hex`, `VERIFICATION_1.0.0.md`, main branch of the repository, tag and Zenodo DOI | to do |
+
+Decisions (Marco, 2026-12-23): authors of the software as in the paper; `impedance-analysis` becomes the main branch later, not now; only
+what the paper and the program need stays, the rest is archived. The MTD415T bench and the phase folding study are in
+`~/Documents/openqcm-next-archive/` until he has judged them.
+
+Facts for phase 5: the board of 2026-09-03 is **1920** (Marco), the crystal is not certain (another one, or the same regenerated), so
+`research/paper/notes/running_list.md` ("probably the same board") is to be corrected. The full datalog of 2024-05-29, 541 rows, is in
+`~/claude_code/openqcm_next_data/data_2024-05-29_1/data_2024-05-29/_data_view_04/`; it holds every row time of the tracked extract.
 
 ---
 

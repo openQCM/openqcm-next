@@ -5,6 +5,15 @@ Conventional Commits. Versions are marked by Git tags.
 
 ## [Unreleased] — `impedance-analysis`
 
+### Docs — indexes for outside readers (2026-12-23)
+
+First phase of the reorganisation (HANDOFF, "Reorganisation of the repository"). New files only, no file moved.
+
+- `f293daa`, `2232016` (from `main`, `1a0ced8`, `d183541`): `CITATION.cff`; `firmware/README.md`, which version to use, what each one changes
+  and its effect on the data, what the `-TEST` variants are for.
+- `a55632c`: `research/README.md`, the studies with their status, conditions, data formats and use in the manuscript.
+- `1225ab9`: `docs/README.md`, what to read for each purpose.
+
 ### Research — paper: symbols and legends of the SI (2026-12-22)
 
 `6363105`: Γ_hh, Δf_KG, ε_f and the like, printed with the underscore in text, table headers and axes, are now subscripts; the split
