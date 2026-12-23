@@ -11,8 +11,8 @@ Loop (``run``), one iteration per sweep of the selected overtone:
   2. ``elaborate``: baseline correction (polynomial fit of the calibration
      sweep), Savitzky-Golay filter, spline fit, peak + bandwidth
      (core/resonance.py): the published pair is the amplitude peak frequency
-     (Hz) and D = band width / peak frequency in ppm
-     (resonance.dissipation_ppm); robust trimmed mean over a ring buffer of
+     (Hz) and D = band width in Hz / 1e6
+     (resonance.amplitude_dissipation); robust trimmed mean over a ring buffer of
      ``Constants.environment`` sweeps;
   3. between sweeps: read the TEC current (``A``), answer GUI requests
      (PID read, TEC reset) and forward temperature/PID/TEC-switch changes the
@@ -135,11 +135,10 @@ class SerialProcess(multiprocessing.Process):
 
 
         # Published pair of this sweep: amplitude peak frequency (Hz) and
-        # D = band / peak frequency in ppm (Marco, 2026-12-18; it was the band
-        # in MHz, band/1e6, shown x1e6 under a "ppm" label). Not 1/Q: the band
-        # is 0.3 dB below the peak (see resonance.dissipation_ppm).
+        # D = band in Hz / 1e6, shown x1e6 in Hz by the window. Not 1/Q: the
+        # band is 0.3 dB below the peak (see resonance.amplitude_dissipation).
         self._frequency_buffer.append(frequency_resonance)
-        self._dissipation_buffer.append(resonance.dissipation_ppm(band))
+        self._dissipation_buffer.append(resonance.amplitude_dissipation(band))
 
         self._temperature_buffer.append(temperature)
 

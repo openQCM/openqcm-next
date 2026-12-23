@@ -680,7 +680,7 @@ class Ui_MainWindow(object):
         self.groupFreqReadout = self._build_readout_card(
             "groupFreqReadout", "Frequency (Hz)", "F")
         self.groupDissReadout = self._build_readout_card(
-            "groupDissReadout", "Dissipation (ppm)", "D")
+            "groupDissReadout", "Dissipation (Hz)", "D")
 
         # bottom pane: freq readout + freq plot + diss readout + diss plot
         _bottom = QtWidgets.QWidget()

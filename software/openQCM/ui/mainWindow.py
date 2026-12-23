@@ -1914,7 +1914,8 @@ class MainWindow(QtGui.QMainWindow):
         self._pltD = self.ui.pltD.addPlot(row=0, col=1, title= "Real-Time Plot: Dissipation", **{'font-size':'12pt'}, axisItems={"bottom":self._xaxisD})
         self._xaxisD.enableAutoSIPrefix(False)
         self._pltD.setLabel('bottom', 'Time (hh:mm:ss)')
-        self._pltD.setLabel('left', 'Dissipation', units='')
+        self._pltD.setLabel('left', 'Dissipation', units='Hz')
+        self._pltD.getAxis('left').enableAutoSIPrefix(False)    # Hz, as on the cards
         self._legend_D = self._pltD.addLegend()
         self._pltD.setMenuEnabled(False)
         self._pltD.scene().contextMenu = None
@@ -3123,13 +3124,14 @@ class MainWindow(QtGui.QMainWindow):
                 self._vector_1 = self._nscaled(
                     overtone_selected,
                     np.array(self.worker.get_d1_buffer()) - self._reference_value_frequency)
-                self._vector_2 = np.array(self.worker.get_d2_buffer()) - self._reference_value_dissipation
+                self._vector_2 = self._dissipation_hz(
+                    self.worker.get_d2_buffer(), self._reference_value_dissipation)
 
                 time_x = self.worker.get_t1_buffer()
                 self._plt2_line.setData(x = time_x, y = self._vector_1)
                 self._pltD_line.setData(x = time_x, y = self._vector_2)
 
-                # Y ranges: data span padded by 50 Hz (F) and 5e-4 (D)
+                # Y ranges: data span padded by 50 Hz (F) and 5e-4 Hz (D)
                 y_freq_single_max = np.nanmax(self._vector_1)
                 y_freq_single_min = np.nanmin(self._vector_1)
                 y_diss_single_max = np.nanmax(self._vector_2)
@@ -3199,7 +3201,8 @@ class MainWindow(QtGui.QMainWindow):
                         y_freq = self._nscaled(
                             idx,
                             np.array( self.worker.get_F_values_buffer(idx) ) - self._reference_value_frequency_array[idx])
-                        y_diss = np.array( self.worker.get_D_values_buffer(idx) ) - self._reference_value_dissipation_array[idx]
+                        y_diss = self._dissipation_hz(
+                            self.worker.get_D_values_buffer(idx), self._reference_value_dissipation_array[idx])
 
                         self._plt2_multiline[idx].setData(x = time_axis_new, y = y_freq,
                                                           pen = pg.mkPen(color = Constants.plot_color_multi[idx], width = Constants.plot_line_width))
@@ -3210,7 +3213,7 @@ class MainWindow(QtGui.QMainWindow):
                         self._update_indicator_D (idx, y_diss)
 
                         # common Y range over the shown overtones, padded
-                        # by 50 Hz (F) and 5e-4 (D)
+                        # by 50 Hz (F) and 5e-4 Hz (D)
                         self._y_freq_max[idx] = np.nanmax(y_freq)
                         self._y_freq_min[idx] = np.nanmin(y_freq)
                         self._y_diss_max[idx] = np.nanmax(y_diss)
@@ -3289,7 +3292,7 @@ class MainWindow(QtGui.QMainWindow):
 
                y_freq = self._nscaled(overtone_selected,
                                       self.worker.get_d1_buffer())
-               y_diss = self.worker.get_d2_buffer()
+               y_diss = self._dissipation_hz(self.worker.get_d2_buffer())
 
                # FREQUENCY and DISSIPATION (curves updated in place, never re-plotted)
                # --------------------------------------------------------------
@@ -3298,7 +3301,7 @@ class MainWindow(QtGui.QMainWindow):
                self._plt2_line.setData(x = time_x, y = y_freq)
                self._pltD_line.setData(x = time_x_D, y = y_diss)
 
-               # Y ranges: data span padded by 50 Hz (F) and 5e-4 (D)
+               # Y ranges: data span padded by 50 Hz (F) and 5e-4 Hz (D)
                y_freq_single_max = np.nanmax(y_freq)
                y_freq_single_min = np.nanmin(y_freq)
                y_diss_single_max = np.nanmax(y_diss)
@@ -3366,7 +3369,7 @@ class MainWindow(QtGui.QMainWindow):
                        time_axis_new = self.worker.get_time_values_buffer(idx)
                        y_freq = self._nscaled(
                            idx, self.worker.get_F_values_buffer(idx))
-                       y_diss = self.worker.get_D_values_buffer(idx)
+                       y_diss = self._dissipation_hz(self.worker.get_D_values_buffer(idx))
 
                        self._plt2_multiline[idx].setData(x = time_axis_new, y = y_freq,
                                                          pen = pg.mkPen(color = Constants.plot_color_multi[idx], width = Constants.plot_line_width))
@@ -3752,11 +3755,18 @@ class MainWindow(QtGui.QMainWindow):
         else:
             self.ui.F9.setText("nan")
 
+    @staticmethod
+    def _dissipation_hz(values, reference=0.0):
+        """The dissipation as the window shows it: the buffers and the datalog
+        hold the amplitude band / 1e6 (resonance.amplitude_dissipation), curve,
+        cards and cursors its value in Hz. `reference` is in the buffers' unit."""
+        return (np.asarray(values, dtype=float) - reference) * 1e6
+
     def _update_indicator_D (self, index, value):
-        """Multiscan dissipation card of overtone `index`: value[0], already
-        D in ppm (band / F, since 2026-12-18), two decimals; "nan" when the
+        """Multiscan dissipation card of overtone `index`: value[0], in Hz as
+        the curve it comes from (_dissipation_hz), one decimal; "nan" when the
         overtone is hidden by the selector."""
-        label = "{0:.2f}".format(value[0])
+        label = "{0:.1f}".format(value[0])
 
         if (index == 0):
             if (self.scan_selector[index] == True):
@@ -3785,9 +3795,9 @@ class MainWindow(QtGui.QMainWindow):
                 self.ui.D9.setText("nan")
 
     def _update_indicator_D_single (self, index, value):
-        """Single-mode dissipation cards: `index` gets value[0] (D in ppm, two
-        decimals), every other card "nan". Same unit as _update_indicator_D."""
-        label = "{0:.2f}".format(value[0])
+        """Single-mode dissipation cards: `index` gets value[0] (Hz, one
+        decimal), every other card "nan". Same unit as _update_indicator_D."""
+        label = "{0:.1f}".format(value[0])
 
         if (index == 0):
             self.ui.D0.setText(str(label))
@@ -3994,6 +4004,8 @@ class MainWindow(QtGui.QMainWindow):
         # here too or ΔF would print unscaled hertz under a scaled curve
         if kind == "F":
             y = self._nscaled(index, y)
+        else:
+            y = self._dissipation_hz(y)
         return np.asarray(t, dtype=float), np.asarray(y, dtype=float)
 
     def _update_cursor_delta(self, plot):
@@ -4015,9 +4027,7 @@ class MainWindow(QtGui.QMainWindow):
                 if info["kind"] == "F":
                     text += "   ΔF: {:+.1f} Hz".format(y2 - y1)
                 else:
-                    # D is in ppm (band / F) since 2026-12-18, as on
-                    # impedance-analysis: no scaling
-                    text += "   ΔD: {:+.2f} ppm".format(y2 - y1)
+                    text += "   ΔD: {:+.1f} Hz".format(y2 - y1)
         except Exception:
             pass
         xr, yr = plot.getViewBox().viewRange()

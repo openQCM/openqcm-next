@@ -14,9 +14,9 @@ ending in ``s``, converts the AD8302 ADC bits to dB / degrees and calls
 ``elaborate_multi``: baseline (polynomial from Calibration.txt) removed,
 Savitzky-Golay, spline, then peak and band at ``Constants.THRESHOLD_DB``
 below the maximum (core/resonance.py). Published per overtone: F = the
-amplitude peak (Hz), D = band width / peak frequency in ppm
-(resonance.dissipation_ppm, since 2026-12-18; before, the band in MHz). Not
-1/Q: the band is 0.3 dB below the peak, not at half power. The impedance-analysis branch replaces this pair with its
+amplitude peak (Hz), D = band width in Hz / 1e6, for every overtone
+(resonance.amplitude_dissipation). Not 1/Q and not ppm: the band is 0.3 dB
+below the peak and is not divided by the frequency. The impedance-analysis branch replaces this pair with its
 impedance chain; main has none.
 
 The first ``Constants.environment`` sweeps are a warm-up that fills the ring
@@ -108,7 +108,7 @@ class MultiscanProcess(multiprocessing.Process):
         converted from the ADC bits by run(); ``readFREQ`` the sweep
         frequencies (Hz), ``k`` the cycle counter (warm-up while
         ``k < environment``), ``temperature`` in degC. Appends the published
-        F (Hz) and D (band / F, ppm) to the overtone's ring buffers,
+        F (Hz) and D (band / 1e6) to the overtone's ring buffers,
         updates the robust means and the tracking frequency, and posts
         amplitude, phase, F/D, TEC current and (after warm-up) the datalog clock message.
         ``timestamp`` is unused.
@@ -163,12 +163,11 @@ class MultiscanProcess(multiprocessing.Process):
             self._err2 = 1
 
         # Published pair of main: F = the peak of the fitted amplitude (Hz),
-        # D = the band width at THRESHOLD_DB below it / F, in ppm (Marco,
-        # 2026-12-18; it was the band in MHz). Same number as the "legacy"
-        # method of impedance-analysis, which publishes its impedance-chain
-        # pair here otherwise.
+        # D = the band width at THRESHOLD_DB below it, in Hz / 1e6. Same number
+        # as the "legacy" method of impedance-analysis, which publishes its
+        # impedance-chain pair here otherwise.
         self._my_list_f[overtone_number].append( frequency_resonance )
-        self._my_list_d[overtone_number].append(resonance.dissipation_ppm(band))
+        self._my_list_d[overtone_number].append(resonance.amplitude_dissipation(band))
 
         self._temperature_buffer_0.append(temperature)
 
@@ -368,7 +367,7 @@ class MultiscanProcess(multiprocessing.Process):
 
         self._my_list_d = [self._dissipation_buffer_0, self._dissipation_buffer_1, self._dissipation_buffer_2, self._dissipation_buffer_3, self._dissipation_buffer_4]
 
-        # robust means per overtone (published F in Hz, D in ppm)
+        # robust means per overtone (published F in Hz, D = band / 1e6)
         self._freq_range_mean = [0,0,0,0,0]
         self._diss_mean = [0,0,0,0,0]
 
