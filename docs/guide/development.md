@@ -25,6 +25,22 @@ itself: [`METHOD.md`](../impedance-analysis/METHOD.md), then [`ALGORITHM.md`](..
 - **MainWindow** — a Qt timer (`Constants.plot_update_ms`, 50 ms) calls `_update_plot()`, which drains the
   queues through the Worker and redraws the plots with PyQtGraph `setData()`.
 
+## One measurement, step by step
+
+To read the code in the order in which a value is made, in *Multiscan*:
+
+1. `ui/mainWindow.py` reads the Measurement Setup at START and creates the `Worker` with the chosen method; `core/worker.py`, `start()`, starts
+   `MultiscanProcess`.
+2. `processors/Multiscan.py`, `run()`: for each overtone it sends `start;stop;step` to the board, reads the 18 001 points and calls
+   `elaborate_multi()`.
+3. `elaborate_multi()` runs the amplitude path (`core/resonance.py`), then `impedance_sweep()` of `processors/impedanceChain.py`, which returns the
+   frequency and the half bandwidth of the sweep. It computes D, averages the last 8 sweeps and centres the next window.
+4. The means go on the queues, and last the temperature message, which is the **clock of the datalog**: the row is written when the message of the
+   last overtone of the cycle arrives. F and D are read before it, so the order of the queues in `Worker.consume_all()` matters.
+5. `Worker.store_data()` writes the row; `MainWindow._update_plot()` draws the new points.
+
+In *Single* `processors/Serial.py` does the same with one overtone, `elaborate()` in place of `elaborate_multi()`.
+
 ## Files
 
 Every module starts with a docstring that says what it does, in which process it runs and who calls it. *Runtime* files are rewritten by
@@ -83,11 +99,22 @@ The two `PeakFrequencies` files and `config.txt` are versioned on purpose: the a
 | a parameter: sweep window, filters, averaging, thresholds | `core/constants.py`, never a literal at the call site |
 | the chain from the voltages to G, B, f_res, Γ, D | `processors/impedanceChain.py`, used by both acquisition processes; the fit is in `core/lorentzian.py` |
 | the amplitude method (*Legacy*) | `core/resonance.py` |
-| the datalog | `core/worker.py` (when a row is written), `common/fileStorage.py` (columns and format) |
+| the datalog | `core/worker.py` (when a row is written), `common/fileStorage.py` (columns and format), and the [description of the format](../../software/docs/DATA_FORMAT_datalog.md) |
 | the window | `ui/mainWindow_ui.py` (layout), `ui/mainWindow.py` (behaviour), `ui/theme.py` (colours) |
 | the serial commands | the firmware, [`firmware/README.md`](../../firmware/README.md), and the two acquisition processes |
 
-Rules:
+### Adding a measurement method
+
+1. The calculation, as a function without Qt, files or process state, in a module of `core/` like `lorentzian.py`.
+2. The call in `ImpedanceChain.impedance_sweep()`: it must return frequency in Hz and **half** width in Hz. A method that can fail needs a fallback
+   that is counted and logged, as in `_publish_resonance()`.
+3. The item in the *Measurement method* drop-down, `ui/mainWindow_ui.py`, and its line in the System Log, `ui/mainWindow.py`.
+4. Its own suffix in `Worker._METHOD_SUFFIX`: two methods never write files with the same name.
+5. The views that name the method: `ui/impedanceFitWindow.py`, `ui/impedanceDataView.py`, `ui/admittanceCircle.py`.
+6. A test on the recorded sweeps, then [`METHOD.md`](../impedance-analysis/METHOD.md),
+   [`ALGORITHM.md`](../impedance-analysis/ALGORITHM.md) and the format of the datalogs.
+
+### Rules
 
 - The published value and every view of it come from the same function. Do not copy a calculation into a view.
 - A new way to measure is added beside the existing ones, chosen before START, with its own datalog name.
@@ -106,6 +133,12 @@ QT_QPA_PLATFORM=offscreen python -m unittest discover -s tests
 
 On Windows set the variable first, `set QT_QPA_PLATFORM=offscreen`. The tests that repeat the calculation on recorded
 sweeps read them from `research/air-ipa-water-1920-2026-09-11/` and are skipped without that folder.
+
+## Checking a change of the calculation
+
+The tests stop a change of the published numbers that nobody wanted. For a wanted one, [`ALGORITHM.md`](../impedance-analysis/ALGORITHM.md)
+§11 has one sweep worked out number by number, and [`research/paper/`](../../research/paper/README.md) recomputes every result of the manuscript with an
+independent implementation of the chain.
 
 ## Raw sweeps
 
