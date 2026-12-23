@@ -946,6 +946,14 @@ MAG/PHASE signals (software post-processing; same firmware/protocol as the class
 > the traps — is in [`docs/impedance-analysis/ALGORITHM.md`](docs/impedance-analysis/ALGORITHM.md).
 > That is the document to read first, and the one that must never be lost.**
 
+### User manual (2026-12-23)
+
+`docs/guide/user-manual.md`, first version, markdown; the PDF is to be made when Marco approves the text. A change to a command, a message or a window goes into the manual too.
+
+- Screenshots: `cd software && python ../docs/guide/figures/make_manual_figures.py`, on a normal desktop session. Simulated data, never quote their numbers.
+- ⚠️ Text that depends on open points: F2 (START without a Peak Detection, chapters 4.3 and 11), B9 (firmware update, chapter 10), Windows, Linux and the run in liquid
+  (chapter 1). Update it when they close.
+
 ### Open / Short / 50 Ω characterisation (2026-09-03) — what it settled, and why it is not a calibration
 
 Three full-band sweeps (1–51 MHz, 500 Hz step, 100 001 points) with known terminations in place of

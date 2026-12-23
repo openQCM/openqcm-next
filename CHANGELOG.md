@@ -5,6 +5,15 @@ Conventional Commits. Versions are marked by Git tags.
 
 ## [Unreleased] — `impedance-analysis`
 
+### Docs — first version of the software user manual (2026-12-23)
+
+- `9c212ac`: `docs/guide/user-manual.md`, for the people who use the instrument, 12 chapters from the installation to the troubleshooting. Linked from `README.md` and
+  `docs/README.md`. Markdown only; the PDF comes later.
+- The 13 screenshots in `docs/guide/figures/` are the real program fed with **simulated** data: ADC counts of a 5 MHz crystal, air then water, through
+  `MultiscanProcess`, `Worker` and `MainWindow`. `make_manual_figures.py` makes them again in about two minutes, in a temporary folder.
+- README, "Use", corrected: the control is switched ON before *T SET*, which is disabled until then.
+- Not checked: the procedures on the board, the page as GitHub shows it.
+
 ### Changed — Legacy: D is the band / 1e6, shown in Hz (2026-12-23)
 
 Marco's decision: band / F in ppm, used since 2026-12-17, was a misunderstanding. The original NEXT software divides the −0.3 dB band by a fixed
