@@ -11,4 +11,4 @@
 9. **Re-acquisition with firmware 0.1.5e** (no carry-over, and a true 1 Hz step: up to 0.1.5d the real step was up to 3.73 Hz on n = 7, 9) and, for the concentration series, **a return to water between solutions and a repeated 5 % point** with the liquid temperature logged. Isolates the 0.6 % w/v offset of the 5 % plateau (instrument step vs first pour).
 10. **A third liquid (20–40 % glycerol) and a viscoelastic film.** Tests the estimator where r_n ≠ 1 is expected.
 
-Data housekeeping: restore the full datalog of the 2024-05-29 session (`2024-May-29_14-21-38_multi_.csv`, gitignored, currently absent from the worktree) from the archive supplied on 2026-10-07, so that the production estimator of DS-3 can be shown in the SI.
+Data housekeeping, done on 2026-12-23: the full datalog of the 2024-05-29 session (`2024-May-29_14-21-38_multi_.csv`) is in the repository; the production estimator of DS-3 can be shown in the SI.

@@ -27,9 +27,9 @@ Manuscript **v0.5 (2026-12-22)** for Sensors (MDPI, Communication), in the MDPI 
 | ID | sequence | where | conditions |
 |---|---|---|---|
 | DS-2 | air → water → isopropanol | `research/air-ipa-water-1920-2026-09-11/` (45 raw sweeps + datalog; replicate datalog of 2026-09-10 in `../air-ipa-water-1920-2026-09-10/`) | board 1920, 125 MHz clock, firmware 0.1.5c, TEC 25.00 °C, liquid T not measured |
-| DS-3 | air → water → glucose 5 / 7.5 / 10 % w/v | `research/glucose-2024-05-29/` (75 raw sweeps + datalog extract) | second instrument (board, sensor not recorded), software/firmware 0.1.5, sensor 24.95–25.02 °C, liquid T not measured |
+| DS-3 | air → water → glucose 5 / 7.5 / 10 % w/v | `research/glucose-2024-05-29/` (75 raw sweeps + datalog) | second instrument (board, sensor not recorded), software/firmware 0.1.5, sensor 24.95–25.02 °C, liquid T not measured |
 
-No dedicated air → water dataset exists; Experiment 1 uses the air → water step of DS-2 and DS-3 (decision of 2026-10-08). The full datalog of DS-3 (`*_multi_.csv`) is gitignored and currently absent; only the 15:00–16:01 extract is in the repository.
+No dedicated air → water dataset exists; Experiment 1 uses the air → water step of DS-2 and DS-3 (decision of 2026-10-08). The full datalog of DS-3 (`2024-May-29_14-21-38_multi_.csv`, 541 rows) is in the repository since 2026-12-23.
 
 ## Reproducing everything
 
@@ -56,8 +56,7 @@ the environment of the software plus pandas, see [`research/README.md`](../READM
 estimator) and `software/openQCM/core/constants.py` (plot palettes, read by `palette.py`, the one place
 where the colours of the figures are defined). Fig. 1 is drawn by hand
 (`figures_v2/fig01_measurement_circuit.svg`, exported with Inkscape). The full DS-3 datalog
-(`2024-May-29_14-21-38_multi_.csv`) is gitignored and absent: the only section that needs it (DS-3 production
-datalog in `results/glucose_tables_<variant>.md`) is reported as not regenerated; no number of the manuscript uses it.
+feeds one section only, the DS-3 production datalog in `results/glucose_tables_<variant>.md`; no number of the manuscript uses it.
 
 Checked on 2026-12-21: from a copy with `results/` empty the pipeline completes, and two clean runs give identical
 results. Against the v0.4 results, DS-2 agrees to 1.4e-4 Hz; on DS-3 two air sweeps at n = 3 (phase near the fold,

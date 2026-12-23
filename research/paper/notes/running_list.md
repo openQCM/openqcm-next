@@ -68,7 +68,7 @@
 - (2024 set) Which board and sensor? (The three glucose solutions are pharmaceutical glucose for infusion, prepared in the same way; the 5 % is Galenica Senese AIC 029863065.) Was the 5 % point's departure from the line (n = 1, 3) a baseline drift or a real non-linearity (no return to water between concentrations)? Why does the ΔΓ-based ρη ratio grow with n faster than the Δf-based one?
 - Is φ(n) of the 2024 board (non-monotonic, φ(3) ≈ φ(5) in air) reproducible on that board on another day, and what in its RF path makes n = 5 anomalous?
 
-- Is φ the same on a second board and with a second sensor? (one board, one sensor here; the 2026-09-03 air set is probably the same board but this is not recorded; the 2026-07-28 frozen water sweep gives φ = +2.2°, opposite sign, board not recorded.)
+- Is φ the same on a second board and with a second sensor? (one board, one sensor here; the 2026-09-03 air set is of the same board, 1920, and its crystal is not certain (Marco, 2026-12-23); the 2026-07-28 frozen water sweep gives φ = +2.2°, opposite sign, board not recorded.)
 - What is the liquid temperature at the interface? (TEC at 25.00 °C on the crystal; liquid poured at room temperature; ±2 K = ±2–3 % on KG.)
 - Is the residual +2…+8 % frequency excess of the PSL on n = 3–9 a Möbius residual (forward model predicts ≤ 2 % of Γ), a ρη/temperature effect, surface roughness (which increases |Δf| but also ΔΓ), or the ±3 Γ window on a clipped sweep (window right edge at 2.2–3.0 Γ for n ≥ 5 in isopropanol)?
 - Does the PSL hold over a long plateau (hundreds of sweeps) and across the air→liquid transient?
@@ -138,7 +138,7 @@
 ### B2. Corrections to v0.1
 
 - Isopropanol coefficient 901.5 → 902.1 Hz·√n (Z_q had been rounded); Z_q (acoustic) vs Z_el (electrical) now distinct symbols; liquid constants cited (NIST WebBook; Kerscher et al. 2024); ρ_N renamed r_n = ΔΓ/(−Δf).
-- v0.1's production-datalog numbers for the 2024 session (+17…+42 %) are not reproducible from the repository (full datalog gitignored and absent; only the 15:00–16:01 extract remains) and are no longer cited.
+- v0.1's production-datalog numbers for the 2024 session (+17…+42 %) are not reproducible from the repository (full datalog gitignored and absent; only the 15:00–16:01 extract remains) and are no longer cited. *2026-12-23: the full datalog is in the repository and the numbers are regenerated (`results/glucose_tables_*.md`).*
 
 ### D2. Open questions added
 
