@@ -98,9 +98,10 @@ $\phi_{meas} = |\phi| - \delta$. The phase $\phi$ is rebuilt in two steps:
   $|\phi| = \phi_{meas} + \delta$.
 - **Sign.** The sign of $\phi$ is inverted beyond the vertex.
 
-A fold is accepted only when the minimum reaches zero relative to the off-resonance baseline. On a
-damped load (liquid, higher overtones) the phase never crosses zero, and the reading is used as it is.
-$G$ is even in the sign of $\phi$, so only the offset matters to it. The sign matters only to $B$.
+A fold is accepted only when the reading comes down at least 88 % of the way from its off-resonance
+baseline to zero, close to the resonance. On a damped load (liquid, higher overtones) the phase never crosses
+zero, and the reading is used as it is. $G$ is even in the sign of $\phi$, so only the offset matters to it. The
+sign matters only to $B$.
 
 **Step 3: reconstruct $Z_q$.** Since $Z_q + R_{17} = M\,e^{-j\phi}$:
 
@@ -180,6 +181,12 @@ $$
 - **Gate:** each fit must pass checks on the rms residual, $|\varphi|$ and the fitted Γ. A sweep that
   fails publishes the maximum and the half width of $G$ instead. Every such fallback is counted and logged.
 
+## From the sweep to the logged value
+
+One sweep gives one $f_{res}$ and one $\Gamma$, and from them $D = 2\Gamma/f_{res}$. The logged values are the trimmed mean of the last 8
+sweeps of each overtone, the lowest and the highest left out. The mean frequency is also the centre of the next sweep, so the window
+follows the resonance.
+
 ## The three methods and their datalogs
 
 A multiscan or single-mode run measures F and D with one of three methods, chosen in the **Measurement method**
@@ -191,12 +198,10 @@ drop-down of the Measurement Setup before START and locked during the run:
 | **Max / half width of G** | the maximum of G and the two-sided half width at half height | `<ts>_multi_max.csv` |
 | **Legacy (amplitude)** | the method of `main`: maximum of the amplitude and its −0.3 dB band; D = band / F, in ppm | `<ts>_multi_legacy.csv` |
 
-The three datalogs are not comparable with each other. A legacy D is the number `main` logs since 2026-12-18
-(before, `main` wrote the band in Hz divided by 1e6). In single mode the datalogs are `<ts>_F<n>.csv`, `<ts>_F<n>_max.csv`
+The three datalogs are not comparable with each other. A legacy D is the number `main` logs. In single mode the datalogs are `<ts>_F<n>.csv`, `<ts>_F<n>_max.csv`
 and `<ts>_F<n>_legacy.csv`, with n = 1, 3, 5, 7, 9.
 
-⚠️ Names changed on 2026-12-22. Up to that day `<ts>_multi.csv` was the maximum of G, the default method wrote
-`<ts>_multi_lorentzian.csv`, and the fundamental in single mode was `F0`.
+Columns, units and what older files hold: [`DATA_FORMAT_datalog.md`](../../software/docs/DATA_FORMAT_datalog.md).
 
 ## How well it agrees with theory
 

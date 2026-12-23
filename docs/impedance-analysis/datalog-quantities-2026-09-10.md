@@ -1,5 +1,8 @@
 # What the two datalogs actually record — `main` versus `impedance-analysis`
 
+> **The format of the datalogs today, and what older files hold, is in
+> [`DATA_FORMAT_datalog.md`](../../software/docs/DATA_FORMAT_datalog.md).** This page is the analysis of 2026-09-10 behind it.
+
 > ⚠️ **File names below are those in use up to 2026-12-22.** Since then the phase-shifted Lorentzian writes
 > `<ts>_multi.csv`, the maximum of G `<ts>_multi_max.csv`, and the `_amplitude` comparison file is no longer written.
 

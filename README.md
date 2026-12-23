@@ -106,16 +106,16 @@ Datalogs are CSV files in `software/logged_data/`, one per run, named by the sta
 | Column | Unit | Content |
 |---|---|---|
 | `Date`, `Time` | local time | instant of the row |
-| `Relative_time` | s | time from the start of the run |
+| `Relative_time` | s | time from the first averaged values, about a minute after START |
 | `Temperature` | °C | temperature read by the controller |
 | `Frequency_0` … `Frequency_4`, or `Resonance_Frequency` | Hz | resonance frequency of the overtones 1, 3, 5, 7, 9 |
 | `Dissipation_0` … `Dissipation_4`, or `Dissipation` | 10⁻⁶ | dissipation: D = 2Γ/f, or width / f with the *Legacy* method |
 
 Every value is a trimmed mean of the last 8 sweeps. An overtone that Peak Detection discarded is `nan`; an overtone that was
 never measured, as with a 10 MHz crystal, can be missing from the row, which is then shorter than the header. The three methods are not comparable with each other. ⚠️ Files written before 22 December 2026 have
-other names, and older ones other units: see [measurement method](docs/impedance-analysis/METHOD.md#the-three-methods-and-their-datalogs).
+other names, and older ones other units.
 
-Format of the raw sweeps: [`DATA_FORMAT_sweep_data.md`](software/docs/DATA_FORMAT_sweep_data.md).
+Full description, with an example in Python: [datalogs](software/docs/DATA_FORMAT_datalog.md), [raw sweeps](software/docs/DATA_FORMAT_sweep_data.md).
 
 ## How it works
 

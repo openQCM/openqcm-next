@@ -16,7 +16,7 @@
 | [`METHOD.md`](impedance-analysis/METHOD.md) | **the summary**: the circuit, the equations, the three methods and their datalogs |
 | [`ALGORITHM.md`](impedance-analysis/ALGORITHM.md) | **the reference**: from the two detector voltages to frequency, half-bandwidth and dissipation, with constants, units and a worked example |
 | [`reference-sweep/`](impedance-analysis/reference-sweep/README.md) | the sweep of the worked example: an implementation can be checked against it |
-| [`datalog-quantities-2026-09-10.md`](impedance-analysis/datalog-quantities-2026-09-10.md) | what the datalogs of the impedance method and of the amplitude method record |
+| [`datalog-quantities-2026-09-10.md`](impedance-analysis/datalog-quantities-2026-09-10.md) | the amplitude method and the maximum of G compared on one sweep in air, 2026-09-10 |
 | [`qcm_overtone_normalization_note.md`](impedance-analysis/qcm_overtone_normalization_note.md) | which quantities are divided by the overtone order, and why |
 | [`literature/johannsmann2021/`](impedance-analysis/literature/johannsmann2021/johannsmann2021_section2.md) | the section of a published article (Johannsmann, Langhoff and Leppin, 2021) that defines Γ and D |
 
@@ -25,7 +25,7 @@ Earlier descriptions of the method are in [`archive/method/`](../archive/README.
 ## Data formats
 
 - [Raw sweep files](../software/docs/DATA_FORMAT_sweep_data.md): columns, units, conversions, known effects of old firmware.
-- Datalogs: names, columns and units in [`README.md`](../README.md), section "Output data".
+- [Datalogs](../software/docs/DATA_FORMAT_datalog.md): file names, columns, units, how to read them, what older files hold.
 
 ## Hardware
 
