@@ -21,15 +21,14 @@ behaviour, no change to raw data, `research/paper/` and the study folders it cit
 | 3 | README of this branch, for the two readers; the method is now in `docs/impedance-analysis/METHOD.md`, the architecture in `docs/guide/development.md`; on `main` a pointer to the paper and the data | done 2026-12-23 |
 | 4 | `METHOD.md` and the developer guide reviewed, datalog format, `ALGORITHM.md` aligned with `impedanceChain.py`, research environment | done 2026-12-23 |
 | 5 | README of every study on one model; full datalog of 2024-05-29 | done 2026-12-23 |
-| 6 | after 1.0.0: duplicated icons, old `.hex`, `VERIFICATION_1.0.0.md`, main branch of the repository, tag and Zenodo DOI | to do |
+| 6 | after 1.0.0: duplicated icons, `VERIFICATION_1.0.0.md`, main branch of the repository, tag and Zenodo DOI | to do |
 
 Decisions (Marco, 2026-12-23): authors of the software as in the paper; `impedance-analysis` becomes the main branch later, not now; only
 what the paper and the program need stays, the rest is archived. The MTD415T bench and the phase folding study are in
 `~/Documents/openqcm-next-archive/` until he has judged them.
 
 Open after phase 5, for Marco: board and crystal of 2024-05-29; crystal of 2026-09-03 (the board is **1920**; another crystal, or the same
-regenerated); type and tolerance of the terminations of 2026-09-03. SI Table S10 labels the air data of 2026-09-03 "same instrument class": it could say "first
-instrument, crystal not certain". The long pages that were the README of a study are now `datalog-as-acquired.md`,
+regenerated); type and tolerance of the terminations of 2026-09-03. The long pages that were the README of a study are now `datalog-as-acquired.md`,
 `impedance-vs-amplitude.md` and `characterisation.md`.
 
 ---
@@ -850,9 +849,8 @@ MAG/PHASE signals (software post-processing; same firmware/protocol as the class
 - **Software architecture diagrams** (2026-09-30): `docs/figures/software_blocks.svg` (the multiprocessing pipeline,
   simplified) and `docs/figures/software_architecture.svg` (detailed), drawn by hand from the code, shown in the README and in `docs/guide/development.md`. ⚠️ Redraw it if the process/queue/Worker structure changes;
   note that `ParserProcess` holds queues only and the `Worker` runs in the GUI process.
-- **Hardware references in the repo** (2026-09-29): `docs/schematic/openQCM_NEXT_A4.pdf` (one sheet, readable;
-  netlist identical to the original `openQCM_NEXT-MAIN_schematic.PDF`), since 2026-12-22 the as-built KiCad project,
-  PDF and netlist of the paper's boards (X1 at 125 MHz; start from `docs/schematic/README.md`), and
+- **Hardware references in the repo**: `docs/schematic/`, the board as built (X1 at 125 MHz): A4 sheet, KiCad project and netlist; the original
+  Rev. 3.0 is in `archive/schematic/` since 2026-12-23. And
   `docs/datasheet/` (AD8302 rev. B, AD9851, AD5251/AD5252 — since 2026-10-01 —, MTD415T, Teensy 4.0). ⚠️ Read them before stating a component value, a
   pin or a detector law: on 2026-09-29 two documents of this branch carried the AD8302 magnitude ratio
   inverted, and the circuit was first drawn without C11/C19/R12.
@@ -1193,7 +1191,6 @@ Open, postponed by Marco to a later development (2026-12-18):
   10 MHz crystal have been seen and must be planned for.
 
 Small open points, carried on 2026-12-23 from the retired `docs/SESSION_PROMPT.md`, not re-checked unless said:
-- `software/openQCM/firmware_update/` still ships the `0.1.5` image of 2022; two older `.hex` are in `software/`. To be decided with Marco.
 - The baseline `polyfit` exists in three copies: `Multiscan.py`, `Serial.py`, `Calibration.py` (checked 2026-12-23).
 - Zeros are pushed to the plots during the multiscan warm-up.
 - The sidebar needs 298 px (306 with the style sheet), measured on the real platform on 2026-09-01; the 435 px of earlier notes came

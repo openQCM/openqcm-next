@@ -5,6 +5,14 @@ Conventional Commits. Versions are marked by Git tags.
 
 ## [Unreleased] — `impedance-analysis`
 
+### Docs — schematic and firmware folders, SI Table S10 (2026-12-23)
+
+- `docs/schematic/` keeps what is current: the as-built sheet, its KiCad project and the netlist read by the manuscript. The original Rev. 3.0, its
+  A4 redrawing in Italian and the check reports are in `archive/schematic/`. Method page and circuit figure point to the as-built sheet.
+- Carried from `main`: `software/` ships the two `0.1.5e` images only; the image of `0.1.5` and the release image of `0.1.5a` are in
+  `archive/firmware/`. The updater takes the file named after `Constants.FW_VERSION`, so it is not affected.
+- SI Table S10: the air data of 2026-09-03 are labelled "first instrument, crystal not certain". No number changed.
+
 ### Docs — README of every study on one model, full glucose datalog (2026-12-23)
 
 Fifth phase of the reorganisation. No code of the software, no raw data changed.
