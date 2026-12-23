@@ -18,8 +18,8 @@ sensor temperature and logs everything to CSV.
        width="900">
 </p>
 <p align="center"><sub>Five overtones of a 5 MHz sensor, 20 min around the change from air to water, TEC at 25 °C: the run of 2026-09-11 on board 1920
-replayed in the window, <b>traces smoothed for display</b>. <b>SET REF</b> in air: shifts Δf<sub>n</sub>, not divided by n, and ΔD<sub>n</sub> in ppm. Same measurement as
-<a href="#75-response-to-liquid-loading">Fig. 5</a>, whose panel b is the change of the band in Hz: divided by f<sub>n</sub> it is ΔD<sub>n</sub>.
+replayed in the window, <b>traces smoothed for display</b>. <b>SET REF</b> in air: shifts Δf<sub>n</sub>, not divided by n, and change of the band, in Hz: the quantities of
+<a href="#75-response-to-liquid-loading">Fig. 5</a>, from the same measurement.
 Made with <a href="docs/figures/make_gui_screenshot.py"><code>make_gui_screenshot.py</code></a>.</sub></p>
 
 > **Paper, data and impedance analysis** are on the branch
@@ -207,7 +207,7 @@ Datalogs are written to `software/logged_data/`, one file per run, named by star
 | `Relative_time` | s | time since START |
 | `Temperature` | °C | sensor temperature, robust mean |
 | `Frequency_k` | Hz | resonance frequency of the *k*-th detected peak (*k* = 0 → *n* = 1, 1 → 3, …) |
-| `Dissipation_k` | 10⁻⁶ (ppm) | −0.3 dB bandwidth / resonance frequency (§ 7.4) |
+| `Dissipation_k` | MHz | −0.3 dB bandwidth in Hz / 10⁶ (§ 7.4) |
 
 **Single** — `YYYY-MM-DD_hh-mm-ss_F<n>.csv` (`F0` = fundamental, `F3` … `F9`): `Date, Time, Relative_time, Temperature,
 Resonance_Frequency, Dissipation`, same units.
@@ -335,14 +335,15 @@ a 1 Hz grid, the published frequency moves in steps of 1/6 Hz.
 
 ### 7.4 Published quantities
 
-$$f_n = \overline{f_r}^{\,\text{trim}}, \qquad D_n = \overline{\left(\frac{\Delta f_{0.3\,\mathrm{dB}}}{f_r}\right)}^{\,\text{trim}} \times 10^6\ \mathrm{ppm}$$
+$$f_n = \overline{f_r}^{\,\text{trim}}, \qquad D_n = \frac{\overline{\Delta f_{0.3\,\mathrm{dB}}}^{\,\text{trim}}}{10^6}$$
 
-The GUI and the datalog hold the same number, in ppm. Datalogs written before 2026-12-18 hold the band in Hz divided by 10⁶ instead.
+The divisor is fixed, the same for every overtone: *D*<sub>n</sub> is not divided by the resonance frequency. The datalog holds *D*<sub>n</sub>; the GUI shows it
+× 10⁶, that is the band in Hz. ⚠️ Datalogs written by this branch from 2026-12-18 to 2026-12-23 hold the band over *f*<sub>n</sub>, in ppm, instead.
 
 > *D*<sub>n</sub> is a **width index**, not the *W*<sub>n</sub>/*f*<sub>n</sub> = 1/*Q* of § 1: the −0.3 dB
 > width is measured on the dB magnitude of |*H*|, not as the FWHM of the conductance. For one overtone it increases monotonically with the damping of the
-> resonance and is the quantity to track over time; to compare overtones or instruments, use it as a
-> relative shift Δ*D*<sub>n</sub>.
+> resonance and is the quantity to track over time. It grows with the overtone
+> order; to compare instruments, use the shift Δ*D*<sub>n</sub> of the same overtone.
 
 ### 7.5 Response to liquid loading
 

@@ -9,8 +9,7 @@ the last 20 min, the shifts are not divided by n:
     datalog rows, raw sweeps -> queues -> Worker -> MainWindow
 
 - F and D: the datalog of the amplitude method, the one main publishes. Its
-  "Dissipation" column is the band 0.3 dB below the peak in MHz; here it is divided by F
-  and given in ppm, as main does since 2026-12-18.
+  "Dissipation" column is the band 0.3 dB below the peak / 1e6; the window shows it in Hz.
 - F and D are SMOOTHED for display, in air and in water separately so that the step stays
   sharp: running median, which drops the isolated jumps, then running mean. The levels are
   the measured ones; the noise of the instrument is not to be read from this image.
@@ -57,15 +56,15 @@ N = [1, 3, 5, 7, 9]
 
 
 def load_run():
-    """The rows up to END: clock time, epoch (s), temperature, F (Hz) and D (ppm) of the five overtones."""
+    """The rows up to END: clock time, epoch (s), temperature, F (Hz) and D (band / 1e6) of the five overtones."""
     with open(os.path.join(DATA, RUN + "_multi_amplitude.csv")) as handle:
         rows = [r for r in csv.DictReader(handle) if r["Time"] < END]
     first = time.mktime(time.strptime(rows[0]["Date"] + rows[0]["Time"], "%Y-%m-%d%H:%M:%S"))
     for r in rows:
         f = np.array([float(r["Frequency_%d" % i]) for i in range(5)])
-        band = np.array([float(r["Dissipation_%d" % i]) for i in range(5)]) * 1e6
+        d = np.array([float(r["Dissipation_%d" % i]) for i in range(5)])
         epoch = first + float(r["Relative_time"]) - float(rows[0]["Relative_time"])
-        yield r["Time"], epoch, float(r["Temperature"]), f, band / f * 1e6
+        yield r["Time"], epoch, float(r["Temperature"]), f, d
 
 
 def smooth(values):
@@ -81,7 +80,7 @@ def smooth(values):
 
 
 def sweep_means(medium, baseline):
-    """F (Hz) and D (ppm) of the five overtones, mean of the three sweeps: the markers of Fig. 5 before the
+    """F (Hz) and D (band / 1e6) of the five overtones, mean of the three sweeps: the markers of Fig. 5 before the
     difference from air. Same chain as chain() in make_readme_figures.py."""
     from openQCM.core import resonance
     from openQCM.core.constants import Constants as C
@@ -92,7 +91,7 @@ def sweep_means(medium, baseline):
             smooth = resonance.savitzky_golay(mag - np.polyval(baseline, f), window_size=C.SG_WINDOW_SIZE, order=C.SG_order)
             fine, fit = resonance.spline_fit(f, smooth, C.SPLINE_FACTOR, int(f[-1] - f[0]) + 1)
             band = resonance.find_peak_and_band(fine, fit, C.THRESHOLD_DB)
-            values.append((band.peak_frequency, resonance.dissipation_ppm(band)))
+            values.append((band.peak_frequency, resonance.amplitude_dissipation(band)))
     return np.array(values).reshape(3, len(N), 2).mean(axis=0).T
 
 
@@ -209,9 +208,9 @@ def main():
     f_water, d_water = sweep_means("wat", baseline)
     f, d = run[-1][3:]
     for i, n in enumerate(N):
-        print("n = %d: window %7.1f Hz %6.1f ppm, sweeps of Fig. 5 %7.1f Hz %6.1f ppm" % (
-            n, f[i] - win._reference_value_frequency_array[i], d[i] - win._reference_value_dissipation_array[i],
-            f_water[i] - f_air[i], d_water[i] - d_air[i]))
+        print("n = %d: window dF %7.1f Hz, dD %6.1f Hz; sweeps of Fig. 5 %7.1f Hz, %6.1f Hz" % (
+            n, f[i] - win._reference_value_frequency_array[i], (d[i] - win._reference_value_dissipation_array[i]) * 1e6,
+            f_water[i] - f_air[i], (d_water[i] - d_air[i]) * 1e6))
     sys.stdout.flush()
     shutil.rmtree(work, ignore_errors=True)
     os._exit(0)                                           # no board to stop, no child to join
