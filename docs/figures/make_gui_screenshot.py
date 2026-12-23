@@ -1,0 +1,190 @@
+"""
+Regenerate screenshot_multiscan.png, the main window in README.md, from a RECORDED run.
+
+No instrument and no serial port. The run of 2026-09-11 (board 1920, 5 MHz crystal, TEC
+at 25 degC), from its start in air to 10 min after the change to water, is replayed in the
+real Worker and MainWindow; the time axes show the last 20 min:
+
+    datalog rows, raw sweeps -> queues -> Worker -> MainWindow
+
+- F and D: the datalog of that day, rows as recorded. It holds the maximum of G and its
+  width at half height, so the window is set to that method ("argmax"), not to the default
+  phase-shifted Lorentzian. The program of today would name that file *_multi_max.csv.
+- Conductance, susceptance and admittance locus: the raw sweeps saved in water at 12:57,
+  through the impedance chain of the program.
+- Amplitude curves: the same sweeps, minus the baseline fitted on the wide sweep of the run.
+
+Input: the folder of the run, the one the README figures of the main branch are made from:
+the datalog 2026-09-11_12-14-42_multi.csv, Calibration_5MHz.txt and wat_0/. The datalog and
+the voltages of the sweeps are also in research/air-ipa-water-1920-2026-09-11/data/.
+
+    cd software
+    python ../docs/figures/make_gui_screenshot.py <dump directory> [output.png]
+
+It works in a temporary folder: config.txt, the peak files, logged_data/ and the
+saved preferences of the user are not touched. Run it on a normal desktop session
+(the offscreen platform of Qt has no fonts); the window is not shown.
+"""
+
+import csv
+import os
+import queue
+import shutil
+import sys
+import tempfile
+import time
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+SOFTWARE = os.path.normpath(os.path.join(HERE, "..", "..", "software"))
+DATA = os.path.abspath(sys.argv[1])
+OUT = os.path.abspath(sys.argv[2]) if len(sys.argv) > 2 else os.path.join(HERE, "screenshot_multiscan.png")
+sys.path.insert(0, SOFTWARE)
+
+import numpy as np                                        # noqa: E402
+
+RUN = "2026-09-11_12-14-42"      # START, local time
+REFERENCE = "12:50:05"           # in air; the first row in water is 12:52:47
+END = "13:02:47"                 # 10 min after it
+VIEW_S = 20 * 60                 # time shown, up to the last row
+BOARD = "1920"
+N = [1, 3, 5, 7, 9]
+
+
+def load_run():
+    """The rows up to END: clock time, epoch (s), temperature, F (Hz) and D (1e-6) of the five overtones."""
+    with open(os.path.join(DATA, RUN + "_multi.csv")) as handle:
+        rows = [r for r in csv.DictReader(handle) if r["Time"] < END]
+    first = time.mktime(time.strptime(rows[0]["Date"] + rows[0]["Time"], "%Y-%m-%d%H:%M:%S"))
+    for r in rows:
+        f = np.array([float(r["Frequency_%d" % i]) for i in range(5)])
+        d = np.array([float(r["Dissipation_%d" % i]) for i in range(5)])
+        epoch = first + float(r["Relative_time"]) - float(rows[0]["Relative_time"])
+        yield r["Time"], epoch, float(r["Temperature"]), f, d
+
+
+def main():
+    work = tempfile.mkdtemp(prefix="openqcm_screenshot_")
+    os.makedirs(os.path.join(work, "openQCM"))
+    os.makedirs(os.path.join(work, "logged_data"))
+    shutil.copy(os.path.join(SOFTWARE, "openQCM", "config.txt"), os.path.join(work, "openQCM"))
+    run = list(load_run())
+    survey_f, survey_mag, _ = np.loadtxt(os.path.join(DATA, "Calibration_5MHz.txt"), unpack=True)
+    # zero of the amplitude axis: the peak of the wide sweep near each resonance
+    peaks = []
+    for f in run[0][3]:
+        near = np.abs(survey_f - f) < 20e3
+        peaks.append(survey_f[near][np.argmax(survey_mag[near])])
+    for name in ("PeakFrequencies.txt", "PeakFrequenciesRT.txt"):
+        np.savetxt(os.path.join(work, "openQCM", name), np.column_stack([peaks, peaks]))
+    os.chdir(work)
+
+    from PyQt5 import QtCore, QtWidgets
+    QtWidgets.QApplication.setAttribute(QtCore.Qt.AA_EnableHighDpiScaling, True)
+    app = QtWidgets.QApplication([])
+
+    # the saved theme of the user is neither read nor written
+    real_settings = QtCore.QSettings
+    real_settings.setPath(real_settings.IniFormat, real_settings.UserScope, work)
+    QtCore.QSettings = lambda *a: real_settings(real_settings.IniFormat, real_settings.UserScope, "openQCM", "screenshot")
+
+    # no child process, no port, the clock of the run
+    import multiprocessing
+    multiprocessing.Process.start = lambda self: None
+    multiprocessing.Process.is_alive = lambda self: True
+    start = time.mktime(time.strptime(RUN, "%Y-%m-%d_%H-%M-%S"))
+    clock = [start]
+    import openQCM.core.worker as worker_module
+    import openQCM.processors.Multiscan as multiscan_module
+    import openQCM.ui.mainWindow as window_module
+    from openQCM.core import resonance
+    from openQCM.core.constants import Constants, SourceType
+    worker_module.Queue = queue.Queue
+    worker_module.time = lambda: clock[0]
+    worker_module.localtime = lambda *a: time.localtime(*(a or (clock[0],)))
+    multiscan_module.MultiscanProcess._is_port_available = lambda self, *a: True
+    window_module.MainWindow.get_web_info = lambda self, *a: None
+
+    win = window_module.MainWindow()
+    app.setStyle("Fusion")                                # after the window, as in app.py
+    win.setAttribute(QtCore.Qt.WA_DontShowOnScreen, True)
+    win.resize(1600, 1000)
+    win.show()
+
+    # what Connect does to the window, without a board
+    win._serial_lock = None
+    win._serial_connected, win._connected_port = True, "Recorded data"
+    win.ui.cBox_Source.setCurrentIndex(SourceType.multiscan.value)
+    win.ui.cBox_Port.clear()
+    win.ui.cBox_Port.addItem("Recorded data")
+    win.ui.pButton_Connect.setText("Disconnect")
+    win.ui.pButton_Connect.setProperty("connected", True)
+    win.ui.pButton_Connect.style().unpolish(win.ui.pButton_Connect)
+    win.ui.pButton_Connect.style().polish(win.ui.pButton_Connect)
+    win.ui.cBox_Port.setEnabled(False)
+    win.ui.pButton_Refresh.setEnabled(False)
+    win.ui.pButton_Start.setEnabled(True)
+    win.ui.pButton_Tswitch_ON.setEnabled(True)
+    win._Temperature_Setting_isEnabled(True)
+    win._show_board_serial(BOARD)
+    win.ui.cBox_Estimator.setCurrentIndex(win.ui.cBox_Estimator.findData("argmax"))
+    win.start()
+    win._timer_plot.stop()                                # ticks are given by hand below
+
+    process = win.worker._acquisition_process
+    send = process._parser6
+    baseline = np.polyfit(survey_f, survey_mag, Constants.BASELINE_POLY_ORDER)
+
+    def status(k):
+        send.add6([0, 0, k, 0, len(N) - 1, Constants.STATUS_CONTROL_ACTIVE_HIGH, 0])
+        win._update_plot()
+
+    # warm-up: no averages yet
+    empty = [np.nan] * len(N)
+    for k in range(Constants.environment):
+        clock[0] = start + (k + 1) * (run[0][1] - start) / (Constants.environment + 1)
+        stamps = [int(clock[0] * 1e6)] * len(N)
+        send.add_F_multi([stamps, empty])
+        send.add_D_multi([stamps, empty])
+        status(k)
+
+    for i, n in enumerate(N):
+        f, mag, phase = np.loadtxt(os.path.join(DATA, "wat_0", "%d.txt" % n), unpack=True)
+        process.elaborate_ampli_phase_multi(i, baseline, f, mag, phase)
+        _, v_mag, v_phase = np.loadtxt(os.path.join(DATA, "wat_0", "g%d.txt" % n), unpack=True)
+        v_mag, v_phase = process._impedance_inputs(v_mag, v_phase, Constants.SG_WINDOW_SIZE, f.size)
+        fitted = resonance.analyze_sweep(f, mag - np.polyval(baseline, f), Constants.SG_WINDOW_SIZE, Constants.SG_order,
+                                         Constants.SPLINE_FACTOR, f.size, Constants.THRESHOLD_DB)
+        print("sweep n = %d: f = %.0f Hz, Gamma = %.0f Hz" % ((n,) + process.impedance_sweep(i, f, v_mag, v_phase, fitted[2])))
+
+    for row, (hour, epoch, temperature, f, d) in enumerate(run):
+        clock[0] = epoch
+        stamps = [int(epoch * 1e6)] * len(N)
+        send.add_F_multi([stamps, list(f)])
+        send.add_D_multi([stamps, list(d)])
+        send.add5([stamps[-1], temperature, len(N) - 1, True, list(f), list(d)])
+        status(Constants.environment + row)
+        if hour == REFERENCE:
+            win._toggle_reference()                       # drops the automatic one of the start
+            win._toggle_reference()
+    last = run[-1][1] * 1e6
+    for plot in (win._plt2, win._pltD, win._plt4):
+        plot.setXRange(last - VIEW_S * 1e6, last, padding=0.02)
+    for _ in range(5):
+        app.processEvents()
+
+    image = win.grab().toImage()
+    if image.width() != 1600:
+        image = image.scaled(1600, 1000, QtCore.Qt.IgnoreAspectRatio, QtCore.Qt.SmoothTransformation)
+    image.setDevicePixelRatio(1.)
+    print("wrote", OUT, image.save(OUT))
+    for i in range(len(N)):
+        print("n = %d: %s" % (N[i], "  ".join("%.1f" % v for v in (
+            win.worker.get_F_values_buffer(i)[0] - win._reference_value_frequency_array[i],
+            win.worker.get_D_values_buffer(i)[0] - win._reference_value_dissipation_array[i]))))
+    sys.stdout.flush()
+    shutil.rmtree(work, ignore_errors=True)
+    os._exit(0)                                           # no board to stop, no child to join
+
+
+if __name__ == "__main__":
+    main()

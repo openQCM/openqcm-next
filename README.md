@@ -84,6 +84,15 @@ Start the program from the `software/` folder: it reads and writes its files rel
 5. **START.** The first 8 sweeps of each overtone fill the averaging buffer; the values start after them. **STOP** ends the run and
    switches the temperature control off.
 
+<p align="center">
+  <img src="docs/figures/screenshot_multiscan.png"
+       alt="Main window during a multiscan run going from air to water: controls on the left; amplitude sweeps, temperature, frequency shifts and half bandwidth shifts of the five overtones in the middle, stepping when water replaces air; conductance, susceptance and admittance locus of the sweeps in water on the right"
+       width="900">
+</p>
+<p align="center"><sub>Five overtones of a 5 MHz sensor, 20 min around the change from air to water, TEC at 25 °C: run of 2026-09-11 on board 1920,
+replayed in the window. Shifts from air divided by n; method: maximum and half width of G, the one recorded that day, not the default.
+Made with <a href="docs/figures/make_gui_screenshot.py"><code>make_gui_screenshot.py</code></a>.</sub></p>
+
 The plots show frequency and dissipation of every overtone, the conductance and susceptance of the current sweeps and the temperature.
 **SET REF** shows the shifts from the current values, **N-SCALE** divides them by the overtone order; a multiscan run turns both on by itself
 after the first values. The dissipation panel shows either D or the half bandwidth Γ. These choices change the plots only, never the datalog.
