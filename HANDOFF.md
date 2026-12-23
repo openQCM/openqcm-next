@@ -1448,7 +1448,7 @@ GUI redesign (phased, inspired by openQCM Q-1 v3.0 — reference repo `/Users/ma
     plots** ("Frequency (Hz)" / "Dissipation (ppm)"); sidebar "Current Readings" card removed.
   - **Palette reduction** toward blue `#008EC0` + brown `#DD8E6B`: Start/Stop toggle **blue (idle) /
     brown (running)** (added `brown` / `brown_hover` palette keys).
-  - **App icon** now loads from an absolute module-relative path (`res/icon/favicon.png`).
+  - **App icon** now loads from an absolute module-relative path (`res/icon/favicon.png`). The only copy since 2026-12-23, with `favicon.ico`.
   - **Fix**: peak-detection / amplitude-sweep / temperature curves were white → invisible on the
     light theme's white plot background; now theme-aware (`theme.PLOT[theme]["curve"]` +
     `_curve_color()`, re-applied on theme switch).

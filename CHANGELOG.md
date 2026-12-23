@@ -5,6 +5,11 @@ Conventional Commits. Versions are marked by Git tags.
 
 ## [Unreleased] — `main`
 
+### Software — one copy of the application icon (2026-12-23)
+
+`786e8b9`: 56 unused files removed, six more copies of `favicon.png` and `favicon.ico` and the three `icon/colour` folders. The application loads
+`openQCM/res/icon/favicon.png`; `favicon.ico` stays next to it for a Windows package. No code changes.
+
 ### Docs — README without the screenshot of the main window (2026-12-23)
 
 `ae30b9d`, Marco's decision: a new one after a run in water. The commits `c3783df`–`2cc9368` are two attempts, with simulated and with recorded data.
