@@ -833,7 +833,7 @@ Keep it aligned when a constant of § 9's table, the protocol or the chain chang
 - **`screenshot_multiscan.png`** (2026-12-23): the measurement of fig4 and fig5, air → water only, shifts not divided by n (Marco's choices), replayed
   in the real `Worker` and `MainWindow` without a board, 20 min shown. `docs/figures/make_gui_screenshot.py <dump directory>`: same directory as
   fig1–fig5, a temporary folder, about 10 s, on a desktop session. It prints the shifts of the window next to those of the sweeps of fig5: within
-  0.5 % for n = 1–7; n = 9 reads −3988 against −3822 Hz, because the recorded trace jumps by about 150 Hz now and then. fig5b is the change of the
+  0.5 % for n = 1–7; n = 9 reads −3988 against −3822 Hz, because the recorded trace jumps by about 170 Hz now and then. fig5b is the change of the
   band in Hz, the window shows D = band / F in ppm. Run it again when the main window changes.
 - **The other two screenshots**, Raw and Peak Data View: board 1886, 2026-11-11, real MainWindow on screen in a private cwd, TEC at
   25.00 °C, SET REF + N-SCALE at 100 s, grab at 7 min. ⚠️ **STOP switches the TEC off**
