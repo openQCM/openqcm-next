@@ -80,7 +80,7 @@ software/
 │   │   └── theme.py · widgets.py · plotMenu.py · popUp.py
 │   ├── sweep_data/                        # offline analysis scripts; sweep files are runtime
 │   │   └── fit_admittance.py · plot_sweep_spline.py
-│   ├── res/ · icon/                       # icons and images
+│   ├── res/icon/                          # application icon
 │   ├── firmware_update/                   # Teensy loaders (macOS, Windows) and the 0.1.5e images
 │   ├── config.txt                         # temperature set point, PID, control flags (per machine)
 │   ├── PeakFrequencies.txt · PeakFrequenciesRT.txt   # detected peaks (runtime, versioned)
