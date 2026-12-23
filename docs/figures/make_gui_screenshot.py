@@ -1,67 +1,62 @@
 """
-Regenerate screenshot_multiscan.png, the main window in README.md, with SIMULATED data.
+Regenerate screenshot_multiscan.png, the main window in README.md, from a RECORDED run.
 
-No instrument and no serial port. The sweeps of a 5 MHz crystal going from air to
-water are computed from a model and handed to the real processing and the real window:
+No instrument and no serial port. The run of 2026-09-11 (board 1920, 5 MHz crystal, TEC
+at 25 degC), from its start in air to the end of the plateau in water, is replayed in the
+real Worker and MainWindow:
 
-    model sweep -> MultiscanProcess.elaborate_multi() -> queues -> Worker -> MainWindow
+    datalog rows, raw sweeps -> queues -> Worker -> MainWindow
 
-so the curves, the averages and the readouts are what the software makes of those
-sweeps. Only the acquisition loop is not run, and the clock is simulated.
+- F and D: the datalog of the amplitude method, the one main publishes. Its
+  "Dissipation" column is the band 0.3 dB below the peak in MHz; here it is divided by F
+  and given in ppm, as main does since 2026-12-18. The rows are used as recorded.
+- Amplitude curves: the last raw sweeps saved in water, 13:15, minus the baseline fitted
+  on the wide sweep of the same run.
 
-The model: a Butterworth-Van Dyke crystal (C0, C1 and L of the constants below) in
-series with R17, read as 20 log10 |V_A / V_in|. From air to water every overtone
-moves by the Kanazawa-Gordon shift, -df = d(Gamma) = 674 Hz * sqrt(n), 25 degC.
+Input: the folder of the run, the one make_readme_figures.py takes: the datalog
+2026-09-11_12-14-42_multi_amplitude.csv, Calibration_5MHz.txt and wat_2/.
 
     cd software
-    python ../docs/figures/make_gui_screenshot.py [output.png]
+    python ../docs/figures/make_gui_screenshot.py <dump directory> [output.png]
 
 It works in a temporary folder: config.txt, the peak files, logged_data/ and the
 saved preferences of the user are not touched. Run it on a normal desktop session
 (the offscreen platform of Qt has no fonts); the window is not shown.
 """
 
+import csv
 import os
 import queue
 import shutil
 import sys
 import tempfile
+import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SOFTWARE = os.path.normpath(os.path.join(HERE, "..", "..", "software"))
-OUT = os.path.abspath(sys.argv[1]) if len(sys.argv) > 1 else os.path.join(HERE, "screenshot_multiscan.png")
+DATA = os.path.abspath(sys.argv[1])
+OUT = os.path.abspath(sys.argv[2]) if len(sys.argv) > 2 else os.path.join(HERE, "screenshot_multiscan.png")
 sys.path.insert(0, SOFTWARE)
 
 import numpy as np                                        # noqa: E402
 
-# ---- the model ----
-N = np.array([1, 3, 5, 7, 9])
-F_AIR = np.array([5003200., 14983900., 24966400., 34947700., 44930900.])   # Hz
-GAMMA_AIR = np.array([65., 78., 108., 159., 204.])                         # Hz
-KG_WATER = 674.                 # Hz, times sqrt(n)
-C0, L1 = 8e-12, 30.7e-3         # F, H (the same L on every overtone)
-R17 = 52.3                      # ohm
-NOISE_DB = 0.02
-CYCLE_S = 3.3                   # five overtones
-AIR_S, TOTAL_S, REFERENCE_S = 180., 540., 60.
-WARM_UP = 8                     # Constants.environment
+RUN = "2026-09-11_12-14-42"      # START, local time
+REFERENCE = "12:50:05"           # in air; the first row in water is 12:52:47
+END = "13:16:00"                 # in water; isopropanol comes at 13:16:33
+BOARD = "1920"
+N = [1, 3, 5, 7, 9]
 
 
-def loading(t):
-    """0 in air, 1 in water: the filling takes seconds, then a small settling."""
-    dt = t - AIR_S
-    return 0. if dt < 0 else (1. - np.exp(-dt / 5.)) * (1. + 0.02 * np.exp(-dt / 60.))
-
-
-def divider(f, i, t):
-    """Complex V_A / V_in of overtone index i at time t; i None = C0 alone."""
-    w = 2 * np.pi * f
-    y = 1j * w * C0
-    if i is not None:
-        shift = KG_WATER * np.sqrt(N[i]) * loading(t)
-        f0 = F_AIR[i] - shift - 0.15 * N[i] * t / 60.
-        y = y + 1. / (4 * np.pi * L1 * ((GAMMA_AIR[i] + shift) + 1j * (f - f0)))
-    return R17 / (1. / y + R17)
+def load_run():
+    """The rows up to END: clock time, epoch (s), temperature, F (Hz) and D (ppm) of the five overtones."""
+    with open(os.path.join(DATA, RUN + "_multi_amplitude.csv")) as handle:
+        rows = [r for r in csv.DictReader(handle) if r["Time"] < END]
+    first = time.mktime(time.strptime(rows[0]["Date"] + rows[0]["Time"], "%Y-%m-%d%H:%M:%S"))
+    for r in rows:
+        f = np.array([float(r["Frequency_%d" % i]) for i in range(5)])
+        band = np.array([float(r["Dissipation_%d" % i]) for i in range(5)]) * 1e6
+        epoch = first + float(r["Relative_time"]) - float(rows[0]["Relative_time"])
+        yield r["Time"], epoch, float(r["Temperature"]), f, band / f * 1e6
 
 
 def main():
@@ -69,7 +64,13 @@ def main():
     os.makedirs(os.path.join(work, "openQCM"))
     os.makedirs(os.path.join(work, "logged_data"))
     shutil.copy(os.path.join(SOFTWARE, "openQCM", "config.txt"), os.path.join(work, "openQCM"))
-    peaks = np.round(F_AIR / 500.) * 500.                 # Peak Detection has a 500 Hz step
+    run = list(load_run())
+    survey_f, survey_mag, _ = np.loadtxt(os.path.join(DATA, "Calibration_5MHz.txt"), unpack=True)
+    # zero of the amplitude axis: the peak of the wide sweep near each resonance
+    peaks = []
+    for f in run[0][3]:
+        near = np.abs(survey_f - f) < 20e3
+        peaks.append(survey_f[near][np.argmax(survey_mag[near])])
     for name in ("PeakFrequencies.txt", "PeakFrequenciesRT.txt"):
         np.savetxt(os.path.join(work, "openQCM", name), np.column_stack([peaks, peaks]))
     os.chdir(work)
@@ -83,21 +84,21 @@ def main():
     real_settings.setPath(real_settings.IniFormat, real_settings.UserScope, work)
     QtCore.QSettings = lambda *a: real_settings(real_settings.IniFormat, real_settings.UserScope, "openQCM", "screenshot")
 
-    # no child process, no port, simulated clock
+    # no child process, no port, the clock of the run
     import multiprocessing
     multiprocessing.Process.start = lambda self: None
     multiprocessing.Process.is_alive = lambda self: True
-    from time import time as real_time
-    clock = [real_time()]
+    start = time.mktime(time.strptime(RUN, "%Y-%m-%d_%H-%M-%S"))
+    clock = [start]
     import openQCM.core.worker as worker_module
     import openQCM.processors.Multiscan as multiscan_module
     import openQCM.ui.mainWindow as window_module
     from openQCM.core.constants import Constants, SourceType
     worker_module.Queue = queue.Queue
-    worker_module.time = multiscan_module.time = lambda: clock[0]
+    worker_module.time = lambda: clock[0]
+    worker_module.localtime = lambda *a: time.localtime(*(a or (clock[0],)))
     multiscan_module.MultiscanProcess._is_port_available = lambda self, *a: True
     window_module.MainWindow.get_web_info = lambda self, *a: None
-    assert Constants.environment == WARM_UP
 
     win = window_module.MainWindow()
     app.setStyle("Fusion")                                # after the window, as in app.py
@@ -107,10 +108,10 @@ def main():
 
     # what Connect does to the window, without a board
     win._serial_lock = None
-    win._serial_connected, win._connected_port = True, "Simulated data"
+    win._serial_connected, win._connected_port = True, "Recorded data"
     win.ui.cBox_Source.setCurrentIndex(SourceType.multiscan.value)
     win.ui.cBox_Port.clear()
-    win.ui.cBox_Port.addItem("Simulated data")
+    win.ui.cBox_Port.addItem("Recorded data")
     win.ui.pButton_Connect.setText("Disconnect")
     win.ui.pButton_Connect.setProperty("connected", True)
     win.ui.pButton_Connect.style().unpolish(win.ui.pButton_Connect)
@@ -120,41 +121,41 @@ def main():
     win.ui.pButton_Start.setEnabled(True)
     win.ui.pButton_Tswitch_ON.setEnabled(True)
     win._Temperature_Setting_isEnabled(True)
+    win._show_board_serial(BOARD)
     win.start()
     win._timer_plot.stop()                                # ticks are given by hand below
 
     process = win.worker._acquisition_process
-    process._last_overtone_in_cycle = len(N) - 1
-    process._err1 = process._err2 = 0
-    rng = np.random.default_rng(1)
-    center = list(F_AIR)
-    t0, k = clock[0], 0
-    referenced = False
-    while k * CYCLE_S < TOTAL_S:
-        for i in range(len(N)):
-            t = k * CYCLE_S + (i + 1) * CYCLE_S / len(N)
-            clock[0] = t0 + t
-            start = int(center[i]) - Constants.LEFT
-            f = np.arange(start, start + Constants.LEFT + Constants.RIGHT + 1, dtype=float)
-            h = divider(f, i, t)
-            mag = 20 * np.log10(np.abs(h)) + rng.normal(0, NOISE_DB, f.size)
-            ends = 20 * np.log10(np.abs(divider(f[[0, -1]], None, t)))      # C0 alone, a straight line here
-            slope = (ends[1] - ends[0]) / (f[-1] - f[0])
-            baseline = [slope, ends[0] - slope * f[0]]
-            phase = np.abs(np.degrees(np.angle(h)))
-            process.elaborate_multi(k, i, baseline, f, f.size, mag, phase, rng.normal(25., 0.004),
-                                    Constants.SG_WINDOW_SIZE, f.size, Constants.SPLINE_FACTOR, t)
-            process.elaborate_ampli_phase_multi(i, baseline, f, mag, phase)
-            process._parser6.add6([process._err1, process._err2, k, 0, i, Constants.STATUS_CONTROL_ACTIVE_HIGH, 0])
-            process._err1 = process._err2 = 0
-            center[i] = process.freq_res_current_array[i]
+    send = process._parser6
+    baseline = np.polyfit(survey_f, survey_mag, Constants.BASELINE_POLY_ORDER)
+
+    def status(k):
+        send.add6([0, 0, k, 0, len(N) - 1, Constants.STATUS_CONTROL_ACTIVE_HIGH, 0])
         win._update_plot()
-        if not referenced and k * CYCLE_S > REFERENCE_S:
+
+    # warm-up: no averages yet
+    empty = [np.nan] * len(N)
+    for k in range(Constants.environment):
+        clock[0] = start + (k + 1) * (run[0][1] - start) / (Constants.environment + 1)
+        stamps = [int(clock[0] * 1e6)] * len(N)
+        send.add_F_multi([stamps, empty])
+        send.add_D_multi([stamps, empty])
+        status(k)
+
+    for i, n in enumerate(N):
+        f, mag, phase = np.loadtxt(os.path.join(DATA, "wat_2", "%d.txt" % n), unpack=True)
+        process.elaborate_ampli_phase_multi(i, baseline, f, mag, phase)
+
+    for row, (hour, epoch, temperature, f, d) in enumerate(run):
+        clock[0] = epoch
+        stamps = [int(epoch * 1e6)] * len(N)
+        send.add_F_multi([stamps, list(f)])
+        send.add_D_multi([stamps, list(d)])
+        send.add5([stamps[-1], temperature, len(N) - 1, True, list(f), list(d)])
+        status(Constants.environment + row)
+        if hour == REFERENCE:
             win._toggle_reference()
             win._set_nscale(True)
-            referenced = True
-        k += 1
-    win._update_plot()
     for _ in range(5):
         app.processEvents()
 
