@@ -2,10 +2,10 @@
 
 | You want to | Read |
 |---|---|
-| install and start the software | [`README.md`](../README.md), sections "Installation" and "Quick Start" |
-| understand the code | [`README.md`](../README.md), section "Architecture" |
+| install and start the software | [`README.md`](../README.md), sections "Install" and "Use" |
+| understand or change the code | [`guide/development.md`](guide/development.md) |
 | flash or change the firmware | [`firmware/README.md`](../firmware/README.md) |
-| understand the measurement | [`impedance-analysis/ALGORITHM.md`](impedance-analysis/ALGORITHM.md) |
+| understand the measurement | [`impedance-analysis/METHOD.md`](impedance-analysis/METHOD.md), then [`ALGORITHM.md`](impedance-analysis/ALGORITHM.md) |
 | study the data and the manuscript | [`research/README.md`](../research/README.md) |
 | cite the project | [`CITATION.cff`](../CITATION.cff) |
 
@@ -13,6 +13,7 @@
 
 | Document | Content |
 |---|---|
+| [`METHOD.md`](impedance-analysis/METHOD.md) | **the summary**: the circuit, the equations, the three methods and their datalogs |
 | [`ALGORITHM.md`](impedance-analysis/ALGORITHM.md) | **the reference**: from the two detector voltages to frequency, half-bandwidth and dissipation, with constants, units and a worked example |
 | [`reference-sweep/`](impedance-analysis/reference-sweep/README.md) | the sweep of the worked example: an implementation can be checked against it |
 | [`datalog-quantities-2026-09-10.md`](impedance-analysis/datalog-quantities-2026-09-10.md) | what the datalogs of the impedance method and of the amplitude method record |
@@ -24,7 +25,7 @@ Earlier descriptions of the method are in [`archive/method/`](../archive/README.
 ## Data formats
 
 - [Raw sweep files](../software/docs/DATA_FORMAT_sweep_data.md): columns, units, conversions, known effects of old firmware.
-- Datalogs: file names in [`README.md`](../README.md), section "Measurement method".
+- Datalogs: names, columns and units in [`README.md`](../README.md), section "Output data".
 
 ## Hardware
 
@@ -34,7 +35,7 @@ Earlier descriptions of the method are in [`archive/method/`](../archive/README.
 
 ## Figures
 
-[`figures/`](figures/) holds the architecture diagrams of the README; those of the method are in
+[`figures/`](figures/) holds the architecture diagrams of the README and of the developer guide; those of the method are in
 [`impedance-analysis/figures/`](impedance-analysis/figures/).
 
 ## Internal notes
