@@ -5,6 +5,16 @@ Conventional Commits. Versions are marked by Git tags.
 
 ## [Unreleased] — `impedance-analysis`
 
+### Docs — software manual in technical form, PDF and markdown (2026-12-23)
+
+- `9c273cf`: `docs/guide/manual.html`, ten chapters and three appendices, in place of `user-manual.md` and its PDF, which followed the Q-1 manual too closely. Sections,
+  figures, tables and equations are numbered; the procedures have prerequisites and expected result; section 6.5 has the acceptance criteria of a sweep.
+  `openQCM_NEXT_Software_Manual_v1.0.0-rc.1.pdf`, 34 pages, is made by `build_manual.py`, which replaces `build_manual_pdf.py`.
+- `c5a95cf`: `docs/guide/manual.md`, the same text for GitHub, written by the same script.
+- `figures/make_manual_graphs.py`: five graphs, from the sweeps of 2026-09-11, the electrical model and the average of the program.
+- Checked: every page looked at; quoted texts found in the code; links, anchors and equations of the markdown. The residual of the fit is 0.15–0.65 % in liquid and up to
+  2.65 % in air on the 45 sweeps, not 0.16–0.50 % and 2.6 % as written elsewhere. Not checked: the procedures on the board.
+
 ### Docs — user manual redrafted on the Q-1 model, and its PDF (2026-12-23)
 
 - `af3fb35`: `docs/guide/user-manual.md` follows the structure of the openQCM Q-1 manual: cover, scope, introduction to the QCM, 23 chapters, 21 numbered

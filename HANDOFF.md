@@ -946,18 +946,22 @@ MAG/PHASE signals (software post-processing; same firmware/protocol as the class
 > the traps — is in [`docs/impedance-analysis/ALGORITHM.md`](docs/impedance-analysis/ALGORITHM.md).
 > That is the document to read first, and the one that must never be lost.**
 
-### User manual (2026-12-23)
+### Software manual (2026-12-23)
 
-`docs/guide/user-manual.md`, on the model of the openQCM Q-1 manual, is the only source; the PDF beside it is made from it. A change to a command, a message or a window goes into the
-manual too, then the PDF is built again and committed with it.
+Approved by Marco on 2026-12-23; it replaced the manual on the Q-1 model (`9c273cf`, `c5a95cf`). `docs/guide/manual.html` with `manual.css` is the only source; `manual.md` and
+the PDF beside it are made from it, never edited. A change to a command, a message or a window goes into `manual.html`, then both are built again and committed with it.
 
-- PDF: `python docs/guide/build_manual_pdf.py`, needs Google Chrome. It reads only the markdown the manual uses: look at the pages after a change. The file name takes the
-  version from the cover. Colours: only the blue and the brown of the interface, tints and greys (Marco).
-- Screenshots: `cd software && python ../docs/guide/figures/make_manual_figures.py`, on a normal desktop session. Simulated data, never quote their numbers. The numbered marks
-  are explained in the captions: change the two together. Schematics: `make_manual_schematics.py`, same folder.
-- ⚠️ Text that depends on open points: F2 (START without a Peak Detection, chapters 4 and 20), B9 (firmware update, chapter 18), C3 (standalone application, chapter 2), Windows, Linux
-  and the run in liquid ("About this manual"). Update it when they close.
-- The references are pinned to `a7a2e4c`: move them to the tag when the version is released.
+- Build: `python docs/guide/build_manual.py`, needs Google Chrome. It numbers sections, figures, tables and equations and resolves the `{{id}}` references. The file name
+  takes the version from the cover; the page header has it in `manual.css`. An equation is written twice, MathML and LaTeX in its `alttext`: change the two together.
+- Style (Marco): technical-scientific, use of the software first, no brochure; procedures with prerequisites and expected result; only the blue and the brown of the
+  interface, tints and greys.
+- Pictures, in `docs/guide/figures/`: screenshots by `make_manual_figures.py` (simulated data, never quote their numbers; a normal desktop session), schematics by
+  `make_manual_schematics.py`, graphs of the sweeps of 2026-09-11 by `make_manual_graphs.py`. The numbered marks are explained in the captions. Seven pictures of the first
+  manual are not used now: `firmware_workflow`, `main_window_start`, `menus`, `peak_detection_running`, `plot_context_menu`, `tec_current`, `workflow`.
+- ⚠️ Text that depends on open points: F2 (START without a Peak Detection, sections 5.3 and 10.3), B9 (firmware update, 9.5), C3 (standalone application, 3.1), Windows,
+  Linux and the run in liquid (1.1, B.3). Update it when they close.
+- ⚠️ Ranges of the fit recomputed with `lorentzian.publish` on the 45 sweeps of 2026-09-11: rms 0.97–2.65 % in air, 0.15–0.65 % in liquid, fitted Γ / half-height Γ
+  0.93–1.09. The manual has these. `core/constants.py` (comment of `PSL_RMS_MAX`) and `phase-shifted-lorentzian.md` still say 1.0–2.6 %, 0.16–0.50 %, 0.93–1.08.
 
 ### Open / Short / 50 Ω characterisation (2026-09-03) — what it settled, and why it is not a calibration
 
