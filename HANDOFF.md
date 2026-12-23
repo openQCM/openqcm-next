@@ -89,9 +89,10 @@ Things about the chain that surprise people, all commented in the module:
 - It applies to `spline(SG(mag − polynomial baseline))`, never to the raw amplitude.
 - The two edges are **linearly interpolated** between adjacent spline points, so they are
   frequencies in Hz despite the historical `i_leading` / `i_trailing` names.
-- `Qfac` is an **alias for the bandwidth** (Hz). The logged dissipation is **D = band / F in ppm**
-  (`resonance.dissipation_ppm`, since 2026-12-18; before that the band in MHz) -- **not `1/Q`**: the band
-  is 0.3 dB below the peak, not at half power. Check this before you put either number on screen.
+- `Qfac` is an **alias for the bandwidth** (Hz). The logged dissipation is **D = band / 1e6**, a fixed divisor for every
+  overtone (`resonance.amplitude_dissipation`), shown ×1e6 in Hz -- **not `1/Q`** and not ppm: the band
+  is 0.3 dB below the peak, not at half power. ⚠️ It is the definition of the original NEXT software; from 2026-12-18
+  to 2026-12-23 `main` divided by F and wrote ppm, a misunderstanding (Marco, 2026-12-23: `cdf1270`, `230e845`, `07613a0`). Check this before you put either number on screen.
 - The fundamental and overtone branches have been numerically identical since VER 0.1.4, hence the
   single code path.
 - The polynomial order of the full-span baseline is `Constants.BASELINE_POLY_ORDER` (8). It was a bare
@@ -249,9 +250,9 @@ name invents two overtones on every such run. Pairs are therefore taken position
 decides how many there are, and the harmonic order is derived from the frequencies because the file
 does not record which overtones were selected.
 
-⚠️ **The dissipation column has two units, and only the magnitude tells which (2026-12-17).** `main`'s
-files written before 2026-12-18, the single-mode files of that time and the branch's `*_amplitude` files hold the
-legacy unit (bandwidth in MHz, ~1e-5..1e-2), shown ×1e6; `main` writes D = band / F in ppm since then. The branch's current `*_multi.csv` holds ppm (≥ ~1), which ×1e6 drew as 26 093 556 ppm.
+⚠️ **The dissipation column has two units, and only the magnitude tells which (2026-12-17).** The amplitude
+method (`main`, and the branch's *Legacy*) writes the bandwidth in MHz, ~1e-5..1e-2, drawn ×1e6 and labelled Hz. The branch's other methods, and `main`'s
+files of 2026-12-18 to 2026-12-23, hold ppm (≥ ~1), which ×1e6 drew as 26 093 556 ppm.
 `dissipation_scale()` decides per file on the median, threshold `LEGACY_DISSIPATION_MAX` = 0.1 (`3616491`, from the
 branch's `c601078`). Do not reintroduce a fixed factor.
 
@@ -834,9 +835,8 @@ Keep it aligned when a constant of § 9's table, the protocol or the chain chang
   in the real `Worker` and `MainWindow` without a board, 20 min shown. `docs/figures/make_gui_screenshot.py <dump directory>`: same directory as
   fig1–fig5, a temporary folder, about 10 s, on a desktop session. The traces are smoothed for
   display (Marco's choice, said in the caption): running median and mean of 31 rows, in air and in water separately. As recorded, n = 9 jumps by
-  about 170 Hz now and then. The script prints the shifts of the window next to those of the sweeps of fig5: within 0.4 % of Δf and 1.6 ppm of ΔD.
-  ⚠️ fig5b is the change of the band in **Hz** and grows with n (398 … 3711 Hz in water); the window shows D = band / F in **ppm** (79.6, 51.8, 49.8,
-  60.5, 82.6): same data, another order of the overtones. Run it again when the main window changes.
+  about 170 Hz now and then. The script prints the shifts of the window next to those of the sweeps of fig5: within 0.4 % of Δf and 2 % of ΔD, both in Hz.
+  Run it again when the main window changes.
 - **The other two screenshots**, Raw and Peak Data View: board 1886, 2026-11-11, real MainWindow on screen in a private cwd, TEC at
   25.00 °C, SET REF + N-SCALE at 100 s, grab at 7 min. ⚠️ **STOP switches the TEC off**
   (`Temperature Control OFF` on every stop): a harness that stops a warm-up run and starts the measured

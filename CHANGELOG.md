@@ -5,6 +5,17 @@ Conventional Commits. Versions are marked by Git tags.
 
 ## [Unreleased] — `main`
 
+### Changed — D is the band / 1e6 again, shown in Hz (2026-12-23)
+
+Marco's decision: the change of 2026-12-18 below (D = band / F in ppm) was a misunderstanding. The original NEXT software divides the −0.3 dB band by a
+fixed 1 000 000, the same for every overtone, and the window multiplies it back.
+
+- `cdf1270`: `resonance.amplitude_dissipation(band)`; the Datalog View reads the unit from the file and labels it, Hz or ppm. `07613a0` removes `dissipation_ppm`.
+- `230e845`: Serial and Multiscan log band / 1e6. Curve, cards and ΔD cursor show it in Hz and say Hz. Two differences from the original window, which had no
+  unit: the label, and the curve, drawn in Hz as the cards instead of in 1e-6 of it.
+- Checked on the sweeps of 2026-09-11 in water: 465.7, 855.4, 1323.6, 2210.1, 3831.5 Hz against 465.7, 846.8, 1324.9, 2208.7, 3833.2 logged that day.
+- ⚠️ **Datalogs of `main` from 2026-12-18 to 2026-12-23 are in ppm**, the ones before and after in band / 1e6.
+
 ### Docs — README, main window with the data of Fig. 5 (2026-12-23)
 
 `docs/figures/screenshot_multiscan.png` is back, with the measurement of Fig. 5: 20 min around air → water, 2026-09-11, board 1920, shifts not divided by n. Recorded data,
