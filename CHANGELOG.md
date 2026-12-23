@@ -5,6 +5,12 @@ Conventional Commits. Versions are marked by Git tags.
 
 ## [Unreleased] — `main`
 
+### Docs — citation and firmware index (2026-12-23)
+
+`1a0ced8`: `CITATION.cff`, authors as in the manuscript, no version and no DOI yet. `d183541`: `firmware/README.md`, which version to use,
+what each one changes and its effect on the data, what the `-TEST` variants are for. New files only. First phase of the reorganisation of the
+repository; plan and decisions in the `HANDOFF.md` of `impedance-analysis`.
+
 ### Carried from `impedance-analysis` — commit by name (2026-12-22)
 
 `5384ae4` (the branch's `602bb4b`; it replaces `09eae33`), `CLAUDE.md` only: two sessions in one worktree share the git index, so each commits only
