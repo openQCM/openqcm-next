@@ -473,13 +473,14 @@ openqcm-next/
 │   ├── tests/                                 # unittest suite (PYTHONPATH=. python -m unittest discover tests)
 │   ├── *.ino.hex                              # older firmware release images
 │   └── docs/                                  # sweep file format, license (GPL)
-├── firmware/                                  # Teensy 4.0 sketches: 0.1.5a/b/c/d/e, -TEST variants, serial-number writer
+├── firmware/                                  # Teensy 4.0 sketches: 0.1.5e, its -TEST variant, serial-number writer
 ├── docs/
-│   ├── impedance-analysis/                    # ALGORITHM.md, plans, method notes, reference sweep, figures
+│   ├── impedance-analysis/                    # ALGORITHM.md, method notes, reference sweep, figures
 │   ├── figures/                               # architecture diagrams
 │   ├── schematic/                             # openQCM NEXT schematic (original, A4, as-built KiCad project)
 │   └── datasheet/                             # AD8302, AD9851, AD5251/AD5252, MTD415T, Teensy 4.0
 ├── research/                                  # measurement campaigns and analyses (air, water, isopropanol)
+├── archive/                                   # superseded firmware, documents and prototypes
 ├── CHANGELOG.md · HANDOFF.md                  # history and developer notes
 └── README.md
 ```
@@ -547,8 +548,6 @@ Selected planned work (non-exhaustive):
   the remaining status colors toward the blue/brown palette, and a few minor layout refinements.
 - Port selected backend improvements from the mature **openQCM Q-1** codebase: **disconnected-sensor
   detection**, **tracking safety** (auto-disable/resume), and peak-detection validations.
-- Retire the superseded firmware folders (`0.1.5a` to `0.1.5d`) once no board runs them; `0.1.5e` is
-  the current pair, and the no-TEC `-TEST` variant is kept while the prototype board is in use.
 - Merge the `impedance-analysis` feature once stabilized (make the conductance method selectable
   rather than hardwired). The exact complex-impedance formula is **done** and is the published path
   on that branch; what remains is the selector, reference-load calibration for metrological use, and

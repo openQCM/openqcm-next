@@ -16,7 +16,10 @@
 | [`ALGORITHM.md`](impedance-analysis/ALGORITHM.md) | **the reference**: from the two detector voltages to frequency, half-bandwidth and dissipation, with constants, units and a worked example |
 | [`reference-sweep/`](impedance-analysis/reference-sweep/README.md) | the sweep of the worked example: an implementation can be checked against it |
 | [`datalog-quantities-2026-09-10.md`](impedance-analysis/datalog-quantities-2026-09-10.md) | what the datalogs of the impedance method and of the amplitude method record |
-| [`conductance-calculation.md`](impedance-analysis/conductance-calculation.md), [`openQCM_Next_G_Impedance_Analysis.md`](impedance-analysis/openQCM_Next_G_Impedance_Analysis.md), [`sources/`](impedance-analysis/sources/) | earlier descriptions, superseded by `ALGORITHM.md` |
+| [`qcm_overtone_normalization_note.md`](impedance-analysis/qcm_overtone_normalization_note.md) | which quantities are divided by the overtone order, and why |
+| [`literature/johannsmann2021/`](impedance-analysis/literature/johannsmann2021/johannsmann2021_section2.md) | the section of a published article (Johannsmann, Langhoff and Leppin, 2021) that defines Γ and D |
+
+Earlier descriptions of the method are in [`archive/method/`](../archive/README.md).
 
 ## Data formats
 
@@ -36,8 +39,10 @@
 
 ## Internal notes
 
-Written for the people who develop the project. Not needed to use the software or to study the method; some are in Italian.
+Written for the people who develop the project. Not needed to use the software or to study the method.
 
 - [`HANDOFF.md`](../HANDOFF.md): state of the work, conventions, how the two branches exchange changes.
 - [`VERIFICATION_1.0.0.md`](VERIFICATION_1.0.0.md): what is checked and what is open before version 1.0.0.
-- [`SESSION_PROMPT.md`](SESSION_PROMPT.md) and the `SESSION_PROMPT_*` and `PLAN_*` files in `impedance-analysis/`: working notes.
+- [`internal/PLAN_signal_chain_noise.md`](internal/PLAN_signal_chain_noise.md): plan of an analysis of the noise, from the ADC to the
+  logged values. Open.
+- [`archive/`](../archive/README.md): superseded firmware, documents and prototypes.

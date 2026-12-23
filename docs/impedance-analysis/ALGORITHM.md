@@ -453,7 +453,7 @@ of G (§7–§8), and every fallback is counted and logged. A run with this meth
 `<ts>_multi.csv`, the maximum of G `<ts>_multi_max.csv`: the two are not comparable. (Up to 2026-12-22 the names
 were `<ts>_multi_lorentzian.csv` and `<ts>_multi.csv`.) Offline validation:
 `research/air-ipa-water-1920-2026-09-11/psl-validation.md`; the integration plan and Marco's decisions:
-[`PLAN_psl_live_estimator.md`](PLAN_psl_live_estimator.md); tests: `software/tests/test_lorentzian.py`,
+[`PLAN_psl_live_estimator.md`](../../archive/plans/PLAN_psl_live_estimator.md); tests: `software/tests/test_lorentzian.py`,
 `test_publish_process.py`.
 
 ---
@@ -541,7 +541,7 @@ of §7.1 or, through the gate, the seed.)
 
 **`Dissipation_n` is the dissipation factor D, in units of 10⁻⁶** — changed on 2026-09-02 to the
 definition in Johannsmann, Langhoff & Leppin, *Sensors* **2021**, 21, 3490, §2 (transcription of the
-relevant sections in [`research/files_johannsmann_sensors-21-03490/`](../../research/files_johannsmann_sensors-21-03490/johannsmann2021_section2.md)):
+relevant sections in [`literature/johannsmann2021/`](literature/johannsmann2021/johannsmann2021_section2.md)):
 
 ```
 Gamma = half bandwidth at half height          (the paper's Eq. 8, f~_res = f_res + i*Gamma)
@@ -580,7 +580,7 @@ datalog always carry D; the panel can draw either quantity, Γ being recovered e
 
 `D_n = 2Γ_n/(n f₀)` already carries the overtone scaling through the resonance frequency, so
 dividing it again gives `2Γ/(n²f₀)`, which nobody reports; `ΔΓ/n = (f₀/2)ΔD` is Eq. (12). The rule
-is written out in [`research/qcm_overtone_normalization_note.md`](../../research/qcm_overtone_normalization_note.md).
+is written out in [`qcm_overtone_normalization_note.md`](qcm_overtone_normalization_note.md).
 
 ⚠️ **With SET REF active the reference is converted on its own terms, then subtracted** — converting
 `D − D_ref` instead scales a difference by `f_res` and is wrong by `D_ref·(f − f_ref)/2`. Measured:
