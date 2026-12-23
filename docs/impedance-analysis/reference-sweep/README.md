@@ -7,10 +7,11 @@ in the `g<n>.txt` format (frequency [Hz], `V_MAG` [V], `V_PHS` [V]; see
 **Why it is here and not in `software/openQCM/sweep_data/`.** That directory is
 runtime output: the application overwrites it on every sweep, and it is gitignored.
 This copy is frozen on purpose, because the worked example in
-[`../ALGORITHM.md`](../ALGORITHM.md) §11 walks through it sample by sample — index
-12 011, `V_MAG` = 0.194775 V, `V_PHS` = 1.769985 V, down to a published half
-bandwidth of 953.124 Hz. An implementation that reproduces those numbers from this
-file is correct; one that does not is not. That check is worth 1.3 MB.
+[`../ALGORITHM.md`](../ALGORITHM.md) §11 walks through it number by number, in two
+columns: without smoothing, to check the equations (`G` is maximum at index 12 011, half
+width 953.124 Hz), and as the instrument does (f_res 4 998 023.32 Hz, Γ 979.25 Hz with the
+default method). An implementation that reproduces the second column from this file does
+what the software does. That check is worth 1.3 MB.
 
 Do not overwrite it. If a better reference is ever acquired, add it beside this one
 and update ALGORITHM.md §11 to match, so the numbers in the document and the file

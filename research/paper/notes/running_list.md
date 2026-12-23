@@ -46,7 +46,7 @@
 
 ## B. Documentation / code discrepancies found
 
-- **ALGORITHM.md §11 worked example uses raw samples, not the smoothed chain.** Its numbers (V_MAG 0.194775 V, r = 3.0015°, min r = 1.2597°, M = 783.2069 Ω, f = 4 998 012 Hz, hw = 953.124 Hz) are reproduced exactly from the raw file; the current chain (SG 51/3 + spline) on the same file gives V_MAG 0.194387 V, min r 1.388°, f_Gmax 4 998 002 Hz, Γ_hh 955.05 Hz, G_max 1.3653 mS. The example is a valid check of the inversion but not of the published numbers; it should say so.
+- **ALGORITHM.md §11 worked example uses raw samples, not the smoothed chain.** Its numbers (V_MAG 0.194775 V, r = 3.0015°, min r = 1.2597°, M = 783.2069 Ω, f = 4 998 012 Hz, hw = 953.124 Hz) are reproduced exactly from the raw file; the current chain (SG 51/3 + spline) on the same file gives V_MAG 0.194387 V, min r 1.388°, f_Gmax 4 998 002 Hz, Γ_hh 955.05 Hz, G_max 1.3653 mS. The example is a valid check of the inversion but not of the published numbers; it should say so. *Done 2026-12-23: §11 now has both columns.*
 - **`lorentzian.py` docstring**: "frequency and half-bandwidth shifts … both land on Kanazawa–Gordon within 8 % on overtones 3–9": ΔΓ reaches 9.3 % (water n = 3) and the half-height width was already within ±7.4 %. Frequency: correct.
 - **Johannsmann eq. 13 sign**: the repository's note (G with −Δ sin φ) is right that eq. 13 as printed is not a single rotation; the manuscript must state the convention.
 - **`core/resonance.py` uses `np.int` and `np.mat`**, removed in numpy ≥ 1.24 / 2.0; the pinned environment (numpy 1.21.5) works, the current numpy does not. Not a measurement issue.
