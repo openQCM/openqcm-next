@@ -948,11 +948,16 @@ MAG/PHASE signals (software post-processing; same firmware/protocol as the class
 
 ### User manual (2026-12-23)
 
-`docs/guide/user-manual.md`, first version, markdown; the PDF is to be made when Marco approves the text. A change to a command, a message or a window goes into the manual too.
+`docs/guide/user-manual.md`, on the model of the openQCM Q-1 manual, is the only source; the PDF beside it is made from it. A change to a command, a message or a window goes into the
+manual too, then the PDF is built again and committed with it.
 
-- Screenshots: `cd software && python ../docs/guide/figures/make_manual_figures.py`, on a normal desktop session. Simulated data, never quote their numbers.
-- ⚠️ Text that depends on open points: F2 (START without a Peak Detection, chapters 4.3 and 11), B9 (firmware update, chapter 10), Windows, Linux and the run in liquid
-  (chapter 1). Update it when they close.
+- PDF: `python docs/guide/build_manual_pdf.py`, needs Google Chrome. It reads only the markdown the manual uses: look at the pages after a change. The file name takes the
+  version from the cover. Colours: only the blue and the brown of the interface, tints and greys (Marco).
+- Screenshots: `cd software && python ../docs/guide/figures/make_manual_figures.py`, on a normal desktop session. Simulated data, never quote their numbers. The numbered marks
+  are explained in the captions: change the two together. Schematics: `make_manual_schematics.py`, same folder.
+- ⚠️ Text that depends on open points: F2 (START without a Peak Detection, chapters 4 and 20), B9 (firmware update, chapter 18), C3 (standalone application, chapter 2), Windows, Linux
+  and the run in liquid ("About this manual"). Update it when they close.
+- The references are pinned to `a7a2e4c`: move them to the tag when the version is released.
 
 ### Open / Short / 50 Ω characterisation (2026-09-03) — what it settled, and why it is not a calibration
 

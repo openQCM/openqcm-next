@@ -5,6 +5,16 @@ Conventional Commits. Versions are marked by Git tags.
 
 ## [Unreleased] — `impedance-analysis`
 
+### Docs — user manual redrafted on the Q-1 model, and its PDF (2026-12-23)
+
+- `af3fb35`: `docs/guide/user-manual.md` follows the structure of the openQCM Q-1 manual: cover, scope, introduction to the QCM, 23 chapters, 21 numbered
+  figures, glossary, references pinned to `a7a2e4c`, revisions. The chapters have new numbers.
+- `docs/guide/openQCM_NEXT_Software_User_Manual_v1.0.0-rc.1.pdf`, 37 pages, made from the markdown by `docs/guide/build_manual_pdf.py` (Python standard library
+  and Google Chrome). Marco's decision: only the blue `#008EC0` and the brown `#DD8E6B` of the interface, with light tints and greys.
+- `make_manual_figures.py`: numbered marks in blue, new captures (menus, connection, cursors, status bar), 15 simulated minutes instead of 30, about one minute.
+  `make_manual_schematics.py`: signal path, first measurement, firmware update.
+- Checked: every page looked at, anchors, figure numbers, bookmarks, web links; the two DOI answer 403 to an automatic request. Not checked: the procedures on the board.
+
 ### Docs — first version of the software user manual (2026-12-23)
 
 - `9c212ac`: `docs/guide/user-manual.md`, for the people who use the instrument, 12 chapters from the installation to the troubleshooting. Linked from `README.md` and
