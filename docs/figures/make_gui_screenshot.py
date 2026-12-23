@@ -1,25 +1,27 @@
 """
 Regenerate screenshot_multiscan.png, the main window in README.md, from a RECORDED run.
 
-No instrument and no serial port. The run of 2026-09-11 (board 1920, 5 MHz crystal, TEC
-at 25 degC), from its start in air to 10 min after the change to water, is replayed in the
-real Worker and MainWindow; the time axes show the last 20 min:
+No instrument and no serial port. The run of 2024-05-29 (5 MHz crystal, TEC at 25 degC,
+board not recorded), from its start in air to 10 min after the change to water, is
+replayed in the real Worker and MainWindow; the time axes show the last 20 min:
 
     datalog rows, raw sweeps -> queues -> Worker -> MainWindow
 
-- F and D: the datalog of that day, rows as recorded. It holds the maximum of G and its
-  width at half height, so the window is set to that method ("argmax"), not to the default
-  phase-shifted Lorentzian. The program of today would name that file *_multi_max.csv.
-- Conductance, susceptance and admittance locus: the raw sweeps saved in water at 12:57,
-  through the impedance chain of the program.
-- Amplitude curves: the same sweeps, minus the baseline fitted on the wide sweep of the run.
+- F and D: the datalog of that day, rows as recorded. It holds the maximum of G and its half
+  bandwidth Gamma, in MHz under the name "Dissipation", so the window is set to that method
+  ("argmax"), not to the default phase-shifted Lorentzian; D = 2 Gamma / F. The version of
+  2024 used an approximate formula for G and the left half only: in water its values are
+  1.17 to 1.33 times the Gamma the program finds today on the same sweeps.
+- Conductance, susceptance and admittance locus: the raw sweeps saved in water at 15:01,
+  through the impedance chain of the program. Of the sweeps in a liquid in this repository,
+  those of this run have the admittance locus closest to a circle.
+- Amplitude curves: the same sweeps. The wide sweep of this run was not kept, so the baseline
+  is the straight line through the two ends of the sweep in air of the same overtone.
 
-Input: the folder of the run, the one the README figures of the main branch are made from:
-the datalog 2026-09-11_12-14-42_multi.csv, Calibration_5MHz.txt and wat_0/. The datalog and
-the voltages of the sweeps are also in research/air-ipa-water-1920-2026-09-11/data/.
+Input: research/glucose-2024-05-29/data/, in this repository.
 
     cd software
-    python ../docs/figures/make_gui_screenshot.py <dump directory> [output.png]
+    python ../docs/figures/make_gui_screenshot.py [output.png]
 
 It works in a temporary folder: config.txt, the peak files, logged_data/ and the
 saved preferences of the user are not touched. Run it on a normal desktop session
@@ -36,30 +38,31 @@ import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SOFTWARE = os.path.normpath(os.path.join(HERE, "..", "..", "software"))
-DATA = os.path.abspath(sys.argv[1])
-OUT = os.path.abspath(sys.argv[2]) if len(sys.argv) > 2 else os.path.join(HERE, "screenshot_multiscan.png")
+DATA = os.path.normpath(os.path.join(HERE, "..", "..", "research", "glucose-2024-05-29", "data"))
+OUT = os.path.abspath(sys.argv[1]) if len(sys.argv) > 1 else os.path.join(HERE, "screenshot_multiscan.png")
 sys.path.insert(0, SOFTWARE)
 
 import numpy as np                                        # noqa: E402
 
-RUN = "2026-09-11_12-14-42"      # START, local time
-REFERENCE = "12:50:05"           # in air; the first row in water is 12:52:47
-END = "13:02:47"                 # 10 min after it
+DATALOG = "2024-May-29_14-21-38_multi_.csv"
+RUN = "2024-05-29_14-21-38"      # START, local time
+REFERENCE = "14:56:54"           # in air; the first row in water is 14:57:38
+END = "15:07:38"                 # 10 min after it
 VIEW_S = 20 * 60                 # time shown, up to the last row
-BOARD = "1920"
+AIR, WATER = "air_02", "water_00"
 N = [1, 3, 5, 7, 9]
 
 
 def load_run():
-    """The rows up to END: clock time, epoch (s), temperature, F (Hz) and D (1e-6) of the five overtones."""
-    with open(os.path.join(DATA, RUN + "_multi.csv")) as handle:
+    """The rows up to END: clock time, epoch (s), temperature, F (Hz) and D (ppm) of the five overtones."""
+    with open(os.path.join(DATA, DATALOG)) as handle:
         rows = [r for r in csv.DictReader(handle) if r["Time"] < END]
     first = time.mktime(time.strptime(rows[0]["Date"] + rows[0]["Time"], "%Y-%m-%d%H:%M:%S"))
     for r in rows:
         f = np.array([float(r["Frequency_%d" % i]) for i in range(5)])
-        d = np.array([float(r["Dissipation_%d" % i]) for i in range(5)])
+        gamma = np.array([float(r["Dissipation_%d" % i]) for i in range(5)]) * 1e6
         epoch = first + float(r["Relative_time"]) - float(rows[0]["Relative_time"])
-        yield r["Time"], epoch, float(r["Temperature"]), f, d
+        yield r["Time"], epoch, float(r["Temperature"]), f, 2 * gamma / f * 1e6
 
 
 def main():
@@ -68,12 +71,8 @@ def main():
     os.makedirs(os.path.join(work, "logged_data"))
     shutil.copy(os.path.join(SOFTWARE, "openQCM", "config.txt"), os.path.join(work, "openQCM"))
     run = list(load_run())
-    survey_f, survey_mag, _ = np.loadtxt(os.path.join(DATA, "Calibration_5MHz.txt"), unpack=True)
-    # zero of the amplitude axis: the peak of the wide sweep near each resonance
-    peaks = []
-    for f in run[0][3]:
-        near = np.abs(survey_f - f) < 20e3
-        peaks.append(survey_f[near][np.argmax(survey_mag[near])])
+    dumps = np.load(os.path.join(DATA, "sweep_raw_2024-05-29.npz"))
+    peaks = np.round(run[0][3] / 500.) * 500.             # Peak Detection has a 500 Hz step
     for name in ("PeakFrequencies.txt", "PeakFrequenciesRT.txt"):
         np.savetxt(os.path.join(work, "openQCM", name), np.column_stack([peaks, peaks]))
     os.chdir(work)
@@ -125,14 +124,12 @@ def main():
     win.ui.pButton_Start.setEnabled(True)
     win.ui.pButton_Tswitch_ON.setEnabled(True)
     win._Temperature_Setting_isEnabled(True)
-    win._show_board_serial(BOARD)
     win.ui.cBox_Estimator.setCurrentIndex(win.ui.cBox_Estimator.findData("argmax"))
     win.start()
     win._timer_plot.stop()                                # ticks are given by hand below
 
     process = win.worker._acquisition_process
     send = process._parser6
-    baseline = np.polyfit(survey_f, survey_mag, Constants.BASELINE_POLY_ORDER)
 
     def status(k):
         send.add6([0, 0, k, 0, len(N) - 1, Constants.STATUS_CONTROL_ACTIVE_HIGH, 0])
@@ -148,13 +145,17 @@ def main():
         status(k)
 
     for i, n in enumerate(N):
-        f, mag, phase = np.loadtxt(os.path.join(DATA, "wat_0", "%d.txt" % n), unpack=True)
+        f, mag, phase = dumps["%s/%d" % (AIR, n)].T
+        ends = np.r_[0:300, f.size - 300:f.size]
+        baseline = np.polyfit(f[ends], mag[ends], 1)
+        f, mag, phase = dumps["%s/%d" % (WATER, n)].T
         process.elaborate_ampli_phase_multi(i, baseline, f, mag, phase)
-        _, v_mag, v_phase = np.loadtxt(os.path.join(DATA, "wat_0", "g%d.txt" % n), unpack=True)
-        v_mag, v_phase = process._impedance_inputs(v_mag, v_phase, Constants.SG_WINDOW_SIZE, f.size)
-        fitted = resonance.analyze_sweep(f, mag - np.polyval(baseline, f), Constants.SG_WINDOW_SIZE, Constants.SG_order,
-                                         Constants.SPLINE_FACTOR, f.size, Constants.THRESHOLD_DB)
-        print("sweep n = %d: f = %.0f Hz, Gamma = %.0f Hz" % ((n,) + process.impedance_sweep(i, f, v_mag, v_phase, fitted[2])))
+        # detector voltages, attenuator removed (README of the study)
+        v_mag, v_phase = process._impedance_inputs(0.9 + 0.03 * mag - Constants.V_MAG_DECADE_OFFSET, 0.9 + 0.01 * phase,
+                                                   Constants.SG_WINDOW_SIZE, f.size)
+        band = resonance.analyze_sweep(f, mag - np.polyval(baseline, f), Constants.SG_WINDOW_SIZE, Constants.SG_order,
+                                       Constants.SPLINE_FACTOR, f.size, Constants.THRESHOLD_DB)[2]
+        print("sweep n = %d: f = %.0f Hz, Gamma = %.0f Hz" % ((n,) + process.impedance_sweep(i, f, v_mag, v_phase, band)))
 
     for row, (hour, epoch, temperature, f, d) in enumerate(run):
         clock[0] = epoch

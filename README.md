@@ -89,7 +89,7 @@ Start the program from the `software/` folder: it reads and writes its files rel
        alt="Main window during a multiscan run going from air to water: controls on the left; amplitude sweeps, temperature, frequency shifts and half bandwidth shifts of the five overtones in the middle, stepping when water replaces air; conductance, susceptance and admittance locus of the sweeps in water on the right"
        width="900">
 </p>
-<p align="center"><sub>Five overtones of a 5 MHz sensor, 20 min around the change from air to water, TEC at 25 °C: run of 2026-09-11 on board 1920,
+<p align="center"><sub>Five overtones of a 5 MHz sensor, 20 min around the change from air to water, TEC at 25 °C: run of 2024-05-29,
 replayed in the window. Shifts from air divided by n; method: maximum and half width of G, the one recorded that day, not the default.
 Made with <a href="docs/figures/make_gui_screenshot.py"><code>make_gui_screenshot.py</code></a>.</sub></p>
 
