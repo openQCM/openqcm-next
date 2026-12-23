@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 540" width="1200" height="540" font-family="Helvetica, Arial, sans-serif">
   <title>openQCM NEXT impedance measurement: the quartz sensor in a divider with R17, read by the AD8302</title>
-  <!-- Drawn after docs/schematic/openQCM_NEXT_A4.pdf (rev. 3.0): blocks 03 (QCM drive), 04 (detection and outputs). -->
+  <!-- Drawn after docs/schematic/openQCM_NEXT_A4_asbuilt.pdf (rev. 3.0): blocks 03 (QCM drive), 04 (detection and outputs). -->
   <defs>
     <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
       <path d="M0,0 L10,5 L0,10 z" fill="#3a3a38"/>
@@ -155,5 +155,5 @@
   <text x="1110" y="442" font-size="11" fill="#52514e" text-anchor="middle">USB to host:</text>
   <text x="1110" y="458" font-size="11" fill="#52514e" text-anchor="middle">M, φ → Z<tspan font-size="9" dy="3">q</tspan><tspan dx="4" dy="-3">→ G(f)</tspan></text>
 
-  <text x="20" y="524" font-size="10" fill="#8a8984">After docs/schematic/openQCM_NEXT_A4.pdf (rev. 3.0). The measuring divider is drawn in blue.</text>
+  <text x="20" y="524" font-size="10" fill="#8a8984">After docs/schematic/openQCM_NEXT_A4_asbuilt.pdf (rev. 3.0). The measuring divider is drawn in blue.</text>
 </svg>

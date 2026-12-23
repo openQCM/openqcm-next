@@ -1,7 +1,7 @@
 # openQCM NEXT: schematic on a single A4 sheet
 
 *Original note of the redrawn schematic, translated from Italian. The relative paths are those of the project the sheet
-came from, not of this folder; for the files here see [`README.md`](README.md).*
+came from, not of this folder; the current schematic is in [`docs/schematic/`](../../docs/schematic/README.md).*
 
 Open `openQCM_NEXT_A4.kicad_pro` in KiCad 10, then the schematic of the same name. This project is independent of the six-sheet version
 in the folder `../kicad`.

@@ -22,9 +22,8 @@ divider, shown in blue in the figure. The AD8302 compares the two ends of the di
        width="900">
 </p>
 
-The circuit is drawn after [`docs/schematic/openQCM_NEXT_A4.pdf`](../schematic/openQCM_NEXT_A4.pdf)
-(rev. 3.0). The board of the measurements differs only in the DDS clock, 125 MHz: as-built sheet, KiCad project and
-netlist in [`docs/schematic/`](../schematic/README.md).
+The circuit is drawn after the schematic of the board of the measurements,
+[`openQCM_NEXT_A4_asbuilt.pdf`](../schematic/openQCM_NEXT_A4_asbuilt.pdf); KiCad project and netlist in [`docs/schematic/`](../schematic/README.md).
 
 ## AD8302 output characteristics
 

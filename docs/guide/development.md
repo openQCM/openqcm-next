@@ -86,7 +86,6 @@ software/
 │   ├── PeakFrequencies.txt · PeakFrequenciesRT.txt   # detected peaks (runtime, versioned)
 │   └── Calibration_5MHz.txt · Calibration_10MHz.txt  # peak-detection sweeps (runtime)
 ├── tests/                                 # unittest suite
-├── *.ino.hex                              # older firmware release images
 └── docs/                                  # sweep file format, license (GPL)
 ```
 

@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 466 246" width="466pt" height="246pt" font-family="Helvetica, Arial, sans-serif" font-size="9" fill="#0b0b0b">
   <title>openQCM NEXT impedance measurement: the quartz crystal in a divider with R17, read by the AD8302</title>
   <!-- Source of Fig. 1, drawn at its printed size (1 unit = 1 pt at the text width of the PDF): no text below 8 pt.
-       After docs/schematic/openQCM_NEXT_A4.pdf (rev. 3.0), blocks 03 (QCM drive) and 04 (detection and outputs).
+       After docs/schematic/openQCM_NEXT_A4_asbuilt.pdf (rev. 3.0), blocks 03 (QCM drive) and 04 (detection and outputs).
        Not drawn: 0 Ω links R37, R38, R12; drive resistor R7 (50 Ω); coupling capacitors C7 (10 µF), C11, C19 (1 nF).
        PNG and PDF exported with Inkscape (see analysis/make_figures_v2.py). -->
   <defs>

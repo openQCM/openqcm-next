@@ -22,7 +22,7 @@ Postponed by Marco on 2026-12-22 for lack of time. Ask before starting a run on 
    new default method have not seen a liquid yet. B5 decides whether the sweep window needs the "hold" rule, that is rc.2.
 4. **Windows (C1–C3)**, then the release steps (D).
 
-Clean-up listed on 2026-12-22 and not decided: old `.hex` files of 0.1.5 and 0.1.5a, seven copies of `favicon.ico`, "shipped" and
+Clean-up listed on 2026-12-22 and not decided: seven copies of `favicon.ico`, "shipped" and
 "STANDARD" in the live fit window, "Monitoring Monitoring!" in the status bar, D1…D9 on the readout card while it shows Γ, service lines in the log.
 
 ## A. Without the instrument

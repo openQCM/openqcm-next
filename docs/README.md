@@ -29,7 +29,7 @@ Earlier descriptions of the method are in [`archive/method/`](../archive/README.
 
 ## Hardware
 
-- [`schematic/`](schematic/README.md): schematic, as-built version, KiCad project and netlist.
+- [`schematic/`](schematic/README.md): schematic of the board as built, KiCad project and netlist.
 - [`datasheet/`](datasheet/): AD8302 detector, AD9851 synthesiser, AD5251/5252 potentiometer, MTD415T temperature controller,
   Teensy 4.0 pin card.
 

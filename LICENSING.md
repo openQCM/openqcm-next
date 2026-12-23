@@ -7,7 +7,7 @@ listed all the same.
 |---|---|---|---|
 | software, firmware, analysis scripts | every source file of the repository (`software/`, `firmware/`, the scripts in `research/`) | GNU General Public License, version 3 or later (GPL-3.0-or-later) | [`LICENSE`](LICENSE) |
 | measured data, documentation, manuscripts and their figures | data, text and figure files (`research/`, `docs/` except the two folders below, the Markdown files) | Creative Commons Attribution 4.0 International (CC BY 4.0) | [`LICENSES/CC-BY-4.0.txt`](LICENSES/CC-BY-4.0.txt) |
-| electronic schematic | `docs/schematic/` | Creative Commons Attribution-ShareAlike 4.0 International (CC BY-SA 4.0) | [`LICENSES/CC-BY-SA-4.0.txt`](LICENSES/CC-BY-SA-4.0.txt) |
+| electronic schematic | `docs/schematic/`, `archive/schematic/` | Creative Commons Attribution-ShareAlike 4.0 International (CC BY-SA 4.0) | [`LICENSES/CC-BY-SA-4.0.txt`](LICENSES/CC-BY-SA-4.0.txt) |
 
 To attribute the data, the documentation or the schematic, name "openQCM / Novaetech S.r.l.", link this repository, give the
 licence and say whether you changed the material.

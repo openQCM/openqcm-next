@@ -1,12 +1,15 @@
 # openQCM NEXT schematic
 
+The board used for the measurements of the paper: Rev. 3.0 with the DDS oscillator X1 at 125 MHz.
+
 | file | what it is |
 |---|---|
-| `openQCM_NEXT-MAIN_schematic.PDF` | original Novaetech schematic, Rev. 3.0 |
-| `openQCM_NEXT_A4.pdf` | the same Rev. 3.0 redrawn on one A4 sheet; [`openQCM_NEXT_A4_note.md`](openQCM_NEXT_A4_note.md) is its original note, translated |
-| **`openQCM_NEXT_A4_asbuilt.pdf`** | the board used for the measurements of the paper: Rev. 3.0 with X1 at 125 MHz |
-| `kicad/` | editable KiCad 10 project of the as-built sheet; open `openQCM_NEXT_A4.kicad_pro` and keep the five files together |
-| `verification/` | netlists and check reports |
+| **`openQCM_NEXT_A4_asbuilt.pdf`** | the schematic, on one A4 sheet: start here |
+| `kicad/` | the same sheet as an editable KiCad 10 project; open `openQCM_NEXT_A4.kicad_pro` and keep the five files together |
+| `verification/asbuilt-netlist.json` | the netlist, for circuit analysis, simulation and the bill of materials |
+
+The original Novaetech schematic, Rev. 3.0, from which these files were rebuilt, is in [`archive/schematic/`](../../archive/schematic/) with
+the reports of the checks.
 
 ## Rev. 3.0 and as-built
 
@@ -24,17 +27,11 @@ The KiCad files differ only in the value of the DDS reference oscillator X1; the
 
 At 5 V the AD9851 is specified to 180 MHz of system clock; the board runs 125 MHz direct.
 
-## Netlists
-
-- `verification/source-netlist.json`: Rev. 3.0, extracted from the bookmarks and annotations of the original PDF. Not to be edited.
-- `verification/asbuilt-netlist.json`: same structure, only `components.X1.Value` differs. **Use this one** for circuit
-  analysis, simulation and the bill of materials.
-
 ## Checks
 
-The files were re-checked in this folder on 2026-12-22 with `kicad-cli` 10.0.6: 85 components and 94 nets (312 pins),
+The files were checked against the original on 2026-12-22 with `kicad-cli` 10.0.6: 85 components and 94 nets (312 pins),
 values and connections identical to `asbuilt-netlist.json`; ERC with no errors and one known warning, `3V3_TEENSY`
-connected to P2-3 only, as in the original. The paths inside `reconstruction-report.json` are those of the source project.
+connected to P2-3 only, as in the original. The netlist of the original differs only in `components.X1.Value`.
 
 ## Limits
 
