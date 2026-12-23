@@ -1,5 +1,6 @@
 """
-Print the software manual: manual.html -> openQCM_NEXT_Software_Manual_v<version>.pdf, with the version of the cover.
+Build the software manual from its only source, manual.html: openQCM_NEXT_Software_Manual_v<version>.pdf, with the version of the
+cover, and manual.md, the same text for GitHub.
 
     python docs/guide/build_manual.py
 
@@ -10,6 +11,7 @@ The script numbers chapters (h2), sections (h3), figures, tables and equations, 
     <figcaption>, <caption>, <div class="eq">  Figure 1, Table 1, (1); the id is on the figure, table or div
     {{x}}                                   the number of x, as a link: "Section 1.1", "Figure 1", "Table 1", "Equation (1)"
     {{contents}}                            the table of contents, with the pages
+    <math alttext="...">                    the equation in LaTeX, for the markdown: change it with the MathML
 
 Google Chrome 131 or later prints the page without a window, twice: the first print gives the page of every section, the second one
 has the page numbers. Python standard library only. The pictures come from the three scripts of figures/. Look at the pages after a change.
@@ -19,6 +21,7 @@ import os
 import re
 import subprocess
 import tempfile
+import xml.etree.ElementTree as ElementTree
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 CHROME = os.environ.get("CHROME", "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome")
@@ -67,6 +70,91 @@ def number(source):
     return source, labels, contents
 
 
+def inline(node):
+    """The markdown of the text and of the inline elements inside `node`."""
+    def escape(text):
+        return re.sub(r"\s+", " ", text or "").replace("&", "&amp;").replace("<", "&lt;").replace("*", r"\*")
+
+    out = escape(node.text)
+    for child in node:
+        text = inline(child)
+        if child.tag == "code":
+            text = "`%s`" % "".join(child.itertext())
+        elif child.tag in ("b", "i"):
+            mark = "**" if child.tag == "b" else "*"
+            text = mark + text + mark
+            if re.match(r"\w", child.tail or ""):    # without a space the closing mark is not read
+                text += " "
+        elif child.tag == "a":
+            text = "[%s](%s)" % (text, child.get("href"))
+        elif child.tag in ("sub", "sup"):
+            text = "<%s>%s</%s>" % (child.tag, text, child.tag)
+        elif child.tag == "br":
+            text = "<br>"
+        elif child.tag != "span":
+            raise SystemExit("no markdown for <%s>" % child.tag)
+        out += text + escape(child.tail)
+    return out
+
+
+def blocks(node, contents):
+    """The markdown blocks of the elements inside `node`, in order."""
+    out = []
+    for child in node:
+        tag, kind, anchor = child.tag, child.get("class"), child.get("id")
+        if anchor:
+            out.append('<a id="%s"></a>' % anchor)
+        if tag in ("h1", "h2", "h3"):
+            title = inline(child).strip().replace("<br>", " – ")
+            name = child.find("span")
+            if name is not None:
+                title = "%s %s" % (name.text, title[len(name.text):])
+            out.append("%s %s" % ("#" * int(tag[1]), title))
+        elif kind == "front":
+            out.append("## " + inline(child))
+        elif kind == "note":
+            out.append("> " + inline(child).strip())
+        elif kind == "eq":
+            out.append("```math\n%s \\qquad %s\n```" % (child.find("math").get("alttext"), child.find("span").text))
+        elif tag == "p":
+            out.append(inline(child).strip())
+        elif tag in ("ul", "ol"):
+            out.append("\n".join("%s %s" % ("-" if tag == "ul" else "%d." % k, inline(item).strip()) for k, item in enumerate(child, 1)))
+        elif tag == "pre":
+            text = "".join(child.itertext())
+            out.append("```%s\n%s\n```" % ("python" if text.startswith("import") else "bash", text))
+        elif tag == "table":
+            rows = [[inline(cell).strip().replace("|", r"\|") for cell in row] for row in child.iter("tr")]
+            if child.find("caption") is not None:
+                out.append(inline(child.find("caption")))
+            if child.find("thead") is None:
+                rows.insert(0, [""] * len(rows[0]))
+            rows.insert(1, ["---"] * len(rows[0]))
+            out.append("\n".join("| %s |" % " | ".join(row) for row in rows))
+        elif tag == "img":
+            width = re.search(r"width:(\d+)mm", child.get("style") or "width:164mm")
+            out.append('<img src="%s" alt="%s" width="%d">' % (child.get("src"), child.get("alt"), 5.4 * int(width.group(1))))
+        elif tag == "figcaption":
+            out.append(inline(child))
+        elif tag == "contents":
+            out.append("\n".join("%s- [%s %s](#%s)" % ("" if level == "2" else "  ", n, title, name) for level, name, n, title in contents))
+        elif tag in ("section", "figure", "div"):
+            out += blocks(child, contents)
+        else:
+            raise SystemExit("no markdown for <%s>" % tag)
+    return out
+
+
+def markdown(source, contents, pdf):
+    """The manual as one markdown page: anchors and equations as GitHub shows them."""
+    page = source[source.index("<body>"):source.index("</body>")] + "</body>"
+    page = re.sub(r"<(br|img)([^>]*)>", r"<\1\2/>", page.replace("{{contents}}", "<contents/>"))
+    text = "\n\n".join(blocks(ElementTree.fromstring(page), contents))
+    text = text.replace("Text in a frame:", "Text in a quotation block:")
+    return "<!-- Made by build_manual.py from manual.html: do not edit. -->\n\n%s\n" % text.replace(
+        "## Contents", "This manual is also available as a [PDF](%s).\n\n## Contents" % pdf, 1)
+
+
 def print_pdf(page, path, folder):
     """Print the HTML text `page` to the PDF file `path`, with Chrome."""
     source = os.path.join(folder, "manual.html")
@@ -102,8 +190,10 @@ def main():
     wanted = set(re.findall(r"\{\{([\w-]+)\}\}", source)) - {"contents"}
     if wanted - set(labels):
         raise SystemExit("references without a target: %s" % sorted(wanted - set(labels)))
-    source = source.replace("<head>", '<head><base href="file://%s/">' % HERE, 1)
     source = re.sub(r"\{\{(?!contents)([\w-]+)\}\}", lambda m: '<a href="#%s">%s</a>' % (m.group(1), labels[m.group(1)]), source)
+    with open(os.path.join(HERE, "manual.md"), "w", encoding="utf-8") as f:
+        f.write(markdown(source, contents, os.path.basename(out)))
+    source = source.replace("<head>", '<head><base href="file://%s/">' % HERE, 1)
     pages = {}
     with tempfile.TemporaryDirectory() as folder:
         for _ in range(2):

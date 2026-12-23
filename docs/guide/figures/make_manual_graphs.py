@@ -49,7 +49,7 @@ def sweeps():
 
 
 def save(fig, name):
-    fig.savefig(os.path.join(OUT, name), transparent=True)
+    fig.savefig(os.path.join(OUT, name), facecolor="white")
     plt.close(fig)
     print("wrote", name)
 

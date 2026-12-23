@@ -8,7 +8,7 @@
 <body>
 
 <section class="cover">
-<img src="figures/openqcm_icon.png" alt="openQCM">
+<img src="figures/openqcm_icon.png" style="width:26mm" alt="openQCM">
 <h1>openQCM NEXT<br>Software Manual</h1>
 <p class="sub">Quartz crystal microbalance with impedance analysis</p>
 <table>
@@ -83,7 +83,7 @@
 <li>the <b>half bandwidth</b> Γ, half of the width of the peak at half of its height.</li>
 </ul>
 <p>The <b>dissipation factor</b> is derived from them:</p>
-<div class="eq" id="e-d"><math display="block"><mrow><mi>D</mi><mo>=</mo><mfrac><mrow><mn>2</mn><mi>Γ</mi></mrow><msub><mi>f</mi><mi>res</mi></msub></mfrac></mrow></math></div>
+<div class="eq" id="e-d"><math display="block" alttext="D = \frac{2\Gamma}{f_{\mathrm{res}}}"><mrow><mi>D</mi><mo>=</mo><mfrac><mrow><mn>2</mn><mi>Γ</mi></mrow><msub><mi>f</mi><mi>res</mi></msub></mfrac></mrow></math></div>
 <p>The peak measured by this instrument is not symmetric: it is rotated by an angle φ, which depends mainly on the frequency. As a consequence, the maximum of G does not coincide with f<sub>res</sub>. The default measurement method includes φ among the fitted parameters. The available methods are compared in {{s-methods}}.</p>
 
 <h3 id="s-average">From the sweep to the published value</h3>
@@ -510,7 +510,7 @@ python run.py</pre>
 <tr><td>Frequency std, Dissipation std</td><td>Standard deviation in each window</td></tr>
 <tr><td>Frequency noise (Hadamard / order)</td><td>Hadamard deviation in each window, {{e-hadamard}}, divided by n</td></tr>
 </table>
-<div class="eq" id="e-hadamard"><math display="block"><mrow><msub><mi>σ</mi><mi>H</mi></msub><mo>=</mo><msqrt><mrow><mfrac><mn>1</mn><mrow><mn>6</mn><mi>N</mi></mrow></mfrac><munderover><mo>∑</mo><mrow><mi>k</mi><mo>=</mo><mn>1</mn></mrow><mi>N</mi></munderover><msup><mrow><mo stretchy="false">(</mo><msub><mi>f</mi><mrow><mi>k</mi><mo>+</mo><mn>1</mn></mrow></msub><mo>−</mo><mn>2</mn><msub><mi>f</mi><mi>k</mi></msub><mo>+</mo><msub><mi>f</mi><mrow><mi>k</mi><mo>−</mo><mn>1</mn></mrow></msub><mo stretchy="false">)</mo></mrow><mn>2</mn></msup></mrow></msqrt></mrow></math></div>
+<div class="eq" id="e-hadamard"><math display="block" alttext="\sigma_H = \sqrt{\frac{1}{6N} \sum_{k=1}^{N} (f_{k+1} - 2 f_k + f_{k-1})^2}"><mrow><msub><mi>σ</mi><mi>H</mi></msub><mo>=</mo><msqrt><mrow><mfrac><mn>1</mn><mrow><mn>6</mn><mi>N</mi></mrow></mfrac><munderover><mo>∑</mo><mrow><mi>k</mi><mo>=</mo><mn>1</mn></mrow><mi>N</mi></munderover><msup><mrow><mo stretchy="false">(</mo><msub><mi>f</mi><mrow><mi>k</mi><mo>+</mo><mn>1</mn></mrow></msub><mo>−</mo><mn>2</mn><msub><mi>f</mi><mi>k</mi></msub><mo>+</mo><msub><mi>f</mi><mrow><mi>k</mi><mo>−</mo><mn>1</mn></mrow></msub><mo stretchy="false">)</mo></mrow><mn>2</mn></msup></mrow></msqrt></mrow></math></div>
 <p>where f<sub>k</sub> are the published frequencies in the window and N is the number of terms. This estimate is not affected by a constant drift. Since the published values are averages of overlapping sets of sweeps, it does not represent the noise of a single sweep.</p>
 
 <h3 id="s-python">Reading the datalog with Python</h3>
@@ -661,21 +661,21 @@ git stash pop</pre>
 
 <h3 id="s-divider">Impedance of the crystal</h3>
 <p>The crystal, of impedance Z<sub>q</sub> = R<sub>q</sub> + iX<sub>q</sub>, is in series with a resistor R = 52.3 Ω. The transfer function of the divider is</p>
-<div class="eq" id="e-h"><math display="block"><mrow><mi>H</mi><mo>=</mo><mfrac><mi>R</mi><mrow><msub><mi>Z</mi><mi>q</mi></msub><mo>+</mo><mi>R</mi></mrow></mfrac></mrow></math></div>
+<div class="eq" id="e-h"><math display="block" alttext="H = \frac{R}{Z_q + R}"><mrow><mi>H</mi><mo>=</mo><mfrac><mi>R</mi><mrow><msub><mi>Z</mi><mi>q</mi></msub><mo>+</mo><mi>R</mi></mrow></mfrac></mrow></math></div>
 <p>The detector gives the magnitude of H through the voltage V<sub>MAG</sub>, corrected for the attenuator of the reference input. The modulus of the total impedance is</p>
-<div class="eq" id="e-m"><math display="block"><mrow><mi>M</mi><mo>=</mo><mo stretchy="false">|</mo><msub><mi>Z</mi><mi>q</mi></msub><mo>+</mo><mi>R</mi><mo stretchy="false">|</mo><mo>=</mo><mi>R</mi><mo>·</mo><msup><mn>10</mn><mrow><mo stretchy="false">(</mo><msub><mi>V</mi><mi>CP</mi></msub><mo>−</mo><msub><mi>V</mi><mi>MAG</mi></msub><mo stretchy="false">)</mo><mo>/</mo><mn>0.6</mn></mrow></msup></mrow></math></div>
+<div class="eq" id="e-m"><math display="block" alttext="M = |Z_q + R| = R \cdot 10^{(V_{\mathrm{CP}} - V_{\mathrm{MAG}}) / 0.6}"><mrow><mi>M</mi><mo>=</mo><mo stretchy="false">|</mo><msub><mi>Z</mi><mi>q</mi></msub><mo>+</mo><mi>R</mi><mo stretchy="false">|</mo><mo>=</mo><mi>R</mi><mo>·</mo><msup><mn>10</mn><mrow><mo stretchy="false">(</mo><msub><mi>V</mi><mi>CP</mi></msub><mo>−</mo><msub><mi>V</mi><mi>MAG</mi></msub><mo stretchy="false">)</mo><mo>/</mo><mn>0.6</mn></mrow></msup></mrow></math></div>
 <p>with V<sub>CP</sub> = 0.9 V. The second output of the detector gives the absolute value of the phase θ. In air the phase crosses zero at the resonance: the program determines the offset of the phase channel from this point and restores the sign. In liquid the phase does not reach zero and the reading is used without correction. Then</p>
-<div class="eq" id="e-z"><math display="block"><mrow><msub><mi>R</mi><mi>q</mi></msub><mo>=</mo><mi>M</mi><mspace width="0.17em"/><mi>cos</mi><mspace width="0.17em"/><mi>θ</mi><mo>−</mo><mi>R</mi><mo>,</mo><mspace width="1.6em"/><msub><mi>X</mi><mi>q</mi></msub><mo>=</mo><mo>−</mo><mi>M</mi><mspace width="0.17em"/><mi>sin</mi><mspace width="0.17em"/><mi>θ</mi></mrow></math></div>
+<div class="eq" id="e-z"><math display="block" alttext="R_q = M \cos\theta - R, \qquad X_q = -M \sin\theta"><mrow><msub><mi>R</mi><mi>q</mi></msub><mo>=</mo><mi>M</mi><mspace width="0.17em"/><mi>cos</mi><mspace width="0.17em"/><mi>θ</mi><mo>−</mo><mi>R</mi><mo>,</mo><mspace width="1.6em"/><msub><mi>X</mi><mi>q</mi></msub><mo>=</mo><mo>−</mo><mi>M</mi><mspace width="0.17em"/><mi>sin</mi><mspace width="0.17em"/><mi>θ</mi></mrow></math></div>
 
 <h3 id="s-admittance">Admittance of the crystal</h3>
-<div class="eq" id="e-y"><math display="block"><mrow><mi>G</mi><mo>=</mo><mfrac><msub><mi>R</mi><mi>q</mi></msub><mrow><msubsup><mi>R</mi><mi>q</mi><mn>2</mn></msubsup><mo>+</mo><msubsup><mi>X</mi><mi>q</mi><mn>2</mn></msubsup></mrow></mfrac><mo>,</mo><mspace width="1.6em"/><mi>B</mi><mo>=</mo><mfrac><mrow><mo>−</mo><msub><mi>X</mi><mi>q</mi></msub></mrow><mrow><msubsup><mi>R</mi><mi>q</mi><mn>2</mn></msubsup><mo>+</mo><msubsup><mi>X</mi><mi>q</mi><mn>2</mn></msubsup></mrow></mfrac></mrow></math></div>
+<div class="eq" id="e-y"><math display="block" alttext="G = \frac{R_q}{R_q^2 + X_q^2}, \qquad B = \frac{-X_q}{R_q^2 + X_q^2}"><mrow><mi>G</mi><mo>=</mo><mfrac><msub><mi>R</mi><mi>q</mi></msub><mrow><msubsup><mi>R</mi><mi>q</mi><mn>2</mn></msubsup><mo>+</mo><msubsup><mi>X</mi><mi>q</mi><mn>2</mn></msubsup></mrow></mfrac><mo>,</mo><mspace width="1.6em"/><mi>B</mi><mo>=</mo><mfrac><mrow><mo>−</mo><msub><mi>X</mi><mi>q</mi></msub></mrow><mrow><msubsup><mi>R</mi><mi>q</mi><mn>2</mn></msubsup><mo>+</mo><msubsup><mi>X</mi><mi>q</mi><mn>2</mn></msubsup></mrow></mfrac></mrow></math></div>
 <p>G does not depend on the sign of θ, which affects only B. In the Butterworth–Van Dyke equivalent circuit the parallel capacitance C<sub>0</sub> adds a term to B and does not modify G. For these reasons the resonance parameters are obtained from G.</p>
 
 <h3 id="s-lorentz">Phase-shifted Lorentzian</h3>
 <p>The default method fits G(f) with the real part of a complex Lorentzian rotated by the angle φ [3]:</p>
-<div class="eq" id="e-l"><math display="block"><mrow><mi>G</mi><mo stretchy="false">(</mo><mi>f</mi><mo stretchy="false">)</mo><mo>=</mo><msub><mi>G</mi><mi>max</mi></msub><mfrac><mrow><mi>Γ</mi><mo stretchy="false">(</mo><mi>Γ</mi><mspace width="0.17em"/><mi>cos</mi><mspace width="0.17em"/><mi>φ</mi><mo>−</mo><mi>Δ</mi><mspace width="0.17em"/><mi>sin</mi><mspace width="0.17em"/><mi>φ</mi><mo stretchy="false">)</mo></mrow><mrow><msup><mi>Δ</mi><mn>2</mn></msup><mo>+</mo><msup><mi>Γ</mi><mn>2</mn></msup></mrow></mfrac><mo>+</mo><msub><mi>G</mi><mi>off</mi></msub><mo>,</mo><mspace width="1.2em"/><mi>Δ</mi><mo>=</mo><msub><mi>f</mi><mi>res</mi></msub><mo>−</mo><mi>f</mi></mrow></math></div>
+<div class="eq" id="e-l"><math display="block" alttext="G(f) = G_{\mathrm{max}} \frac{\Gamma (\Gamma \cos\varphi - \Delta \sin\varphi)}{\Delta^2 + \Gamma^2} + G_{\mathrm{off}}, \qquad \Delta = f_{\mathrm{res}} - f"><mrow><mi>G</mi><mo stretchy="false">(</mo><mi>f</mi><mo stretchy="false">)</mo><mo>=</mo><msub><mi>G</mi><mi>max</mi></msub><mfrac><mrow><mi>Γ</mi><mo stretchy="false">(</mo><mi>Γ</mi><mspace width="0.17em"/><mi>cos</mi><mspace width="0.17em"/><mi>φ</mi><mo>−</mo><mi>Δ</mi><mspace width="0.17em"/><mi>sin</mi><mspace width="0.17em"/><mi>φ</mi><mo stretchy="false">)</mo></mrow><mrow><msup><mi>Δ</mi><mn>2</mn></msup><mo>+</mo><msup><mi>Γ</mi><mn>2</mn></msup></mrow></mfrac><mo>+</mo><msub><mi>G</mi><mi>off</mi></msub><mo>,</mo><mspace width="1.2em"/><mi>Δ</mi><mo>=</mo><msub><mi>f</mi><mi>res</mi></msub><mo>−</mo><mi>f</mi></mrow></math></div>
 <p>The five free parameters are G<sub>max</sub>, f<sub>res</sub>, Γ, φ and G<sub>off</sub>. The fit window extends 3Γ on each side of the maximum. The maximum of this function is displaced from the resonance by</p>
-<div class="eq" id="e-shift"><math display="block"><mrow><msub><mi>f</mi><mrow><mi>max</mi><mspace width="0.2em"/><mi>G</mi></mrow></msub><mo>−</mo><msub><mi>f</mi><mi>res</mi></msub><mo>=</mo><mi>Γ</mi><mspace width="0.17em"/><mi>tan</mi><mspace width="0.17em"/><mfrac><mi>φ</mi><mn>2</mn></mfrac></mrow></math></div>
+<div class="eq" id="e-shift"><math display="block" alttext="f_{\mathrm{max}\,G} - f_{\mathrm{res}} = \Gamma \tan\frac{\varphi}{2}"><mrow><msub><mi>f</mi><mrow><mi>max</mi><mspace width="0.2em"/><mi>G</mi></mrow></msub><mo>−</mo><msub><mi>f</mi><mi>res</mi></msub><mo>=</mo><mi>Γ</mi><mspace width="0.17em"/><mi>tan</mi><mspace width="0.17em"/><mfrac><mi>φ</mi><mn>2</mn></mfrac></mrow></math></div>
 <p>On the instruments tested, φ varies from about −8° at 5 MHz to about −28° at 45 MHz.</p>
 
 <h3 id="s-gate">Validity limits of the fit</h3>
