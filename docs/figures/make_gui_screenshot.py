@@ -156,7 +156,7 @@ def main():
         status(Constants.environment + row)
         if hour == REFERENCE:
             win._toggle_reference()
-            win._set_nscale(True)
+            win.ui.pButton_NScale.setChecked(True)
     last = run[-1][1] * 1e6
     for plot in (win._plt2, win._pltD, win._plt4):
         plot.setXRange(last - VIEW_S * 1e6, last, padding=0.02)
