@@ -1236,7 +1236,6 @@ Open, postponed by Marco to a later development (2026-12-18):
   10 MHz crystal have been seen and must be planned for.
 
 Small open points, carried on 2026-12-23 from the retired `docs/SESSION_PROMPT.md`, not re-checked unless said:
-- `software/openQCM/firmware_update/` still ships the `0.1.5` image of 2022; two older `.hex` are in `software/`. To be decided with Marco.
 - The baseline `polyfit` exists in three copies: `Multiscan.py`, `Serial.py`, `Calibration.py` (checked 2026-12-23).
 - Zeros are pushed to the plots during the multiscan warm-up.
 - The sidebar needs 298 px (306 with the style sheet), measured on the real platform on 2026-09-01; the 435 px of earlier notes came

@@ -5,6 +5,11 @@ Conventional Commits. Versions are marked by Git tags.
 
 ## [Unreleased] — `main`
 
+### Firmware — old images out of `software/` (2026-12-23)
+
+`software/` ships the two `0.1.5e` images only. The image of `0.1.5` (there twice, identical) and the release image of `0.1.5a` are in
+`archive/firmware/`. The updater is not affected: it takes the file named after `Constants.FW_VERSION`.
+
 ### Docs — README (2026-12-23)
 
 `0c5db96`: a pointer to the paper, the data and the branch `impedance-analysis`. `eca441d`: the README still gave D as the band / 10⁶ Hz and
