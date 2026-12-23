@@ -20,6 +20,12 @@ sensor temperature and logs everything to CSV.
 <p align="center"><sub>Multiscan run, five overtones of a 5 MHz sensor in air, TEC at 25.00 °C, <b>SET REF</b> and
 <b>N-SCALE</b> on: frequency shifts Δf<sub>n</sub>/n and dissipation shifts over 7 min.</sub></p>
 
+> **Paper, data and impedance analysis** are on the branch
+> [`impedance-analysis`](https://github.com/openQCM/openqcm-next/tree/impedance-analysis), where frequency and dissipation come from the electrical admittance of the crystal:
+> [manuscript (draft)](https://github.com/openQCM/openqcm-next/blob/impedance-analysis/research/paper/arxiv/main.pdf),
+> [measurements and analyses](https://github.com/openQCM/openqcm-next/tree/impedance-analysis/research). The first release, `1.0.0`, will come from that branch.
+> How to cite: [`CITATION.cff`](CITATION.cff).
+
 The README is written for two readers: whoever **uses** the instrument (§ 1–5) and whoever
 **reads or modifies** the code (§ 6–9).
 
@@ -473,9 +479,10 @@ put it aside before pulling: `git stash push software/openQCM/config.txt`, `git 
 run without the TEC controller; `openQCM_Next_SerialNumber/` writes the board identification number to
 EEPROM once per board. Datasheets of the main components are in [`docs/datasheet/`](docs/datasheet/).
 
-**Branches.** `main` is the production line. `impedance-analysis` is experimental: it publishes
-frequency and dissipation from the conductance spectrum *G*(*f*) obtained by inverting the divider of
-§ 2 with magnitude and phase.
+**Branches.** `main` publishes frequency and dissipation from the amplitude of the sweep.
+[`impedance-analysis`](https://github.com/openQCM/openqcm-next/tree/impedance-analysis) publishes them from the conductance spectrum *G*(*f*), obtained by
+inverting the divider of § 2 with magnitude and phase. The two *Dissipation* columns are not comparable. Changes pass between the
+two by cherry-pick, never by merge: see [`HANDOFF.md`](HANDOFF.md).
 
 ## 10. Limits of the measurement
 
