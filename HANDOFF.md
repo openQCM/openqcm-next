@@ -18,8 +18,8 @@ behaviour, no change to raw data, `research/paper/` and the study folders it cit
 |---|---|---|
 | 1 | indexes `docs/README.md`, `research/README.md`, `firmware/README.md`; `CITATION.cff`; the two untracked studies out of the repository | done 2026-12-23 |
 | 2 | superseded material to `archive/` (index in `archive/README.md`); method notes to `docs/impedance-analysis/`, the open plan to `docs/internal/`; finished working notes and `docs/SESSION_PROMPT.md` out of the repository, copies in `~/Documents/openqcm-next-archive/working-notes/`; `LEGGIMI.md` translated | done 2026-12-23 |
-| 3 | README of this branch, for the two readers; on `main` a pointer to the paper and the data | to do |
-| 4 | one page on the method, datalog format, developer guide, `ALGORITHM.md` aligned with `impedanceChain.py`, research environment | to do |
+| 3 | README of this branch, for the two readers; the method is now in `docs/impedance-analysis/METHOD.md`, the architecture in `docs/guide/development.md`; on `main` a pointer to the paper and the data | done 2026-12-23 |
+| 4 | `METHOD.md` and the developer guide reviewed, datalog format, `ALGORITHM.md` aligned with `impedanceChain.py`, research environment | to do |
 | 5 | README of every study on one model; full datalog of 2024-05-29 | to do |
 | 6 | after 1.0.0: duplicated icons, old `.hex`, `VERIFICATION_1.0.0.md`, main branch of the repository, tag and Zenodo DOI | to do |
 
@@ -841,13 +841,13 @@ MAG/PHASE signals (software post-processing; same firmware/protocol as the class
   `fit_admittance.py`'s figures, both loaded on use.
 - `docs/impedance-analysis/`: method documentation, `ALGORITHM.md` first; the earlier descriptions (`conductance-calculation.md`,
   `openQCM_Next_G_Impedance_Analysis.md`, 3 PDFs) are in `archive/method/`.
-- `README.md` § "Impedance Measurement Method" (2026-09-29): the public summary of the method, divider to
-  D, with the experimental fit; figures in `docs/impedance-analysis/figures/method/` (circuit SVG drawn by
+- `docs/impedance-analysis/METHOD.md` (2026-12-23, before a section of `README.md`): the public summary of the method, divider to
+  D, with the three methods; figures in `docs/impedance-analysis/figures/method/` (circuit SVG drawn by
   hand; the measured-sweep SVG from `make_conductance_figure.py`, 5th overtone in air, `air_1/g5` of the
   2026-09-11 dumps). ⚠️ Keep it in step with `ALGORITHM.md`: a change of estimator, gate or phase rule
-  changes that section too.
+  changes that page too.
 - **Software architecture diagrams** (2026-09-30): `docs/figures/software_blocks.svg` (the multiprocessing pipeline,
-  simplified) and `docs/figures/software_architecture.svg` (detailed), drawn by hand from the code, shown in the README's Architecture section. ⚠️ Redraw it if the process/queue/Worker structure changes;
+  simplified) and `docs/figures/software_architecture.svg` (detailed), drawn by hand from the code, shown in the README and in `docs/guide/development.md`. ⚠️ Redraw it if the process/queue/Worker structure changes;
   note that `ParserProcess` holds queues only and the `Worker` runs in the GUI process.
 - **Hardware references in the repo** (2026-09-29): `docs/schematic/openQCM_NEXT_A4.pdf` (one sheet, readable;
   netlist identical to the original `openQCM_NEXT-MAIN_schematic.PDF`), since 2026-12-22 the as-built KiCad project,

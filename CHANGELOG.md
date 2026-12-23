@@ -5,6 +5,16 @@ Conventional Commits. Versions are marked by Git tags.
 
 ## [Unreleased] — `impedance-analysis`
 
+### Docs — README for two readers (2026-12-23)
+
+Third phase of the reorganisation, documents only.
+
+- `eed5e92`: the README is an entry point for who uses, changes, studies or cites the project, 580 → 180 lines. The method moves to
+  `docs/impedance-analysis/METHOD.md`, the architecture and the file tree to `docs/guide/development.md`. Corrected: the phase-shifted Lorentzian
+  is the default method (the README said "optional" and "experimental" elsewhere), its angle is not the same in air and in liquid, the datalog names.
+  The table of the tags and the roadmap are gone: they are in this file and in HANDOFF §5.
+- The README says that this version has been run on macOS only and not yet in liquid (`docs/VERIFICATION_1.0.0.md`, B6 and C).
+
 ### Docs — superseded material to `archive/`, working notes out (2026-12-23)
 
 Second phase of the reorganisation. Files moved with `git mv`, unchanged; references in separate commits. No change of behaviour, no data
