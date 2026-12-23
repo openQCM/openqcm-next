@@ -24,7 +24,7 @@ a low-cost gain and phase detector.
 
 | You want to | Go to |
 |---|---|
-| **use the instrument** | [Install](#install), then the [user manual](docs/guide/user-manual.md); in short: [Use](#use), [Output data](#output-data) |
+| **use the instrument** | [Install](#install), then the [user manual](docs/guide/user-manual.md) ([PDF](docs/guide/openQCM_NEXT_Software_User_Manual_v1.0.0-rc.1.pdf)); in short: [Use](#use), [Output data](#output-data) |
 | **understand or change the software** | [developer guide](docs/guide/development.md) |
 | **flash or change the firmware** | [`firmware/README.md`](firmware/README.md) |
 | **understand the measurement** | [measurement method](docs/impedance-analysis/METHOD.md), then the [algorithm reference](docs/impedance-analysis/ALGORITHM.md) |

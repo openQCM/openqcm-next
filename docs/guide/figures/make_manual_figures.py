@@ -19,7 +19,10 @@ then in water, and its sweeps go through the real program:
 
 It works in a temporary folder: config.txt, the peak files, logged_data/ and the saved
 preferences of the user are not touched. Run it on a normal desktop session (the offscreen
-platform of Qt has no fonts); no window is shown. About two minutes.
+platform of Qt has no fonts); no window is shown. About one minute.
+
+Marks and boxes on the pictures use the blue of the interface; the captions in the manual explain the numbers, so
+the two must change together.
 """
 
 import glob
@@ -42,8 +45,8 @@ import numpy as np                                        # noqa: E402
 PORT = "Simulated instrument"
 START = "2026-12-23 10:00:00"    # local time of the simulated START
 CYCLE_S = 8.0                    # one cycle of the five overtones
-WATER_S = 12 * 60                # the water arrives this long after START
-END_S = 30 * 60
+WATER_S = 6 * 60                 # the water arrives this long after START
+END_S = 15 * 60
 N = np.array([1, 3, 5, 7, 9])
 F_AIR = np.array([5000550., 14979340., 24958966., 34937350., 44917144.])
 GAMMA_AIR = np.array([25., 27., 50., 72., 111.])          # Hz
@@ -54,6 +57,7 @@ C0 = 14e-12                      # F, crystal and leads. Chosen so that in water
 R17 = 52.3                       # ohm, series resistor of the divider
 ADC = 3.3 / 4096
 NOISE_COUNTS = 0.15              # rms of a point, after the average of the board
+BLUE = "#008EC0"                 # accent of the interface, openQCM/ui/theme.py
 
 
 def counts(f, f_res, gamma, rng, noise=NOISE_COUNTS):
@@ -137,34 +141,80 @@ def main():
             app.processEvents()
             time.sleep(0.02)
 
-    def save(widget, name):
-        settle()
-        image = widget.grab().toImage()
-        image.setDevicePixelRatio(1.)
-        path = os.path.join(OUT, name)
-        print("wrote", name, image.width(), "x", image.height(), image.save(path))
-
-    def save_numbered(window, places, name):
-        """The window with a numbered mark on the top left corner of each widget of `places`."""
-        settle()
-        picture = window.grab()
-        painter = QtGui.QPainter(picture)
-        painter.setRenderHint(QtGui.QPainter.Antialiasing)
-        font = painter.font()
-        font.setPixelSize(20)
-        font.setBold(True)
-        painter.setFont(font)
-        for number, (widget, dx, dy) in enumerate(places, 1):
-            corner = widget.mapTo(window, QtCore.QPoint(0, 0))
-            disc = QtCore.QRectF(corner.x() + dx, corner.y() + dy, 32, 32)
-            painter.setPen(QtGui.QPen(QtCore.Qt.white, 2))
-            painter.setBrush(QtGui.QColor("#c62828"))
-            painter.drawEllipse(disc)
-            painter.drawText(disc, QtCore.Qt.AlignCenter, str(number))
-        painter.end()
+    def write(picture, name):
         image = picture.toImage()
         image.setDevicePixelRatio(1.)
         print("wrote", name, image.width(), "x", image.height(), image.save(os.path.join(OUT, name)))
+
+    def canvas(width, height):
+        """An empty white picture at the resolution of the screenshots."""
+        picture = QtGui.QPixmap(int(width * 2), int(height * 2))
+        picture.setDevicePixelRatio(2.)
+        picture.fill(QtCore.Qt.white)
+        return picture
+
+    def mark(picture, marks, frames=()):
+        """Draw rounded frames, then numbered marks. A mark is (number, x of the centre, y)."""
+        painter = QtGui.QPainter(picture)
+        painter.setRenderHint(QtGui.QPainter.Antialiasing)
+        font = QtGui.QFont("Arial")
+        font.setPixelSize(15)
+        font.setBold(True)
+        painter.setFont(font)
+        painter.setPen(QtGui.QPen(QtGui.QColor(BLUE), 2.5))
+        for frame in frames:
+            painter.drawRoundedRect(QtCore.QRectF(frame), 7, 7)
+        painter.setBrush(QtCore.Qt.white)
+        for number, x, y in marks:
+            disc = QtCore.QRectF(x - 12, y - 12, 24, 24)
+            painter.drawEllipse(disc)
+            painter.drawText(disc, QtCore.Qt.AlignCenter, str(number))
+        painter.end()
+        return picture
+
+    def save(widget, name, marks=()):
+        settle()
+        write(mark(widget.grab(), marks), name)
+
+    def place(window, widget, item=None):
+        """Rectangle of a widget, or of a plot inside a graphics view, in the coordinates of the window."""
+        rect = widget.rect()
+        if item is not None:
+            rect = widget.mapFromScene(item.sceneBoundingRect()).boundingRect()
+        return QtCore.QRect(widget.mapTo(window, rect.topLeft()), rect.size())
+
+    def card(widget, rows):
+        """A card of the sidebar with its marks in a white margin on the right, one per (number, widget)."""
+        settle()
+        picture = canvas(widget.width() + 38, widget.height())
+        painter = QtGui.QPainter(picture)
+        painter.drawPixmap(0, 0, widget.grab())
+        painter.end()
+        return mark(picture, [(number, widget.width() + 18, place(widget, child).center().y()) for number, child in rows])
+
+    def side_by_side(pictures, titles, name, gap=22):
+        """Pictures in one row, each under its title."""
+        size = [(p.width() / p.devicePixelRatio(), p.height() / p.devicePixelRatio()) for p in pictures]
+        out = canvas(sum(w for w, _ in size) + gap * (len(size) - 1) + 2, max(h for _, h in size) + 28)
+        painter = QtGui.QPainter(out)
+        font = QtGui.QFont("Arial")
+        font.setPixelSize(14)
+        font.setBold(True)
+        painter.setFont(font)
+        x = 0
+        for picture, title, (w, _) in zip(pictures, titles, size):
+            painter.drawText(QtCore.QPointF(x + 6, 17), title)
+            painter.drawPixmap(QtCore.QPointF(x, 28), picture)
+            x += w + gap
+        painter.end()
+        write(out, name)
+
+    states = []
+
+    def keep_state():
+        """Keep the left part of the status bar, with the state and the message."""
+        settle()
+        states.append(ui.statusBarFrame.grab(QtCore.QRect(0, 0, 560, ui.statusBarFrame.height())))
 
     boxes = []
 
@@ -184,6 +234,19 @@ def main():
     show_hidden(win)
     ui = win.ui
     save(win, "main_window_start.png")
+    group = ui.groupConnection
+    picture = canvas(group.width() + 38, group.height() + 16)
+    painter = QtGui.QPainter(picture)
+    painter.drawPixmap(0, 0, group.grab())
+    painter.end()
+    write(mark(picture, [(1, group.width() + 18, place(group, ui.cBox_Port).center().y())]
+               + [(n, place(group, button).center().x(), group.height() + 2)
+                  for n, button in ((2, ui.pButton_Refresh), (3, ui.pButton_Connect))]), "serial_connection.png")
+    menus = [ui.menuFile, ui.menuView, win._act_theme_light.associatedWidgets()[0], ui.menuTools, ui.menuHelp]
+    for menu in menus:
+        menu.ensurePolished()
+        menu.resize(menu.sizeHint())
+    side_by_side([menu.grab() for menu in menus], ["File", "View", "View > Theme", "Tools", "Help"], "menus.png")
 
     # what Connect does to the window, without a board
     def connect():
@@ -200,6 +263,7 @@ def main():
         win._set_status("standby", "Standby")
         win._set_message("connected to {} (exclusive)".format(PORT))
     connect()
+    keep_state()
 
     # ------------------------------------------------------------- Peak Detection
     f_wide = Constants.calibration_readFREQ.astype(float)
@@ -224,6 +288,7 @@ def main():
         parser.add6([0, 0, k, 0, None, None])
         win._update_plot()
     save(win, "peak_detection_running.png")
+    keep_state()
     corrected_mag, corrected_phase = process.baseline_correction(f_wide, wide_mag, wide_phase)
     fundamental = process.peak_detection_qcm_fundamental(f_wide, corrected_mag, corrected_phase)
     overtones = process.peak_detection_qcm_overtones(f_wide, corrected_mag, corrected_phase, fundamental)
@@ -237,6 +302,7 @@ def main():
     parser.add2(corrected_phase)
     parser.add5([0, 0])
     win._update_plot()
+    keep_state()
     alive[0] = False
     save(boxes[-1], "peak_detection_result.png")
     boxes[-1].close()
@@ -249,13 +315,18 @@ def main():
         cls.show = show_hidden
     win._open_peak_data_view()
     win._peak_data_view.resize(1100, 720)
-    save(win._peak_data_view, "peak_data_view.png")
+    save(win._peak_data_view, "peak_data_view.png", [(1, 852, 14), (2, 258, 137), (3, 438, 137), (4, 396, 548), (5, 396, 474)])
     win._peak_data_view.close()
 
     # ----------------------------------------------------------------- Multiscan
-    ui.cBox_Source.setCurrentIndex(SourceType.multiscan.value)
+    cards = []
+    for mode in (SourceType.calibration, SourceType.serial, SourceType.multiscan):
+        ui.cBox_Source.setCurrentIndex(mode.value)
+        settle()
+        rows = [(1, ui.cBox_Source), (2, ui.cBox_Speed), (3, ui.overtoneBtn_F0), (4, ui.cBox_Estimator)]
+        cards.append(card(ui.groupSetup, [row for row in rows if row[1].isVisible()]))
+    side_by_side(cards, ["Peak Detection", "Single Measurement", "Multiscan Measurement"], "measurement_setup.png")
     ui.cBox_Port.setEnabled(False)
-    save(ui.groupSetup, "measurement_setup.png")
     win.Temperature_Control_ON()
     win.start()
     win._timer_plot.stop()
@@ -287,6 +358,9 @@ def main():
             process._parser6.add6([process._err1, process._err2, k, 0, i, process._data_status, 0])
             process._err1 = process._err2 = 0
             win._update_plot()
+        if k == 3:
+            keep_state()
+    keep_state()
     print("simulated %d cycles in %.0f s" % (cycles, time.time() - began))
     for i in range(5):
         f = win.worker.get_F_values_buffer(i)
@@ -294,12 +368,42 @@ def main():
         true_f, true_g = state(END_S)
         print("n=%d  f err %+.1f Hz   Gamma %.0f (true %.0f)" % (
             N[i], f[0] - true_f[i], d[0] * 1e-6 * f[0] / 2, true_g[i]))
-    right = ui.groupSetup.width() - 40
-    save_numbered(win, [(ui.menuBar, 330, 0), (ui.groupConnection, right, 4), (ui.groupSetup, right, 4),
-                        (ui.groupTempPID, right, 4), (ui.groupPlotControls, right, 4), (ui.pButton_Start, 10, 4),
-                        (ui.centerTabs.tabBar(), 165, 0), (ui.plt, 10, 6), (ui.pltB, 10, 6), (ui.pltD, 10, 6),
-                        (ui.impedancePanel, 110, 0), (ui.statusBarFrame, 700, 2)], "main_window.png")
-    save(ui.groupTempPID, "temperature_card.png")
+    settle()
+    frequency, second = [next(g for g in win.findChildren(QtWidgets.QGroupBox) if g.title().startswith(title))
+                         for title in ("Frequency (Hz)", "Bandwidth")]
+    frames = [place(win, w) for w in (ui.groupConnection, ui.groupSetup, ui.groupTempPID, ui.groupPlotControls)]
+    frames += [place(win, ui.lblLogFile).united(place(win, ui.pButton_Start)), place(win, ui.centerTabs.tabBar()),
+               place(win, ui.plt, win._plt0), place(win, ui.plt, win._plt4),
+               place(win, frequency).united(place(win, ui.pltB)), place(win, second).united(place(win, ui.pltD)),
+               place(win, ui.impedancePanel), place(win, ui.statusBarFrame)]
+    marks = [(n, f.right() - 22, f.top() + 1) for n, f in enumerate(frames, 1)]
+    marks[4] = (5, frames[4].right() - 22, place(win, ui.pButton_Start).center().y())
+    marks[5] = (6, frames[5].right(), frames[5].center().y())
+    marks[11] = (12, 800, frames[11].center().y())
+    write(mark(win.grab(), marks, frames), "main_window.png")
+    write(card(ui.groupTempPID, [(1, ui.label_Temperature_state), (2, ui.pButton_TEC_Reset),
+                                  (3, ui.doubleSpinBox_Temperature), (4, ui.indicator_temperature)]),
+          "temperature_card.png")
+
+    menu = win._plot_menu.build_menu(win._plt2)
+    menu.ensurePolished()
+    menu.resize(menu.sizeHint())
+    write(menu.grab(), "plot_context_menu.png")
+    win._toggle_cursors_for(win._plt2, True)
+    cursors = win._plot_cursors[win._plt2]
+    origin = win.worker.get_time_values_buffer(0)
+    origin = np.nanmin(origin[np.isfinite(origin) & (origin > 0)])
+    cursors["c1"].setValue(origin + 200e6)
+    cursors["c2"].setValue(origin + 680e6)
+    save(ui.pltB, "cursors.png")
+    win._toggle_cursors_for(win._plt2, False)
+    height = states[0].height() / 2
+    out = canvas(600, 5 * (height + 6))
+    painter = QtGui.QPainter(out)
+    for row, picture in enumerate(states):
+        painter.drawPixmap(QtCore.QPointF(40, row * (height + 6)), picture)
+    painter.end()
+    write(mark(out, [(row + 1, 16, row * (height + 6) + height / 2) for row in range(5)]), "status_bar.png")
 
     win._open_raw_data_view()
     win._open_impedance_data_view()
@@ -313,9 +417,10 @@ def main():
         app.processEvents()
         time.sleep(0.02)
     win._update_tec_current_view()
-    save(win._raw_data_view, "raw_data_view.png")
-    save(win._impedance_data_view, "impedance_data_view.png")
-    save(win._window_fit, "impedance_fit.png")
+    save(win._raw_data_view, "raw_data_view.png", [(1, 548, 20), (2, 622, 47), (3, 300, 150), (4, 600, 156), (5, 687, 492)])
+    save(win._impedance_data_view, "impedance_data_view.png", [(1, 548, 20), (2, 692, 46), (3, 527, 152), (4, 396, 180), (5, 640, 520)])
+    save(win._window_fit, "impedance_fit.png",
+         [(1, 88, 22), (2, 636, 122), (3, 640, 368), (4, 640, 508), (5, 1140, 122), (6, 34, 690)])
     save(win._tec_current_view, "tec_current.png")
     save(win._pid_control, "pid_control.png")
 
@@ -324,7 +429,8 @@ def main():
     view.load(log)
     view.show()
     view.btn_analysis.setChecked(True)
-    save(view, "datalog_view.png")
+    save(view, "datalog_view.png", [(1, 462, 38), (2, 24, 169), (3, 38, 197), (4, 575, 52), (5, 96, 268), (6, 126, 478),
+                                    (7, 683, 478), (8, 916, 228)])
     with open(log) as handle:
         lines = handle.read().splitlines()
     print(os.path.basename(log), len(lines) - 1, "rows")

@@ -3,7 +3,7 @@
 | You want to | Read |
 |---|---|
 | install and start the software | [`README.md`](../README.md), sections "Install" and "Use" |
-| use the software, step by step | [`guide/user-manual.md`](guide/user-manual.md) |
+| use the software, step by step | [`guide/user-manual.md`](guide/user-manual.md), or the [PDF](guide/openQCM_NEXT_Software_User_Manual_v1.0.0-rc.1.pdf) made from it by [`guide/build_manual_pdf.py`](guide/build_manual_pdf.py) |
 | understand or change the code | [`guide/development.md`](guide/development.md) |
 | flash or change the firmware | [`firmware/README.md`](../firmware/README.md) |
 | understand the measurement | [`impedance-analysis/METHOD.md`](impedance-analysis/METHOD.md), then [`ALGORITHM.md`](impedance-analysis/ALGORITHM.md) |
