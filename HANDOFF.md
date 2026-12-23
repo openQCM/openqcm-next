@@ -19,7 +19,7 @@ behaviour, no change to raw data, `research/paper/` and the study folders it cit
 | 1 | indexes `docs/README.md`, `research/README.md`, `firmware/README.md`; `CITATION.cff`; the two untracked studies out of the repository | done 2026-12-23 |
 | 2 | superseded material to `archive/` (index in `archive/README.md`); method notes to `docs/impedance-analysis/`, the open plan to `docs/internal/`; finished working notes and `docs/SESSION_PROMPT.md` out of the repository, copies in `~/Documents/openqcm-next-archive/working-notes/`; `LEGGIMI.md` translated | done 2026-12-23 |
 | 3 | README of this branch, for the two readers; the method is now in `docs/impedance-analysis/METHOD.md`, the architecture in `docs/guide/development.md`; on `main` a pointer to the paper and the data | done 2026-12-23 |
-| 4 | `METHOD.md` and the developer guide reviewed, datalog format, `ALGORITHM.md` aligned with `impedanceChain.py`, research environment | to do |
+| 4 | `METHOD.md` and the developer guide reviewed, datalog format, `ALGORITHM.md` aligned with `impedanceChain.py`, research environment | done 2026-12-23 |
 | 5 | README of every study on one model; full datalog of 2024-05-29 | to do |
 | 6 | after 1.0.0: duplicated icons, old `.hex`, `VERIFICATION_1.0.0.md`, main branch of the repository, tag and Zenodo DOI | to do |
 

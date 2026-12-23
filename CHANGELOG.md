@@ -5,6 +5,20 @@ Conventional Commits. Versions are marked by Git tags.
 
 ## [Unreleased] — `impedance-analysis`
 
+### Docs — algorithm reference, datalog format, research environment, developer guide (2026-12-23)
+
+Fourth phase of the reorganisation, documents only. 137 tests OK (1 skipped).
+
+- `50912db`: `ALGORITHM.md` aligned with `impedanceChain.py` and `lorentzian.py`; section numbers unchanged. The worked example (§11) was computed on
+  the samples of the file without the smoothing of the instrument: it has both columns now. On that sweep the default method gives
+  f_res 4 998 023.32 Hz, Γ 979.25 Hz, D 391.86 · 10⁻⁶.
+- `02555dc`: `software/docs/DATA_FORMAT_datalog.md`, new: names, columns, units, how to read the files, what older ones hold. `Relative_time` starts from
+  the first averaged values, about a minute after START; the README said from the start of the run.
+- `411d8ff`: the research scripts need the environment of the software plus pandas 1.4.2. The scripts of the manuscript need neither PyQt nor pyserial.
+- `3ac6e2a`: developer guide, one measurement followed through the code and the steps to add a method.
+- Seen, not changed: some comments of the code are out of date (`impedanceChain.py`: a legacy D "is not main's number", the damped-load branch "is not
+  validated"; `lorentzian.py`: "argmax (the standard)", φ "the same in air and in liquid").
+
 ### Docs — README for two readers (2026-12-23)
 
 Third phase of the reorganisation, documents only.
