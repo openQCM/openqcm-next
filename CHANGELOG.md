@@ -5,11 +5,11 @@ Conventional Commits. Versions are marked by Git tags.
 
 ## [Unreleased] — `main`
 
-### Docs — README, main window with a simulated air → water step (2026-12-23)
+### Docs — README, main window going from air to water (2026-12-23)
 
-`c3783df`: `screenshot_multiscan.png` showed 7 min of drift in air. It now shows five overtones going from air to water, with simulated data, and
-the caption says so. `docs/figures/make_gui_screenshot.py` makes it again without an instrument: the sweeps come from a model, the
-processing and the window are the ones of the program. No file under `software/` changes.
+`screenshot_multiscan.png` showed 7 min of drift in air. It now shows the run of 2026-09-11 (board 1920, five overtones) from air to water,
+recorded data replayed in the real window by `docs/figures/make_gui_screenshot.py`: F and D of the amplitude method, D as band / F in ppm.
+`3c4fe73`; `c3783df`, a first version with simulated data, is replaced. No file under `software/` changes.
 
 ### Firmware — old images out of `software/` (2026-12-23)
 
