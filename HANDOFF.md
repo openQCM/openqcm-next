@@ -830,7 +830,7 @@ Keep it aligned when a constant of § 9's table, the protocol or the chain chang
   anaconda base Python (numpy 1.21, `np.int` in `savitzky_golay`) and the dump directory as argument,
   `~/Documents/openqcm-next-data_20260911` (2026-09-11 air/water/IPA, firmware 0.1.5c). A change of the
   chain or of a constant means regenerating them and updating the table of § 7.5.
-- **`screenshot_multiscan.png`** (2026-12-23): the 2026-09-11 run (board 1920), from air to the end of water, replayed without a
+- **`screenshot_multiscan.png`** (2026-12-23): the 2026-09-11 run (board 1920), the 20 min around air → water, replayed without a
   board. `docs/figures/make_gui_screenshot.py <dump directory>` sends the datalog of the amplitude method (band / F in ppm, as main
   publishes it) and the raw sweeps in water to the real `Worker` and `MainWindow`, in a temporary folder; about 10 s, on a desktop
   session, same dump directory as fig1–fig5. Run it again when the main window changes.

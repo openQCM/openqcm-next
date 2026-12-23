@@ -7,9 +7,9 @@ Conventional Commits. Versions are marked by Git tags.
 
 ### Docs — README, main window going from air to water (2026-12-23)
 
-`screenshot_multiscan.png` showed 7 min of drift in air. It now shows the run of 2026-09-11 (board 1920, five overtones) from air to water,
+`screenshot_multiscan.png` showed 7 min of drift in air. It now shows 20 min of the run of 2026-09-11 (board 1920, five overtones), around air → water,
 recorded data replayed in the real window by `docs/figures/make_gui_screenshot.py`: F and D of the amplitude method, D as band / F in ppm.
-`3c4fe73`; `c3783df`, a first version with simulated data, is replaced. No file under `software/` changes.
+`3c4fe73`; `c3783df`, a first version with simulated data, is replaced; `c07b03b`: 20 min instead of the whole hour. No file under `software/` changes.
 
 ### Firmware — old images out of `software/` (2026-12-23)
 
