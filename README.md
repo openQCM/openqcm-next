@@ -513,7 +513,7 @@ openqcm-next/
 ├── docs/
 │   ├── figures/                    README figures and their generator
 │   └── datasheet/                  AD8302, AD9851, AD5251/52, MTD415T, Teensy 4.0
-├── research/peak-detection/        peak-detection prototypes
+├── archive/                        superseded firmware, prototypes and plans
 ├── CHANGELOG.md                    change history
 └── HANDOFF.md                      developer notes
 ```
