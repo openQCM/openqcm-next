@@ -12,6 +12,15 @@ software sweeps the sensor's resonances, tracks the resonance frequency *f*<sub>
 dissipation of the fundamental and of the odd overtones *n* = 3, 5, 7, 9 in real time, controls the
 sensor temperature and logs everything to CSV.
 
+<p align="center">
+  <img src="docs/figures/screenshot_multiscan.png"
+       alt="Main window during a multiscan run in air, water and isopropanol: sidebar with connection, measurement setup, temperature and plot controls; amplitude sweeps of the five overtones in isopropanol and temperature at the top; frequency shifts divided by n and dissipation shifts of the five overtones, with a step at each change of medium, and readout cards"
+       width="900">
+</p>
+<p align="center"><sub>Five overtones of a 5 MHz sensor in air, water and isopropanol, TEC at 25 °C: measured data, the run of 2026-09-11 on board 1920 replayed in the window.
+<b>SET REF</b> (in air) and <b>N-SCALE</b> on: Δf<sub>n</sub>/n and ΔD<sub>n</sub>, the shifts of <a href="#75-response-to-liquid-loading">Fig. 5</a>.
+Made with <a href="docs/figures/make_gui_screenshot.py"><code>make_gui_screenshot.py</code></a>.</sub></p>
+
 > **Paper, data and impedance analysis** are on the branch
 > [`impedance-analysis`](https://github.com/openQCM/openqcm-next/tree/impedance-analysis), where frequency and dissipation come from the electrical admittance of the crystal:
 > [manuscript (draft)](https://github.com/openQCM/openqcm-next/blob/impedance-analysis/research/paper/arxiv/main.pdf),
