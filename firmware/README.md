@@ -9,7 +9,7 @@ Arduino sketches for the Teensy 4.0 of the openQCM NEXT. One folder per version;
 | [`openQCM_Next_py_0.1.5e_teensy/`](openQCM_Next_py_0.1.5e_teensy/) | every openQCM NEXT: the production firmware |
 | [`openQCM_Next_py_0.1.5e_TEST_teensy/`](openQCM_Next_py_0.1.5e_TEST_teensy/) | one prototype board **without the temperature control section**. Not for a normal instrument: the temperature it reports is simulated |
 | [`openQCM_Next_SerialNumber/`](openQCM_Next_SerialNumber/) | writing the identification number of the board in the EEPROM, once per board, before the production firmware |
-| [`../archive/firmware/`](../archive/firmware/) | `0.1.5a` to `0.1.5d`, with their `_TEST_` variants: superseded, kept because existing data were acquired with them |
+| [`../archive/firmware/`](../archive/firmware/) | `0.1.5a` to `0.1.5d`, with their `_TEST_` variants, and the compiled image of `0.1.5`: superseded, kept because existing data were acquired with them |
 
 ## Versions
 
@@ -24,7 +24,7 @@ MCP9808 sensor and of the fan.
 | `0.1.5c` | 2026-08-31 | command `Q`: ends the sweep in progress | none |
 | `0.1.5b` | 2026-08-31 | command `S`: identification number of the board | none |
 | `0.1.5a` | 2024-02-19 | digital potentiometer value from 180 to 240, for lower noise | not measured |
-| `0.1.5` | 2022-11-14 | first version of this list; its source is in the git history only (commit `ca4306e`) | |
+| `0.1.5` | 2022-11-14 | first version of this list; its source is in the git history only (commit `ca4306e`), its image in `archive/firmware/` | |
 
 **Data acquired up to `0.1.5d`** also have an uneven frequency step: the real step is not 1 Hz but 0.93 or 1.40 Hz on
 the fundamental, and up to 3.73 Hz on the 7th and 9th overtones. The mean step is 1 Hz, so the axis does not drift.
