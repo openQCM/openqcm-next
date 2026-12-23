@@ -167,8 +167,7 @@ connection and offers the update. The images and the Teensy loaders for macOS an
    - *Multiscan Measurement*: all detected overtones, one after the other, in a continuous cycle
      (≈ 8 s per 5-overtone cycle).
    - *Single Measurement*: one overtone, chosen with the F0…F9 selector (≈ 2 s per sweep).
-   - *Sampling interval*: **Default** writes one datalog row per cycle; **10 / 30 / 60 s** write one
-     row per interval with the mean of the cycles it contains.
+   - One datalog row is written per cycle (*Multiscan*) or per sweep (*Single*).
 5. **START.** The first 8 sweeps of each overtone fill the averaging buffer (§ 7.3); published
    values start after them. **STOP** ends the run and returns the port to the GUI immediately.
 
@@ -206,7 +205,7 @@ Datalogs are written to `software/logged_data/`, one file per run, named by star
 | `Relative_time` | s | time since START |
 | `Temperature` | °C | sensor temperature, robust mean |
 | `Frequency_k` | Hz | resonance frequency of the *k*-th detected peak (*k* = 0 → *n* = 1, 1 → 3, …) |
-| `Dissipation_k` | — | −0.3 dB bandwidth / 10⁶ Hz (§ 7.4) |
+| `Dissipation_k` | 10⁻⁶ (ppm) | −0.3 dB bandwidth / resonance frequency (§ 7.4) |
 
 **Single** — `YYYY-MM-DD_hh-mm-ss_F<n>.csv` (`F0` = fundamental, `F3` … `F9`): `Date, Time, Relative_time, Temperature,
 Resonance_Frequency, Dissipation`, same units.
@@ -334,13 +333,12 @@ a 1 Hz grid, the published frequency moves in steps of 1/6 Hz.
 
 ### 7.4 Published quantities
 
-$$f_n = \overline{f_r}^{\,\text{trim}}, \qquad D_n = \frac{\overline{\Delta f_{0.3\,\mathrm{dB}}}^{\,\text{trim}}}{10^6\ \mathrm{Hz}}$$
+$$f_n = \overline{f_r}^{\,\text{trim}}, \qquad D_n = \overline{\left(\frac{\Delta f_{0.3\,\mathrm{dB}}}{f_r}\right)}^{\,\text{trim}} \times 10^6\ \mathrm{ppm}$$
 
-The GUI shows *D*<sub>n</sub> × 10⁶, i.e. the band in Hz, labelled "ppm".
+The GUI and the datalog hold the same number, in ppm. Datalogs written before 2026-12-18 hold the band in Hz divided by 10⁶ instead.
 
-> *D*<sub>n</sub> is a **width index**, not the dimensionless *W*<sub>n</sub>/*f*<sub>n</sub> of § 1: it is not
-> normalised by *f*<sub>n</sub>, and the −0.3 dB width is measured on the dB magnitude of |*H*|, not as the
-> FWHM of the conductance. For one overtone it increases monotonically with the damping of the
+> *D*<sub>n</sub> is a **width index**, not the *W*<sub>n</sub>/*f*<sub>n</sub> = 1/*Q* of § 1: the −0.3 dB
+> width is measured on the dB magnitude of |*H*|, not as the FWHM of the conductance. For one overtone it increases monotonically with the damping of the
 > resonance and is the quantity to track over time; to compare overtones or instruments, use it as a
 > relative shift Δ*D*<sub>n</sub>.
 
@@ -489,7 +487,7 @@ two by cherry-pick, never by merge: see [`HANDOFF.md`](HANDOFF.md).
 - **Absolute frequency** follows the 125 MHz DDS reference, which is not calibrated: an error of
   *x* ppm moves every frequency by *x* ppm (25 ppm = 125 Hz at 5 MHz). **Frequency differences** within a
   run are not affected.
-- **Width.** *D*<sub>n</sub> is the −0.3 dB width of |*H*| in dB (§ 7.4). In heavily damped conditions the
+- **Width.** *D*<sub>n</sub> comes from the −0.3 dB width of |*H*| in dB (§ 7.4). In heavily damped conditions the
   resonance height drops to ~1 dB (Fig. 4, *n* = 9 in liquid) and the band covers a large fraction of
   the peak.
 - **Time resolution.** One value per overtone every cycle (≈ 8 s for five overtones, ≈ 2 s in single
