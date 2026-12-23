@@ -4118,7 +4118,7 @@ class MainWindow(QtGui.QMainWindow):
         D_n = 2*Gamma_n/(n*f0) already carries the overtone scaling through the
         resonance frequency, so dividing it again would give 2*Gamma/(n^2*f0),
         which nobody reports. The rule is written out in
-        research/qcm_overtone_normalization_note.md.
+        docs/impedance-analysis/qcm_overtone_normalization_note.md.
         """
         if not self._nscale:
             return 1.0
@@ -4128,7 +4128,7 @@ class MainWindow(QtGui.QMainWindow):
             # scaling through the resonance frequency, so dividing again gives
             # 2*Gamma/(n^2*f0), a quantity nobody reports. Gamma IS divided:
             # Johannsmann Eq. (12), dGamma/n = (f0/2)*dD. Frequency always is.
-            # research/qcm_overtone_normalization_note.md states the rule.
+            # docs/impedance-analysis/qcm_overtone_normalization_note.md states the rule.
             return 1.0
         return float(2 * int(index) + 1)
 

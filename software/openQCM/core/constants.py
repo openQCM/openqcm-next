@@ -529,7 +529,8 @@ class Constants:
 
     # (IMPEDANCE_PANEL_SHOW_FIT and IMPEDANCE_PANEL_FIT_GAMMA, the Taubin circle
     # overlay of the admittance locus, were removed on 2026-09-16 with the locus
-    # itself: the panel shows B(f) now. History in research/admittance-circle-fit/.)
+    # itself: the panel shows B(f) now. History in
+    # archive/research/admittance-circle-fit/.)
 
     # ---- per-overtone sweep and filter table ----
     # Sweep span (L*/R*, Hz), Savitzky-Golay window and spline factor for each

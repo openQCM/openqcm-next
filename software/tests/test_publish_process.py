@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """Headless tests of the published estimator inside the process and of the worker's
-side of the G/B message (T2 of docs/impedance-analysis/PLAN_psl_live_estimator.md).
+side of the G/B message (T2 of archive/plans/PLAN_psl_live_estimator.md).
 
     cd software && PYTHONPATH=. python -m unittest tests.test_publish_process -v
 

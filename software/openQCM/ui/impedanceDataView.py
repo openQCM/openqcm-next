@@ -40,7 +40,7 @@ kilohertz and the window is sized for air -- that side arrives as NaN and the
 view falls back to ``f_r ∓ Γ`` for it.
 
 **Since 2026-09-16 the published pair is normally the phase-shifted Lorentzian
-fit** (core/lorentzian.py, T2 of docs/impedance-analysis/PLAN_psl_live_estimator.md).
+fit** (core/lorentzian.py, T2 of archive/plans/PLAN_psl_live_estimator.md).
 When ``get_fit_G_buffer`` says the fit was published, f_r is the fit's f_res and Γ
 the fit's half width: the band is then drawn as ``f_r ± Γ`` -- symmetric in the
 model's own frame, which is what those two numbers mean -- with its edges read
