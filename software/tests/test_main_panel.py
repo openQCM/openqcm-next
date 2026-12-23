@@ -62,6 +62,7 @@ class DissipationTitleTests(unittest.TestCase):
         card = QtWidgets.QGroupBox()
 
         class Host(object):
+            _diss_shown = MainWindow._diss_shown
             _diss_quantity = MainWindow._diss_quantity
             _diss_axis_label = MainWindow._diss_axis_label
             _diss_axis_units = MainWindow._diss_axis_units

@@ -196,6 +196,13 @@ class LogStream:
             self._stream.flush()
 
 
+def is_legacy_run(worker):
+    """True if the run of `worker` measures with the "legacy" amplitude method,
+    whose D is the band / 1e6 and not a value in ppm."""
+    estimator = getattr(worker, "get_estimator", None)
+    return estimator is not None and estimator() == "legacy"
+
+
 class MainWindow(QtGui.QMainWindow):
     """The application window: UI state, plots, GUI-side serial link, TEC
     controls, and the Worker that runs the acquisition process."""
@@ -468,6 +475,8 @@ class MainWindow(QtGui.QMainWindow):
                              source = self._get_source(),
                              export_enabled = False,
                              estimator = self._get_estimator())
+        # the dissipation panel takes the quantity and the unit of this run
+        self._refresh_diss_labels()
         # say which method governs this run, in the System Log,
         # before the first sweep: the datalog's name will say it too
         if self._get_source() in (SourceType.multiscan, SourceType.serial):
@@ -965,7 +974,7 @@ class MainWindow(QtGui.QMainWindow):
         "lorentzian": "phase-shifted Lorentzian fit on G (fallback: maximum of G), "
                       "datalog *_multi.csv / *_F<n>.csv",
         "argmax": "maximum of G and half-height width, datalog *_multi_max.csv / *_F<n>_max.csv",
-        "legacy": "LEGACY maximum of the amplitude and -0.3 dB band (D = band / F, ppm), "
+        "legacy": "LEGACY maximum of the amplitude and -0.3 dB band (D = band / 1e6, shown in Hz), "
                   "datalog *_multi_legacy.csv / *_F<n>_legacy.csv",
     }
 
@@ -4122,7 +4131,9 @@ class MainWindow(QtGui.QMainWindow):
         """
         if not self._nscale:
             return 1.0
-        if channel == "D" and self._diss_mode == "D":
+        if channel == "D" and self._diss_shown() != "G":
+            # The amplitude band of a legacy run is not divided either, as on
+            # main, where N-SCALE acts on the frequency only.
             # ⚠️ D is NOT divided by n, and this is the whole point of the
             # selector. D_n = 2*Gamma_n/(n*f0) already carries the overtone
             # scaling through the resonance frequency, so dividing again gives
@@ -4145,10 +4156,12 @@ class MainWindow(QtGui.QMainWindow):
 
     def _dissipation_series(self, index, d_values, f_values,
                             d_reference=0.0, f_reference=0.0):
-        """The dissipation curve as it must be drawn: D in ppm, or Gamma in Hz.
+        """The dissipation curve as it must be drawn: D in ppm, or Gamma in Hz;
+        in a legacy run the amplitude band in Hz.
 
-        The buffers always carry **D in units of 1e-6** -- that is what the
-        datalog records, and the selector never changes it. Gamma is recovered
+        The buffers carry what the datalog records, and the selector never
+        changes it: **D in units of 1e-6**, or, in a legacy run, the band / 1e6
+        (main's D), drawn x1e6. Gamma is recovered
         here, exactly, from D and the resonance frequency measured in the same
         sweep:
 
@@ -4170,7 +4183,10 @@ class MainWindow(QtGui.QMainWindow):
         whether it divides at all depends on which quantity is on screen.
         """
         d = np.asarray(d_values, dtype=float)
-        if self._diss_mode == "G":
+        shown = self._diss_shown()
+        if shown == "legacy":
+            values, ref = d * 1e6, float(d_reference) * 1e6
+        elif shown == "G":
             f = np.asarray(f_values, dtype=float)
             values = d * 1e-6 * f / 2.0
             ref = (float(d_reference) * 1e-6 * float(f_reference) / 2.0
@@ -4182,9 +4198,16 @@ class MainWindow(QtGui.QMainWindow):
             values = values - ref
         return self._nscaled(index, values, channel="D")
 
+    def _diss_shown(self):
+        """What the dissipation panel holds: "legacy" (the amplitude band of a
+        legacy run, Hz) or the selector's choice, "D" (ppm) or "G" (Gamma, Hz)."""
+        if is_legacy_run(getattr(self, "worker", None)):
+            return "legacy"
+        return self._diss_mode
+
     def _diss_quantity(self):
         """Name of the quantity the dissipation panel shows: its plot title."""
-        return "Bandwidth \u0393" if self._diss_mode == "G" else "Dissipation"
+        return "Bandwidth \u0393" if self._diss_shown() == "G" else "Dissipation"
 
     def _diss_axis_label(self):
         """The dissipation axis caption, for the quantity and the scaling."""
@@ -4192,8 +4215,8 @@ class MainWindow(QtGui.QMainWindow):
         return ("%s / n" % base) if self._nscale_div(1, "D") != 1.0 else base
 
     def _diss_axis_units(self):
-        """Units of the dissipation axis: Hz for Gamma, none for D (ppm)."""
-        return "Hz" if self._diss_mode == "G" else ""
+        """Units of the dissipation axis: none for D (ppm), Hz for the rest."""
+        return "" if self._diss_shown() == "D" else "Hz"
 
     def _refresh_diss_labels(self):
         """Plot title, axis and card caption follow the selector, together."""
@@ -4203,7 +4226,10 @@ class MainWindow(QtGui.QMainWindow):
         card = getattr(self.ui, "groupDissReadout", None)
         if card is not None:
             card.setTitle("%s (%s)" % (self._diss_quantity(),
-                                       "Hz" if self._diss_mode == "G" else "ppm"))
+                                       self._diss_axis_units() or "ppm"))
+        selector = getattr(self.ui, "cBox_DissMode", None)
+        if selector is not None:
+            selector.setVisible(self._diss_shown() != "legacy")
 
     def _set_diss_mode(self, index):
         """Switch the dissipation panel between D and Gamma (display only)."""
@@ -4321,9 +4347,9 @@ class MainWindow(QtGui.QMainWindow):
             return "nan"
         if v != v:                       # NaN
             return "nan"
-        # Gamma is tens to thousands of Hz, D is single to hundreds of ppm:
-        # one decimal reads well for the first, two for the second.
-        return "{0:.1f}".format(v) if self._diss_mode == "G" else "{0:.2f}".format(v)
+        # Gamma and the legacy band are tens to thousands of Hz, D is single to
+        # hundreds of ppm: one decimal reads well for the first, two for the last.
+        return "{0:.2f}".format(v) if self._diss_shown() == "D" else "{0:.1f}".format(v)
 
     def _update_indicator_D (self, index, value):
         """Multiscan dissipation card of overtone `index`."""
@@ -4597,15 +4623,14 @@ class MainWindow(QtGui.QMainWindow):
                 if info["kind"] == "F":
                     text += "   ΔF: {:+.1f} Hz".format(y2 - y1)
                 else:
-                    # ⚠️ BRANCH-ONLY, and deliberately different from `main`.
-                    # Here the dissipation curve already carries D = 2*Gamma/f_res
-                    # in units of 1e-6, so the difference IS in ppm and must not
-                    # be scaled again. `main` plots a bandwidth in MHz and its
-                    # x1e6 turns that into Hz -- a different quantity, under the
-                    # same label. Do not reconcile the two lines by cherry-pick;
-                    # see _nscale_div for the other half of this divergence.
-                    if self._diss_mode == "G":
+                    # The curve is already in the unit of the panel
+                    # (_dissipation_series): no scaling here. ⚠️ `main` has one
+                    # quantity only, the amplitude band in Hz; do not reconcile
+                    # these lines by cherry-pick.
+                    if self._diss_shown() == "G":
                         text += "   ΔΓ: {:+.1f} Hz".format(y2 - y1)
+                    elif self._diss_shown() == "legacy":
+                        text += "   ΔD: {:+.1f} Hz".format(y2 - y1)
                     else:
                         text += "   ΔD: {:+.2f} ppm".format(y2 - y1)
         except Exception:
@@ -4893,8 +4918,10 @@ class MainWindow(QtGui.QMainWindow):
             self._auto_reference_done.add(idx)
             self._reference_flag = True
             message = ("Reference set automatically on {} at sweep {}: "
-                       "F = {:.1f} Hz, D = {:.3f} ppm".format(
-                           Constants.name_legend[idx], self._ser_control, f_ref, d_ref))
+                       "F = {:.1f} Hz, D = {}".format(
+                           Constants.name_legend[idx], self._ser_control, f_ref,
+                           "{:.1f} Hz".format(d_ref * 1e6) if is_legacy_run(self.worker)
+                           else "{:.3f} ppm".format(d_ref)))
             print(TAG, message)
             Log.i(TAG, message)
         if len(self._auto_reference_done) >= self._overtones_number_all:

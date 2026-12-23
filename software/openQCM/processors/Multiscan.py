@@ -19,7 +19,8 @@ ending in ``s``, converts the AD8302 bits to dB / degrees / volts, and calls
   for the error flags and the "legacy" method;
 * impedance path (``ImpedanceChain``, processors/impedanceChain.py, shared with
   single mode): exact conductance G / susceptance B, the PUBLISHED resonance
-  frequency and half bandwidth Gamma; D = 2*Gamma/f_res in units of 1e-6.
+  frequency and half bandwidth Gamma; D = 2*Gamma/f_res in units of 1e-6, or
+  main's band / 1e6 in a "legacy" run (published_dissipation).
 
 The first ``Constants.environment`` sweeps are a warm-up that fills the ring
 buffers; afterwards every value is a robust (trimmed) mean of the buffer and
@@ -212,12 +213,11 @@ class MultiscanProcess(ImpedanceChain, multiprocessing.Process):
         # what HANDOFF records independently ("Gamma reaches 2.5 kHz", "a 62 Hz
         # band inside an 18 kHz span"). The published column did not hold the
         # quantity the instrument had been validated against.
-        _f_res = pub_fres
-        if _f_res and np.isfinite(_f_res) and _f_res > 0:
-            _dissipation_ppm = 2.0 * pub_gamma / _f_res * 1e6
-        else:
-            _dissipation_ppm = float("nan")
-        self._my_list_d[overtone_number].append( _dissipation_ppm )
+        #
+        # The "legacy" method is the exception: it publishes main's D, the
+        # amplitude band / 1e6 (Marco, 2026-12-23).
+        self._my_list_d[overtone_number].append(
+            self.published_dissipation(pub_fres, pub_gamma, band))
 
         self._temperature_buffer_0.append(temperature)
 

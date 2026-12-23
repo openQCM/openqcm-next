@@ -379,6 +379,18 @@ class ImpedanceChain(object):
         """The run's method: set_estimator() value, else Constants.IMPEDANCE_ESTIMATOR."""
         return self._estimator or Constants.IMPEDANCE_ESTIMATOR
 
+    def published_dissipation(self, fres, gamma, band):
+        """The D of this sweep for the datalog and the panel, by the run's method.
+
+        "lorentzian" and "argmax": D = 2*Gamma/f_res in units of 1e-6, NaN without
+        a valid frequency. "legacy": the amplitude band in Hz / 1e6, main's D
+        (resonance.amplitude_dissipation), which the window shows in Hz."""
+        if self.estimator_mode() == "legacy":
+            return resonance.amplitude_dissipation(band)
+        if fres and np.isfinite(fres) and fres > 0:
+            return 2.0 * gamma / fres * 1e6
+        return float("nan")
+
     def _publish_resonance(self, overtone_number, freq, G, f_argmax, gamma_hh):
         """Run core/lorentzian.publish() on G (S) seeded with the maximum
         f_argmax and the half-height width gamma_hh (Hz); count fit/fallback per
@@ -677,10 +689,9 @@ class ImpedanceChain(object):
         # The pair that goes to F/D, the datalog and the tracker.
         # "legacy" (2026-12-17, Marco) is main's measurement: the maximum of the
         # fitted amplitude and its -0.3 dB band, the same `band` main logs. Its
-        # D is that band over the frequency, in ppm like the other two methods
-        # (Marco's choice "b"): NOT main's number, which is the band in Hz/1e6,
-        # and not a half-height width either, so a legacy D compares with
-        # nothing but another legacy D. G, B and the impedance views are fed
+        # D is main's number too, the band in Hz / 1e6 (published_dissipation):
+        # not a half-height width and not over the frequency, so a legacy D
+        # compares with nothing but another legacy D. G, B and the impedance views are fed
         # from `published` (the maximum of G) in every mode, and the GB message
         # says the mode, so the views can say the datalog did not come from G.
         if self.estimator_mode() == "legacy":

@@ -130,7 +130,8 @@ class Constants:
     #   (MainWindow._auto_reference_step). A NaN is never taken: an overtone
     #   waits for its first valid sweep. Pressing SET/UNSET REF cancels it.
     # - diss_panel_default: what the dissipation panel shows at launch,
-    #   "G" (bandwidth Gamma, Hz) or "D" (dissipation, ppm).
+    #   "G" (bandwidth Gamma, Hz) or "D" (dissipation, ppm). A "legacy" run
+    #   shows the amplitude band in Hz whatever this says.
     multiscan_auto_nscale = True
     multiscan_auto_reference = True
     diss_panel_default = "G"
@@ -443,7 +444,7 @@ class Constants:
     #   width, as published before the fit existed; the fit does not run.
     #   Datalog <ts>_multi_max.csv.
     # "legacy" -- main's measurement: the maximum of the fitted amplitude and
-    #   its -0.3 dB band; D = band / f_res in ppm (main's D since 2026-12-18).
+    #   its -0.3 dB band; D = band / 1e6, main's D, shown in Hz.
     #   Datalog <ts>_multi_legacy.csv.
     # The three datalogs are NOT comparable with each other. This value is the
     # default only, for a Worker built without a method: the acquisition

@@ -509,7 +509,7 @@ class Ui_MainWindow(object):
             "Max / half width of G: maximum of G and two-sided half-height width; "
             "datalog _multi_max.csv (single: _F<n>_max.csv).\n"
             "Legacy (amplitude): the method of the main software, maximum of the "
-            "amplitude and its -0.3 dB band, D = band / F in ppm; datalog _multi_legacy.csv "
+            "amplitude and its -0.3 dB band, D = band in Hz / 1e6; datalog _multi_legacy.csv "
             "(single: _F<n>_legacy.csv).\n"
             "The three datalogs are not comparable. Choose before START; locked during a run.")
         _estimator_box = QtWidgets.QVBoxLayout()
@@ -817,6 +817,7 @@ class Ui_MainWindow(object):
         # the better parameter. The selector changes the DISPLAY only -- the
         # log never follows the screen -- and it also decides whether N-SCALE
         # divides this panel by n. See _dissipation_series and _nscale_div.
+        # Hidden in a "legacy" run, which has one quantity: the amplitude band.
         self.cBox_DissMode = ChevronComboBox(self.groupDissReadout)
         self.cBox_DissMode.setObjectName("cBox_DissMode")
         self.cBox_DissMode.addItems(["Dissipation D (ppm)", "Bandwidth \u0393 (Hz)"])

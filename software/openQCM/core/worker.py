@@ -88,7 +88,7 @@ class Worker:
         self._queue1 = Queue()       # last sweep amplitude
         self._queue2 = Queue()       # last sweep phase
         self._queue3 = Queue()       # [time, frequency(, main's frequency)]
-        self._queue4 = Queue()       # [time, dissipation(, main's D = band/F ppm)]
+        self._queue4 = Queue()       # [time, dissipation]
         self._queue5 = Queue()       # temperature: the datalog clock
 
         self._queueCurrentTec = Queue()  # [time, TEC current]

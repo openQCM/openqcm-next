@@ -143,7 +143,7 @@ class SerialProcess(ImpedanceChain, multiprocessing.Process):
         # the raw ADC counts of this sweep. It ships the G/B message in this
         # overtone's slot and returns the pair of the run's method --
         # "lorentzian", "argmax" or "legacy" (the amplitude `band` above) -- with
-        # D = 2*Gamma/f_res in ppm, as multiscan logs it. Until 2026-12-17 single
+        # the D multiscan logs (published_dissipation). Until 2026-12-17 single
         # mode logged the amplitude peak and main's band, today's "legacy".
         if bits_mag is not None and bits_ph is not None:
             Vmag_fit, Vphase_fit = self._impedance_inputs(
@@ -155,12 +155,9 @@ class SerialProcess(ImpedanceChain, multiprocessing.Process):
         else:
             # no raw counts (a caller from before 2026-12-17): the legacy pair
             pub_fres, pub_gamma = float(frequency_resonance), 0.5 * float(Qfac_fit)
-        if pub_fres and np.isfinite(pub_fres) and pub_fres > 0:
-            dissipation_ppm = 2.0 * pub_gamma / pub_fres * 1e6
-        else:
-            dissipation_ppm = float("nan")
         self._frequency_buffer.append(pub_fres)
-        self._dissipation_buffer.append(dissipation_ppm)
+        self._dissipation_buffer.append(
+            self.published_dissipation(pub_fres, pub_gamma, band))
 
         self._temperature_buffer.append(temperature)
 
