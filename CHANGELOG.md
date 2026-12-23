@@ -5,6 +5,12 @@ Conventional Commits. Versions are marked by Git tags.
 
 ## [Unreleased] — `impedance-analysis`
 
+### Docs — README, main window going from air to water (2026-12-23)
+
+`7a3e90c`: `docs/figures/screenshot_multiscan.png`, in the section *Use*. Recorded data, the run of 2026-09-11 on board 1920: datalog and raw sweeps
+replayed in the real window by `docs/figures/make_gui_screenshot.py`. The method shown is the maximum of G, the one that datalog holds, not the
+default. f and Γ of the sweeps, computed again, agree with the datalog at 12:57. No file under `software/` changes.
+
 ### Docs — schematic and firmware folders, SI Table S10 (2026-12-23)
 
 - `docs/schematic/` keeps what is current: the as-built sheet, its KiCad project and the netlist read by the manuscript. The original Rev. 3.0, its

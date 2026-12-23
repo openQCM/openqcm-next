@@ -846,6 +846,11 @@ MAG/PHASE signals (software post-processing; same firmware/protocol as the class
   hand; the measured-sweep SVG from `make_conductance_figure.py`, 5th overtone in air, `air_1/g5` of the
   2026-09-11 dumps). ⚠️ Keep it in step with `ALGORITHM.md`: a change of estimator, gate or phase rule
   changes that page too.
+- **`docs/figures/screenshot_multiscan.png`** (2026-12-23), main window in the README: the 2026-09-11 run (board 1920), the 20 min around
+  air → water, replayed without a board. `docs/figures/make_gui_screenshot.py <dump directory>` sends the recorded datalog and the raw sweeps
+  in water, through the impedance chain, to the real `Worker` and `MainWindow`, in a temporary folder; about 10 s, on a desktop session. ⚠️ That
+  datalog holds the maximum of G, so the window is set to that method. No run in liquid exists yet with the default one: replace the image when there
+  is. `main` has its own version of the script (amplitude method).
 - **Software architecture diagrams** (2026-09-30): `docs/figures/software_blocks.svg` (the multiprocessing pipeline,
   simplified) and `docs/figures/software_architecture.svg` (detailed), drawn by hand from the code, shown in the README and in `docs/guide/development.md`. ⚠️ Redraw it if the process/queue/Worker structure changes;
   note that `ParserProcess` holds queues only and the `Worker` runs in the GUI process.
