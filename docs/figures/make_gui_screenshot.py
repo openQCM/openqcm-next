@@ -10,9 +10,11 @@ the last 20 min, the shifts are not divided by n:
 
 - F and D: the datalog of the amplitude method, the one main publishes. Its
   "Dissipation" column is the band 0.3 dB below the peak / 1e6; the window shows it in Hz.
-- F and D are SMOOTHED for display, in air and in water separately so that the step stays
-  sharp: running median, which drops the isolated jumps, then running mean. The levels are
-  the measured ones; the noise of the instrument is not to be read from this image.
+- F and D are SMOOTHED for display. In air and in water separately: running median, which
+  drops the isolated jumps, then running mean. Then a Gaussian over the whole trace rounds
+  the passage from air to water, which takes one or two rows in the datalog and about 2 min
+  here. The levels are the measured ones; neither the noise of the instrument nor the speed
+  of the change is to be read from this image.
 - Amplitude curves: the raw sweeps saved in water at 12:57, minus the baseline fitted on the
   wide sweep of the same run.
 
@@ -50,6 +52,7 @@ REFERENCE = "12:50:05"           # in air; the first row in water is 12:52:47
 END = "13:02:47"                 # 10 min after it
 VIEW_S = 20 * 60                 # time shown, up to the last row
 SMOOTH_ROWS = 31                 # rows of the running median and mean, about 9 s each
+PASSAGE_ROWS = 5                 # standard deviation of the Gaussian that rounds the passage, rows
 BOARD = "1920"
 SIZE = (1600, 1120)              # high enough for the five entries of the legends
 N = [1, 3, 5, 7, 9]
@@ -68,7 +71,7 @@ def load_run():
 
 
 def smooth(values):
-    """Running median and then running mean of one trace, before and after its largest step."""
+    """One trace for display: running median and mean before and after its largest step, then a Gaussian over it all."""
     half = SMOOTH_ROWS // 2
     step = int(np.argmax(np.abs(np.diff(values)))) + 1
     parts = []
@@ -76,7 +79,9 @@ def smooth(values):
         for average in (np.median, np.mean):
             part = np.array([average(part[max(0, k - half):k + half + 1]) for k in range(len(part))])
         parts.append(part)
-    return np.concatenate(parts)
+    reach = 4 * PASSAGE_ROWS
+    weights = np.exp(-0.5 * (np.arange(-reach, reach + 1) / PASSAGE_ROWS) ** 2)
+    return np.convolve(np.pad(np.concatenate(parts), reach, mode="edge"), weights / weights.sum(), mode="valid")
 
 
 def sweep_means(medium, baseline):
