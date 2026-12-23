@@ -52,18 +52,17 @@ def lsq_line(x, y):
     return float(sol[0]), float(sol[1]), r2, k0
 
 
-DATALOG_0529 = "2024-May-29_14-21-38_multi_.csv"      # gitignored: present only on the machine that acquired it
+DATALOG_0529 = "2024-May-29_14-21-38_multi_.csv"      # in the repository since 2026-12-23
 
 
 def glucose_datalog(variant, kg_w):
     """Plateaus of the production amplitude datalog of the same session (software 0.1.5, main's estimator): last
-    PLATEAU_MIN minutes of each phase, duplicate rows dropped. The full datalog is gitignored and is not in the
-    repository (only a 15:00-16:01 extract is): without it this section is skipped and reported as absent; no
+    PLATEAU_MIN minutes of each phase, duplicate rows dropped. Without the file this section is skipped and reported as absent; no
     other number of this script depends on it. Returns (rows, info)."""
     paths = [os.path.join(root, "data", DATALOG_0529) for root in (data.GLUC, data.GLUC_COPY)]
     path = next((p for p in paths if os.path.exists(p)), None)
     if path is None:
-        print("glucose datalog section skipped: %s not found (gitignored, not in the repository)" % DATALOG_0529)
+        print("glucose datalog section skipped: %s not found" % DATALOG_0529)
         return pd.DataFrame(), dict(absent=DATALOG_0529)
     dl = pd.read_csv(path)
     dl["t"] = pd.to_datetime(dl.Date + " " + dl.Time, format="%Y-%m-%d %H:%M:%S")
@@ -99,7 +98,7 @@ def glucose_datalog(variant, kg_w):
 def datalog_markdown(dlr, datalog_info):
     """Markdown lines of the datalog section, or one line saying why it is missing."""
     if "absent" in datalog_info:
-        return ["\n## The production amplitude datalog of the same session: not regenerated (%s is gitignored and absent)\n" % datalog_info["absent"]]
+        return ["\n## The production amplitude datalog of the same session: not regenerated (%s is absent)\n" % datalog_info["absent"]]
     L = []
     L.append("\n## The production amplitude datalog of the same session (software 0.1.5): plateaus = last %.0f min of each phase, %d rows, %d duplicates dropped\n" % (datalog_info["plateau_min"], datalog_info["rows"], datalog_info["duplicates_dropped"]))
     L.append("| solution | n | Δf (magnitude max) [Hz] | Δf/Δf_KG (water) | Δw(−0.3 dB) [Hz] | Δf vs water [Hz] |\n|---|---|---|---|---|---|")

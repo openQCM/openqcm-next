@@ -7,7 +7,7 @@ reproduce.py — the whole paper pipeline in order, from the raw sweeps to the L
 Steps (each a script of this folder, run with this interpreter, cwd = analysis/):
     1  run_estimators.py      DS-2: 45 sweeps × 7 estimators, as-is and firmware-corrected → results/sweeps_*.csv
     2  run_glucose.py         DS-3: 75 sweeps × 7 estimators → results/glucose_sweeps_*.csv, glucose_tables_*.md
-                              (its datalog section needs the gitignored full datalog and is skipped without it)
+                              (with the datalog of the same session)
     3  run_v2.py              shifts, KG-1/2/3, bias, φ, glucose ratios and resolution, datalogs → results/v2/<variant>/
     4  run_bias_theory.py     closed forms against model curves, OSL delays → results/bias_theory.*, closed_forms_check.csv
     5  run_forward_model.py   synthetic truth through the front end → results/forward_model.*
