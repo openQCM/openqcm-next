@@ -21,7 +21,7 @@ behaviour, no change to raw data, `research/paper/` and the study folders it cit
 | 3 | README of this branch, for the two readers; the method is now in `docs/impedance-analysis/METHOD.md`, the architecture in `docs/guide/development.md`; on `main` a pointer to the paper and the data | done 2026-12-23 |
 | 4 | `METHOD.md` and the developer guide reviewed, datalog format, `ALGORITHM.md` aligned with `impedanceChain.py`, research environment | done 2026-12-23 |
 | 5 | README of every study on one model; full datalog of 2024-05-29 | done 2026-12-23 |
-| 6 | after 1.0.0: duplicated icons, `VERIFICATION_1.0.0.md`, main branch of the repository, tag and Zenodo DOI | to do |
+| 6 | duplicated icons: done (2026-12-23). After 1.0.0: `VERIFICATION_1.0.0.md`, main branch of the repository, tag and Zenodo DOI | to do |
 
 Decisions (Marco, 2026-12-23): authors of the software as in the paper; `impedance-analysis` becomes the main branch later, not now; only
 what the paper and the program need stays, the rest is archived. The MTD415T bench and the phase folding study are in
@@ -1336,7 +1336,7 @@ GUI redesign (phased, inspired by openQCM Q-1 v3.0 — reference repo `/Users/ma
     plots** ("Frequency (Hz)" / "Dissipation (ppm)"); sidebar "Current Readings" card removed.
   - **Palette reduction** toward blue `#008EC0` + brown `#DD8E6B`: Start/Stop toggle **blue (idle) /
     brown (running)** (added `brown` / `brown_hover` palette keys).
-  - **App icon** now loads from an absolute module-relative path (`res/icon/favicon.png`).
+  - **App icon** now loads from an absolute module-relative path (`res/icon/favicon.png`). The only copy since 2026-12-23, with `favicon.ico`.
   - **Fix**: peak-detection / amplitude-sweep / temperature curves were white → invisible on the
     light theme's white plot background; now theme-aware (`theme.PLOT[theme]["curve"]` +
     `_curve_color()`, re-applied on theme switch).

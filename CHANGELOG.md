@@ -5,6 +5,11 @@ Conventional Commits. Versions are marked by Git tags.
 
 ## [Unreleased] — `impedance-analysis`
 
+### Software — one copy of the application icon (2026-12-23)
+
+`bf22640` (`786e8b9` on `main`): 56 unused files removed, six more copies of `favicon.png` and `favicon.ico` and the three `icon/colour` folders. The application loads
+`openQCM/res/icon/favicon.png`; `favicon.ico` stays next to it for a Windows package. No code changes.
+
 ### Docs — the datalog of 2024-05-29 holds the maximum and half width of G (2026-12-23)
 
 - It was described as *amplitude method, width at −0.3 dB*. The sweeps of that day, processed again with the first impedance code (`7cf7726`), give the
