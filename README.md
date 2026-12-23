@@ -17,7 +17,7 @@ sensor temperature and logs everything to CSV.
        alt="Main window during a multiscan run going from air to water: sidebar with connection, measurement setup, temperature and plot controls; amplitude sweeps of the five overtones in water and temperature at the top; frequency shifts divided by n and dissipation shifts of the five overtones, stepping when water replaces air, with readout cards"
        width="900">
 </p>
-<p align="center"><sub>Five overtones of a 5 MHz sensor, water replacing air after 37 min, TEC at 25 °C:
+<p align="center"><sub>Five overtones of a 5 MHz sensor, 20 min around the change from air to water, TEC at 25 °C:
 run of 2026-09-11 on board 1920, replayed in the window. <b>SET REF</b> (in air) and <b>N-SCALE</b> on: frequency shifts Δf<sub>n</sub>/n and dissipation shifts.
 Made with <a href="docs/figures/make_gui_screenshot.py"><code>make_gui_screenshot.py</code></a>.</sub></p>
 

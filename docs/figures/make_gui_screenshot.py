@@ -2,19 +2,19 @@
 Regenerate screenshot_multiscan.png, the main window in README.md, from a RECORDED run.
 
 No instrument and no serial port. The run of 2026-09-11 (board 1920, 5 MHz crystal, TEC
-at 25 degC), from its start in air to the end of the plateau in water, is replayed in the
-real Worker and MainWindow:
+at 25 degC), from its start in air to 10 min after the change to water, is replayed in the
+real Worker and MainWindow; the time axes show the last 20 min:
 
     datalog rows, raw sweeps -> queues -> Worker -> MainWindow
 
 - F and D: the datalog of the amplitude method, the one main publishes. Its
   "Dissipation" column is the band 0.3 dB below the peak in MHz; here it is divided by F
   and given in ppm, as main does since 2026-12-18. The rows are used as recorded.
-- Amplitude curves: the last raw sweeps saved in water, 13:15, minus the baseline fitted
+- Amplitude curves: the raw sweeps saved in water at 12:57, minus the baseline fitted
   on the wide sweep of the same run.
 
 Input: the folder of the run, the one make_readme_figures.py takes: the datalog
-2026-09-11_12-14-42_multi_amplitude.csv, Calibration_5MHz.txt and wat_2/.
+2026-09-11_12-14-42_multi_amplitude.csv, Calibration_5MHz.txt and wat_0/.
 
     cd software
     python ../docs/figures/make_gui_screenshot.py <dump directory> [output.png]
@@ -42,7 +42,8 @@ import numpy as np                                        # noqa: E402
 
 RUN = "2026-09-11_12-14-42"      # START, local time
 REFERENCE = "12:50:05"           # in air; the first row in water is 12:52:47
-END = "13:16:00"                 # in water; isopropanol comes at 13:16:33
+END = "13:02:47"                 # 10 min after it
+VIEW_S = 20 * 60                 # time shown, up to the last row
 BOARD = "1920"
 N = [1, 3, 5, 7, 9]
 
@@ -143,7 +144,7 @@ def main():
         status(k)
 
     for i, n in enumerate(N):
-        f, mag, phase = np.loadtxt(os.path.join(DATA, "wat_2", "%d.txt" % n), unpack=True)
+        f, mag, phase = np.loadtxt(os.path.join(DATA, "wat_0", "%d.txt" % n), unpack=True)
         process.elaborate_ampli_phase_multi(i, baseline, f, mag, phase)
 
     for row, (hour, epoch, temperature, f, d) in enumerate(run):
@@ -156,6 +157,9 @@ def main():
         if hour == REFERENCE:
             win._toggle_reference()
             win._set_nscale(True)
+    last = run[-1][1] * 1e6
+    for plot in (win._plt2, win._pltD, win._plt4):
+        plot.setXRange(last - VIEW_S * 1e6, last, padding=0.02)
     for _ in range(5):
         app.processEvents()
 
