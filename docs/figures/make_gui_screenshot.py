@@ -201,6 +201,7 @@ def main():
     last = run[-1][1] * 1e6
     for plot in (win._plt2, win._pltD, win._plt4):
         plot.setXRange(last - VIEW_S * 1e6, last, padding=0.02)
+    win._plt4.setYRange(run[-1][2] - 0.1, run[-1][2] + 0.1, padding=0)    # the temperature in the middle of its plot
     for _ in range(5):
         app.processEvents()
 
