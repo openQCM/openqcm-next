@@ -17,8 +17,9 @@ sensor temperature and logs everything to CSV.
        alt="Main window during a multiscan run going from air to water: sidebar with connection, measurement setup, temperature and plot controls; amplitude sweeps of the five overtones in water and temperature at the top; frequency and dissipation shifts of the five overtones, with a step when water replaces air, and readout cards"
        width="900">
 </p>
-<p align="center"><sub>Five overtones of a 5 MHz sensor, 20 min around the change from air to water, TEC at 25 °C: measured data, the run of 2026-09-11 on board 1920
-replayed in the window. <b>SET REF</b> in air: shifts Δf<sub>n</sub>, not divided by n, and ΔD<sub>n</sub>. Same measurement as <a href="#75-response-to-liquid-loading">Fig. 5</a>.
+<p align="center"><sub>Five overtones of a 5 MHz sensor, 20 min around the change from air to water, TEC at 25 °C: the run of 2026-09-11 on board 1920
+replayed in the window, <b>traces smoothed for display</b>. <b>SET REF</b> in air: shifts Δf<sub>n</sub>, not divided by n, and ΔD<sub>n</sub> in ppm. Same measurement as
+<a href="#75-response-to-liquid-loading">Fig. 5</a>, whose panel b is the change of the band in Hz: divided by f<sub>n</sub> it is ΔD<sub>n</sub>.
 Made with <a href="docs/figures/make_gui_screenshot.py"><code>make_gui_screenshot.py</code></a>.</sub></p>
 
 > **Paper, data and impedance analysis** are on the branch

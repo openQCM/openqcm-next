@@ -10,7 +10,10 @@ the last 20 min, the shifts are not divided by n:
 
 - F and D: the datalog of the amplitude method, the one main publishes. Its
   "Dissipation" column is the band 0.3 dB below the peak in MHz; here it is divided by F
-  and given in ppm, as main does since 2026-12-18. The rows are used as recorded.
+  and given in ppm, as main does since 2026-12-18.
+- F and D are SMOOTHED for display, in air and in water separately so that the step stays
+  sharp: running median, which drops the isolated jumps, then running mean. The levels are
+  the measured ones; the noise of the instrument is not to be read from this image.
 - Amplitude curves: the raw sweeps saved in water at 12:57, minus the baseline fitted on the
   wide sweep of the same run.
 
@@ -47,6 +50,7 @@ RUN = "2026-09-11_12-14-42"      # START, local time
 REFERENCE = "12:50:05"           # in air; the first row in water is 12:52:47
 END = "13:02:47"                 # 10 min after it
 VIEW_S = 20 * 60                 # time shown, up to the last row
+SMOOTH_ROWS = 31                 # rows of the running median and mean, about 9 s each
 BOARD = "1920"
 SIZE = (1600, 1120)              # high enough for the five entries of the legends
 N = [1, 3, 5, 7, 9]
@@ -62,6 +66,18 @@ def load_run():
         band = np.array([float(r["Dissipation_%d" % i]) for i in range(5)]) * 1e6
         epoch = first + float(r["Relative_time"]) - float(rows[0]["Relative_time"])
         yield r["Time"], epoch, float(r["Temperature"]), f, band / f * 1e6
+
+
+def smooth(values):
+    """Running median and then running mean of one trace, before and after its largest step."""
+    half = SMOOTH_ROWS // 2
+    step = int(np.argmax(np.abs(np.diff(values)))) + 1
+    parts = []
+    for part in (values[:step], values[step:]):
+        for average in (np.median, np.mean):
+            part = np.array([average(part[max(0, k - half):k + half + 1]) for k in range(len(part))])
+        parts.append(part)
+    return np.concatenate(parts)
 
 
 def sweep_means(medium, baseline):
@@ -86,6 +102,8 @@ def main():
     os.makedirs(os.path.join(work, "logged_data"))
     shutil.copy(os.path.join(SOFTWARE, "openQCM", "config.txt"), os.path.join(work, "openQCM"))
     run = list(load_run())
+    traces = [np.apply_along_axis(smooth, 0, np.array([r[k] for r in run])) for k in (3, 4)]
+    run = [r[:3] + (f, d) for r, f, d in zip(run, *traces)]
     survey_f, survey_mag, _ = np.loadtxt(os.path.join(DATA, "Calibration_5MHz.txt"), unpack=True)
     # zero of the amplitude axis: the peak of the wide sweep near each resonance
     peaks = []
