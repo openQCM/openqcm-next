@@ -5,6 +5,18 @@ Conventional Commits. Versions are marked by Git tags.
 
 ## [Unreleased] — `impedance-analysis`
 
+### Docs — README of every study on one model, full glucose datalog (2026-12-23)
+
+Fifth phase of the reorganisation. No code of the software, no raw data changed.
+
+- `a2832fc`: `research/glucose-2024-05-29/data/2024-May-29_14-21-38_multi_.csv`, 541 rows, the whole session. Until now only an extract was here.
+- `ff3be14`, `9312b00`: the scripts of the manuscript read it. Pipeline run from an empty results folder: only the section on the production datalog
+  of DS-3 changes (amplitude method, water: Δf 1.17–1.42 times Kanazawa–Gordon), plus the manifest. No number of the manuscript uses it.
+- `8ecd2ea`, `6efc6a2`: the five studies have the same README: question, answer, status, conditions, files, results, limits, how to reproduce.
+  Three long pages keep their text under a new name: `datalog-as-acquired.md`, `impedance-vs-amplitude.md`, `characterisation.md`.
+- `a0ded07`: the air sweeps of 2026-09-03 are of board 1920; their crystal is not certain.
+- Not recorded, written as such: board and crystal of 2024-05-29, terminations of 2026-09-03, temperature of every liquid.
+
 ### Docs — algorithm reference, datalog format, research environment, developer guide (2026-12-23)
 
 Fourth phase of the reorganisation, documents only. 137 tests OK (1 skipped).

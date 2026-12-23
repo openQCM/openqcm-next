@@ -20,16 +20,17 @@ behaviour, no change to raw data, `research/paper/` and the study folders it cit
 | 2 | superseded material to `archive/` (index in `archive/README.md`); method notes to `docs/impedance-analysis/`, the open plan to `docs/internal/`; finished working notes and `docs/SESSION_PROMPT.md` out of the repository, copies in `~/Documents/openqcm-next-archive/working-notes/`; `LEGGIMI.md` translated | done 2026-12-23 |
 | 3 | README of this branch, for the two readers; the method is now in `docs/impedance-analysis/METHOD.md`, the architecture in `docs/guide/development.md`; on `main` a pointer to the paper and the data | done 2026-12-23 |
 | 4 | `METHOD.md` and the developer guide reviewed, datalog format, `ALGORITHM.md` aligned with `impedanceChain.py`, research environment | done 2026-12-23 |
-| 5 | README of every study on one model; full datalog of 2024-05-29 | to do |
+| 5 | README of every study on one model; full datalog of 2024-05-29 | done 2026-12-23 |
 | 6 | after 1.0.0: duplicated icons, old `.hex`, `VERIFICATION_1.0.0.md`, main branch of the repository, tag and Zenodo DOI | to do |
 
 Decisions (Marco, 2026-12-23): authors of the software as in the paper; `impedance-analysis` becomes the main branch later, not now; only
 what the paper and the program need stays, the rest is archived. The MTD415T bench and the phase folding study are in
 `~/Documents/openqcm-next-archive/` until he has judged them.
 
-Facts for phase 5: the board of 2026-09-03 is **1920** (Marco), the crystal is not certain (another one, or the same regenerated), so
-`research/paper/notes/running_list.md` ("probably the same board") is to be corrected. The full datalog of 2024-05-29, 541 rows, is in
-`~/claude_code/openqcm_next_data/data_2024-05-29_1/data_2024-05-29/_data_view_04/`; it holds every row time of the tracked extract.
+Open after phase 5, for Marco: board and crystal of 2024-05-29; crystal of 2026-09-03 (the board is **1920**; another crystal, or the same
+regenerated); type and tolerance of the terminations of 2026-09-03. SI Table S10 labels the air data of 2026-09-03 "same instrument class": it could say "first
+instrument, crystal not certain". The long pages that were the README of a study are now `datalog-as-acquired.md`,
+`impedance-vs-amplitude.md` and `characterisation.md`.
 
 ---
 
@@ -750,19 +751,19 @@ MAG/PHASE signals (software post-processing; same firmware/protocol as the class
   `arxiv/main_review.pdf` and sends corrections in chat; Fig. 1 source is `figures_v2/fig01_measurement_circuit.svg`
   (Inkscape). v0.2 text archived in `manuscript/archive/`.
 - **First liquid run with both datalogs** (air → isopropanol → water, board 1920, 2026-09-10):
-  `research/air-ipa-water-1920-2026-09-10/` — README with the Kanazawa–Gordon comparison, the two
+  `research/air-ipa-water-1920-2026-09-10/` — `impedance-vs-amplitude.md` with the Kanazawa–Gordon comparison, the two
   raw CSVs, the scripts. ΔΓ from this branch's D is within ±8 percent of the theory on overtones 3–9;
   the frequency from `argmax(G)` overshoots by 22–31 percent there (|Δf|/ΔΓ 1.2–1.35, Newtonian gives 1).
-  The README's addendum measures three f_s estimators on the same exact G in air: the half-height
+  The addendum of that page measures three f_s estimators on the same exact G in air: the half-height
   midpoint and the Lorentzian fit both sit **0.25–0.33 Γ below** `argmax` (the peak is skewed, tail to
   the right) — in liquid Γ that fraction is 200–600 Hz, the size of the overshoot. ⚠️ `fit_admittance.py`'s
   `gamma` is the full width at half height, 2Γ.
-  ⚠️ That extrapolation was **measured and found wrong** on 2026-09-11 (correction in place in the README).
+  ⚠️ That extrapolation was **measured and found wrong** on 2026-09-11 (correction in place in the page).
 - **Second liquid run, with sweep dumps** (air → water → isopropanol, board 1920, same sensor, 2026-09-11):
   `research/air-ipa-water-1920-2026-09-11/` — four pages, seven scripts, the two datalogs in `data/`; the nine
   dumps (three per phase) as `data/sweep_dumps_2026-09-11.npz` (7.8 MB, byte-exact, `scripts/load_dumps.py`
   unpacks them; originals at `~/Documents/openqcm-next-data_20260911`). What it settled:
-  - `README.md`: the datalog as acquired. ΔΓ within ±8 % of Kanazawa–Gordon on n = 3–9, Δf 17–29 % beyond it,
+  - `datalog-as-acquired.md`: the datalog as acquired. ΔΓ within ±8 % of Kanazawa–Gordon on n = 3–9, Δf 17–29 % beyond it,
     |Δf|/ΔΓ 1.16–1.33 on the overtones — the same picture as 2026-09-10. D in air is twice the previous day's
     on the same sensor (26 / 10.4 / 8.6 / 9.1 / 9.0 ppm). The 3rd overtone in water alternates between two
     states 105 Hz and 7.7 ppm apart from 13:12: it is the fold test sitting exactly on its 0.88 threshold.
