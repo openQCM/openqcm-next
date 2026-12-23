@@ -4,8 +4,8 @@
 > `impedance-analysis` branch. Working language: Italian in chat, English in the repo.
 > Last updated: 2026-12-23.
 >
-> Starting a new session: paste [`docs/SESSION_PROMPT.md`](docs/SESSION_PROMPT.md)
-> as the first message. It is a shortcut into this file, not a replacement for it.
+> Starting a new session: `CLAUDE.md` is read automatically; then read this file and the `## [Unreleased]` entries of
+> `CHANGELOG.md`.
 >
 > The repository is being reorganised for outside readers since 2026-12-23, one phase at a time: phases, state and
 > decisions are in the `HANDOFF.md` of `impedance-analysis`, "Reorganisation of the repository".
@@ -669,7 +669,7 @@ which is Q-1's *Check Firmware Version* and lives under **Tools** there, not und
 software page, Q-1's *Website*. The labels moved to say what the code does.
 
 ⚠️ **No objectName changed.** Qt reaches these actions through `connect()` and by string, so a
-rename is a label change only — the rule from `CLEANUP_PLAN.md` §0.
+rename is a label change only — the rule from `archive/plans/CLEANUP_PLAN.md` §0.
 
 Four differences that are deliberate, not drift:
 
@@ -1007,10 +1007,10 @@ production and no-TEC `-TEST`:
 | folder | state |
 |---|---|
 | `openQCM_Next_py_0.1.5e_teensy` + `_TEST_` | ⭐ **current** — `'S'`, `'Q'`, the reset sweep sums and the integer DDS tuning word, what `Constants.FW_VERSION` expects |
-| `openQCM_Next_py_0.1.5d_teensy` + `_TEST_` | superseded — its DDS tuning word is a float, the frequency step is not 1 Hz. Delete once no board runs it |
-| `openQCM_Next_py_0.1.5c_teensy` + `_TEST_` | superseded — its average carries 1/500 of the previous point. Delete once no board runs it |
-| `openQCM_Next_py_0.1.5b_teensy` + `_TEST_` | superseded — `'S'` only. Delete once no board runs it |
-| `openQCM_Next_py_0.1.5a_teensy` + `_TEST_` | superseded — neither. Delete once no board runs it |
+| `archive/firmware/openQCM_Next_py_0.1.5d_teensy` + `_TEST_` | superseded — its DDS tuning word is a float, the frequency step is not 1 Hz. |
+| `archive/firmware/openQCM_Next_py_0.1.5c_teensy` + `_TEST_` | superseded — its average carries 1/500 of the previous point. |
+| `archive/firmware/openQCM_Next_py_0.1.5b_teensy` + `_TEST_` | superseded — `'S'` only. |
+| `archive/firmware/openQCM_Next_py_0.1.5a_teensy` + `_TEST_` | superseded — neither. |
 
 ⚠️ **A version bump means a new folder, not an edit in place.** A folder named for a version whose
 firmware reports a different one is the kind of thing that costs an afternoon on a bench — it
@@ -1217,7 +1217,7 @@ MAG/PHASE signals (software post-processing; same firmware/protocol as the class
   never kept, is no longer cited.
 
 **Before a merge into `main`** (Marco's decision): the bench run T7 of
-`docs/impedance-analysis/PLAN_psl_live_estimator.md`, the validation block B (second sensor, second
+`archive/plans/PLAN_psl_live_estimator.md` (on the branch), the validation block B (second sensor, second
 board, third liquid), the classic-vs-conductance selector, and the production switches
 (`accept_test_firmware`, `plot_reassert_yrange_freq_diss`, `DATALOG_AMPLITUDE_TOO`).
 Moving work between the branches: **cherry-pick**, as in §2 — never `git merge main`.
@@ -1235,6 +1235,13 @@ Open, postponed by Marco to a later development (2026-12-18):
   `getMultiscanParameters_10Mhz` handle slots 0-2 only (10/30/50 MHz); higher harmonics of a
   10 MHz crystal have been seen and must be planned for.
 
+Small open points, carried on 2026-12-23 from the retired `docs/SESSION_PROMPT.md`, not re-checked unless said:
+- `software/openQCM/firmware_update/` still ships the `0.1.5` image of 2022; two older `.hex` are in `software/`. To be decided with Marco.
+- The baseline `polyfit` exists in three copies: `Multiscan.py`, `Serial.py`, `Calibration.py` (checked 2026-12-23).
+- Zeros are pushed to the plots during the multiscan warm-up.
+- The sidebar needs 298 px (306 with the style sheet), measured on the real platform on 2026-09-01; the 435 px of earlier notes came
+  from an offscreen run, where fonts do not exist.
+
 > ✅ **OPTIMIZATION_PLAN item B1 done on `main`** (`d1d6861`, 2026-11-10): `_update_plot` redraws the curves only
 > when `Worker.get_data_revision()` or `_plot_view_key()` moved (reference, N-SCALE, chips, single-mode overtone, theme,
 > Tec Current window, time-axis origin); START and `clear()` set `_plot_dirty`. ⚠️ **Anything new that changes what the
@@ -1246,7 +1253,7 @@ Open, postponed by Marco to a later development (2026-12-18):
 > `consume_queue_GB_multi` through `_drain`).
 
 
-> 📌 **Optimisation plan (2026-10-22)**: [`OPTIMIZATION_PLAN.md`](OPTIMIZATION_PLAN.md) — read-only audit of
+> 📌 **Optimisation plan (2026-10-22)**: [`OPTIMIZATION_PLAN.md`](archive/plans/OPTIMIZATION_PLAN.md) — read-only audit of
 > both worktrees, approved by Marco, executed one item at a time: unused code, inefficiencies (each with a
 > number measured on real code or on the board) and structure, every item classified main / shared /
 > branch with its cherry-pick impact, plus what is deliberately *not* worth doing. It supersedes
@@ -1256,7 +1263,7 @@ Open, postponed by Marco to a later development (2026-12-18):
 > runtime files before and after a change. Item status lives in that file.
 
 > 📌 **Source-code cleanup**: a full plan already exists in
-> [`CLEANUP_PLAN.md`](CLEANUP_PLAN.md) — produced by a read-only audit on
+> [`CLEANUP_PLAN.md`](archive/plans/CLEANUP_PLAN.md) — produced by a read-only audit on
 > 2026-07-20 (baseline `main` @ `630e898`), executed only in part since (the dead Qt-Designer
 > UI files in `d23333e`; `data_view/`, replaced by `core/logAnalysis.py`). Dead code, unused
 > structures, redundancies, with a per-item confidence tag and a verification

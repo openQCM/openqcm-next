@@ -5,6 +5,13 @@ Conventional Commits. Versions are marked by Git tags.
 
 ## [Unreleased] — `main`
 
+### Docs — superseded material to `archive/` (2026-12-23)
+
+Second phase of the reorganisation. `d9e27e3` firmware `0.1.5a`–`d`, `e8dbf98` Peak Detection prototypes, `17efdcb` `CLEANUP_PLAN.md` and
+`OPTIMIZATION_PLAN.md`: moved with `git mv`, unchanged. `5823f45`: `archive/README.md`, what replaced each item, and the shared references.
+`5099638`: README. `02231dc`, `bbb2b15`: `docs/SESSION_PROMPT.md` leaves the repository, it repeated `CLAUDE.md`; its open points are in
+HANDOFF §5. No file under `software/` changes; 42 tests OK.
+
 ### Docs — citation and firmware index (2026-12-23)
 
 `1a0ced8`: `CITATION.cff`, authors as in the manuscript, no version and no DOI yet. `d183541`: `firmware/README.md`, which version to use,
