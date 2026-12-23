@@ -18,10 +18,10 @@ These files keep the licence of their authors and are not covered by the table a
 
 | material | where | licence |
 |---|---|---|
-| ADC library (Pedro Villanueva) | `firmware/*/src/ADC/` | MIT, in the header of each file |
-| InternalTemperature library (LAtimes2) | `firmware/*/src/InternalTemperature.*` | MIT, in the header of each file |
-| MCP9808 driver (Adafruit Industries) | `firmware/*/src/Adafruit_MCP9808.*` | BSD, as stated in the file |
+| ADC library (Pedro Villanueva) | `firmware/*/src/ADC/`, also under `archive/` | MIT, in the header of each file |
+| InternalTemperature library (LAtimes2) | `firmware/*/src/InternalTemperature.*`, also under `archive/` | MIT, in the header of each file |
+| MCP9808 driver (Adafruit Industries) | `firmware/*/src/Adafruit_MCP9808.*`, also under `archive/` | BSD, as stated in the file |
 | component data sheets | `docs/datasheet/` | property of the manufacturers, copied for reference |
-| section and figures of Johannsmann, Langhoff and Leppin, *Sensors* 2021, 21, 3490 | `research/files_johannsmann_sensors-21-03490/` | CC BY 4.0, the authors |
+| section and figures of Johannsmann, Langhoff and Leppin, *Sensors* 2021, 21, 3490 | `docs/impedance-analysis/literature/johannsmann2021/` (branch `impedance-analysis`) | CC BY 4.0, the authors |
 
 The names openQCM and Novaetech and their logos are not licensed by any of these texts.

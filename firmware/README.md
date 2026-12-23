@@ -9,7 +9,7 @@ Arduino sketches for the Teensy 4.0 of the openQCM NEXT. One folder per version;
 | [`openQCM_Next_py_0.1.5e_teensy/`](openQCM_Next_py_0.1.5e_teensy/) | every openQCM NEXT: the production firmware |
 | [`openQCM_Next_py_0.1.5e_TEST_teensy/`](openQCM_Next_py_0.1.5e_TEST_teensy/) | one prototype board **without the temperature control section**. Not for a normal instrument: the temperature it reports is simulated |
 | [`openQCM_Next_SerialNumber/`](openQCM_Next_SerialNumber/) | writing the identification number of the board in the EEPROM, once per board, before the production firmware |
-| `0.1.5a` to `0.1.5d`, with their `_TEST_` variants | superseded, kept because existing data were acquired with them |
+| [`../archive/firmware/`](../archive/firmware/) | `0.1.5a` to `0.1.5d`, with their `_TEST_` variants: superseded, kept because existing data were acquired with them |
 
 ## Versions
 
@@ -48,7 +48,8 @@ series 19 unit 20 is `1920`.
 
 ## Change the firmware
 
-- A new version is a new folder with a new `FW_VERSION`, never an edit of an existing one.
+- A new version is a new folder with a new `FW_VERSION`, never an edit of an existing one. The version it replaces moves to
+  `archive/firmware/`.
 - A change to the serial protocol goes into both the production and the `_TEST_` sketch.
 - `Constants.FW_VERSION` in the software and the images in `firmware_update/` change together with it.
 
