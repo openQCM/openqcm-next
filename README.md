@@ -24,7 +24,7 @@ a low-cost gain and phase detector.
 
 | You want to | Go to |
 |---|---|
-| **use the instrument** | [Install](#install), [Use](#use), [Output data](#output-data) |
+| **use the instrument** | [Install](#install), then the [user manual](docs/guide/user-manual.md); in short: [Use](#use), [Output data](#output-data) |
 | **understand or change the software** | [developer guide](docs/guide/development.md) |
 | **flash or change the firmware** | [`firmware/README.md`](firmware/README.md) |
 | **understand the measurement** | [measurement method](docs/impedance-analysis/METHOD.md), then the [algorithm reference](docs/impedance-analysis/ALGORITHM.md) |
@@ -74,9 +74,11 @@ Start the program from the `software/` folder: it reads and writes its files rel
 
 ## Use
 
+In short; the [user manual](docs/guide/user-manual.md) has every step with screenshots.
+
 1. **Connect.** *Refresh* lists the serial ports, *Connect* opens the selected one. If the firmware is not the expected one, the software
    offers the update.
-2. **Temperature.** Enter **T SET** and switch the control **ON**.
+2. **Temperature.** Switch the control **ON**, enter the temperature and press **T SET**.
 3. **Peak Detection.** Run it with the crystal mounted, and again after every change of crystal. It finds the resonances and recognises a 5 or
    10 MHz crystal. ⚠️ Do it before the first measurement: without it, START ends with an error.
 4. **Measurement Setup.** Choose *Multiscan Measurement* (all the overtones in turn, about 8 s per cycle) or *Single Measurement* (one overtone, about
