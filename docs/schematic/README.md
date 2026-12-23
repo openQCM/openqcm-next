@@ -3,7 +3,7 @@
 | file | what it is |
 |---|---|
 | `openQCM_NEXT-MAIN_schematic.PDF` | original Novaetech schematic, Rev. 3.0 |
-| `openQCM_NEXT_A4.pdf` | the same Rev. 3.0 redrawn on one A4 sheet; `LEGGIMI.md` is its original note (Italian; its relative paths refer to the project it came from) |
+| `openQCM_NEXT_A4.pdf` | the same Rev. 3.0 redrawn on one A4 sheet; [`openQCM_NEXT_A4_note.md`](openQCM_NEXT_A4_note.md) is its original note, translated |
 | **`openQCM_NEXT_A4_asbuilt.pdf`** | the board used for the measurements of the paper: Rev. 3.0 with X1 at 125 MHz |
 | `kicad/` | editable KiCad 10 project of the as-built sheet; open `openQCM_NEXT_A4.kicad_pro` and keep the five files together |
 | `verification/` | netlists and check reports |
