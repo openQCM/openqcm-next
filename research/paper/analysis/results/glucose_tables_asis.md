@@ -191,8 +191,30 @@ Phase mean write times [min from the first sweep]: water 19.9, gluc05 34.5, gluc
 | psl | 7 | -99 (19) | +119 (427) | -73 (67) | +80 (232) | -78 (70) | +83 (38) | 0.10 | 0.03 | 0.6 / 0.5 |
 | psl | 9 | -128 (17) | +175 (38) | -84 (105) | +100 (64) | -95 (34) | +105 (58) | 0.17 | 0.10 | 0.5 / 0.2 |
 
-## The production amplitude datalog of the same session: not regenerated (2024-May-29_14-21-38_multi_.csv is gitignored and absent)
+## The production amplitude datalog of the same session (software 0.1.5): plateaus = last 8 min of each phase, 466 rows, 75 duplicates dropped
 
+| solution | n | Δf (magnitude max) [Hz] | Δf/Δf_KG (water) | Δw(−0.3 dB) [Hz] | Δf vs water [Hz] |
+|---|---|---|---|---|---|
+| water | 1 | -787 ± 1 | 1.170 | 673 | +0 |
+| water | 3 | -1484 ± 2 | 1.273 | 1337 | +0 |
+| water | 5 | -1832 ± 2 | 1.218 | 1641 | +0 |
+| water | 7 | -2451 ± 3 | 1.377 | 2155 | +0 |
+| water | 9 | -2857 ± 14 | 1.416 | 2552 | +0 |
+| gluc05 | 1 | -802 ± 1 | — | 697 | -15 |
+| gluc05 | 3 | -1526 ± 1 | — | 1376 | -43 |
+| gluc05 | 5 | -1909 ± 3 | — | 1707 | -77 |
+| gluc05 | 7 | -2547 ± 3 | — | 2286 | -96 |
+| gluc05 | 9 | -3018 ± 6 | — | 2685 | -160 |
+| gluc075 | 1 | -829 ± 1 | — | 726 | -42 |
+| gluc075 | 3 | -1580 ± 2 | — | 1416 | -97 |
+| gluc075 | 5 | -1970 ± 2 | — | 1755 | -138 |
+| gluc075 | 7 | -2631 ± 13 | — | 2355 | -180 |
+| gluc075 | 9 | -3132 ± 6 | — | 2757 | -275 |
+| gluc10 | 1 | -850 ± 2 | — | 762 | -62 |
+| gluc10 | 3 | -1642 ± 3 | — | 1457 | -159 |
+| gluc10 | 5 | -2031 ± 4 | — | 1809 | -199 |
+| gluc10 | 7 | -2697 ± 4 | — | 2462 | -246 |
+| gluc10 | 9 | -3255 ± 4 | — | 2840 | -397 |
 
 ## φ = φ₀ − 360·f·τ per phase
 
