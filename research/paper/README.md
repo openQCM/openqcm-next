@@ -49,8 +49,8 @@ against the CRC table, both variants), the four analyses of the v0.4 review (`ru
 versions, git commit, SHA-256 of every input). `compare_results.py NEW REF` compares two results trees file by file
 (numeric differences per column, changed classifications listed); `--compare` runs it at the end.
 
-Verified environment: Python 3.9.12, numpy 1.21.5, scipy 1.7.3, pandas 1.4.2, matplotlib 3.5.1
-(`openqcm-x86-64`). Inputs outside this folder: the raw data of `research/air-ipa-water-1920-2026-09-11/`,
+Verified environment: Python 3.9.12, numpy 1.21.5, scipy 1.7.3, pandas 1.4.2, matplotlib 3.5.1:
+the environment of the software plus pandas, see [`research/README.md`](../README.md#environment). Inputs outside this folder: the raw data of `research/air-ipa-water-1920-2026-09-11/`,
 `-09-10/`, `board-125MHz-air-2026-09-03/`, `osl-125MHz-2026-09-03/`, `glucose-2024-05-29/` (or its copy in `data/`),
 `docs/impedance-analysis/reference-sweep/g1.txt`, `software/openQCM/sweep_data/fit_admittance.py` (BVD circle
 estimator) and `software/openQCM/core/constants.py` (plot palettes, read by `palette.py`, the one place

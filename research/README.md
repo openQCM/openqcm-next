@@ -39,7 +39,7 @@ The folder names give the media and the date. In the run of 2026-09-11 the order
 | `g<n>.txt`, and `g<n>` inside the `.npz` | raw sweep of overtone *n*: frequency [Hz], V_MAG [V], V_PHS [V] | [sweep format](../software/docs/DATA_FORMAT_sweep_data.md) |
 | `<n>.txt`, and `<n>` inside the `.npz` | raw sweep in the units of the detector, attenuator not removed | same document |
 | `cal_*.txt` | raw survey sweep, 1–51 MHz | [README of the study](osl-125MHz-2026-09-03/README.md) |
-| `*_multi.csv` | datalog of 2026-09-10 and 2026-09-11: frequency of the maximum of G [Hz], D = 2Γ/f [10⁻⁶] | [what the datalogs record](../docs/impedance-analysis/datalog-quantities-2026-09-10.md) |
+| `*_multi.csv` ([format](../software/docs/DATA_FORMAT_datalog.md)) | datalog of 2026-09-10 and 2026-09-11: frequency of the maximum of G [Hz], D = 2Γ/f [10⁻⁶] | [what the datalogs record](../docs/impedance-analysis/datalog-quantities-2026-09-10.md) |
 | `*_multi_amplitude.csv` | same instants, amplitude method: frequency [Hz], full width at −0.3 dB [MHz], under the name `Dissipation` | same document |
 | `*_multi_2_extract.csv` | part of the datalog of 2024-05-29, amplitude method, same quantities | [README of the study](glucose-2024-05-29/README.md) |
 
@@ -48,8 +48,20 @@ edited; tables, figures and `results/` are computed from them.
 
 ## Environment
 
-The conda environment of the software ([`environment.yml`](../software/environment.yml)) plus `pandas` 1.4.2. The scripts of
-2026-09-11 run from `software/` with `PYTHONPATH=.`; each script gives its own command at the top.
+The conda environment of the software, installed as in the main [`README.md`](../README.md#install), plus `pandas`:
+
+```bash
+conda activate openqcm-next
+conda install pandas=1.4.2
+```
+
+| Scripts | Run from | They need |
+|---|---|---|
+| manuscript, [`paper/analysis/`](paper/README.md) | `research/paper/analysis/` | numpy, scipy, matplotlib, pandas |
+| the studies | `software/`, with `PYTHONPATH=.`, when they import `openQCM`; each script gives its own command at the top | the whole environment: they use the functions of the instrument |
+
+The results in the repository were computed with Python 3.9.12, numpy 1.21.5, scipy 1.7.3, pandas 1.4.2 and matplotlib 3.5.1, Intel packages, on macOS.
+With other versions expect differences in the last digits; numpy 1.24 or later does not work, because `core/resonance.py` uses names it removed.
 
 ## Cite and reuse
 
