@@ -25,7 +25,7 @@ smoothing, ±3 half widths around the seed — except Table 6, which runs the pr
 
 *Two differences from the process to keep in mind. `fit_admittance` decides the fold with the old 5° threshold on
 min r; the process decides it by the depth of the phase peak (`_phase_fold_decision`). On these sweeps the two agree
-except water n = 3, where the process alternates between the two branches (README, `raw-sweeps.md`). And the forward
+except water n = 3, where the process alternates between the two branches (`datalog-as-acquired.md`, `raw-sweeps.md`). And the forward
 model of Table 7 is new: the July script that fitted φ_b was never versioned, so this one is written from the model
 HANDOFF states.*
 

@@ -1,49 +1,66 @@
-# Air → water → glucose 5 / 7.5 / 10 % w/v, 2024-05-29: raw sweeps of a second instrument
+# Air, water and glucose solutions on a second instrument, 2024-05-29
 
-*Added 2026-10-07 for the paper (`research/paper/`), from the archive Marco supplied on that date (`glucose_2024-05-29_part1.zip`,
-`_part2.zip`, with `MANIFEST_glucose_2024-05-29.txt`). Nothing else under `research/` was touched. An identical copy lives in
-`research/paper/data/glucose-2024-05-29/`; the loader reads this folder first and the copy if it is missing.*
+**Question.** Does the result obtained on board 1920 hold on another instrument with another crystal, and do the shifts follow √(ρη) in solutions of
+increasing concentration?
 
-## Acquisition (conditions of record)
+**Answer.** In water, overtones 3–9, the maximum of G overshoots the frequency shift by 20–36 %; the phase-shifted Lorentzian brings it to
++6…+13 %, with the bandwidth within ±5 %. For the glucose solutions, the ratio of the frequency shift to that of water
+is 2–5 % below the tabulated √(ρη), and the mean deficit grows with the concentration.
+
+**Status.** Valid. The board and the crystal are not recorded.
+**In the manuscript.** Dataset DS-3, second instrument.
+
+## Conditions
 
 | | |
 |---|---|
-| instrument | openQCM NEXT, **board not recorded** (serial unknown); DDS clock 125 MHz, from the period of the frequency rounding in the raw sweeps (2026-12-22, `research/paper/analysis/run_frequency_grid.py`) |
-| sensor | 5 MHz, **not recorded** |
-| software / firmware | 0.1.5 (`main` of 2024) / firmware 0.1.5. The firmware has the sweep-average carry-over of 0.1.5a–c (`HANDOFF.md` §3, "Firmware 0.1.5d"): printed `v_i = m_i + v_(i−1)/500`, +0.2 % on the counts. Verified by Marco in the 0.1.5 sketch (lines 476–477, 897–904). It also has the DDS rounding fixed in 0.1.5e (`HANDOFF.md` §3, "Firmware 0.1.5e"): the compiled 0.1.5 image keeps the tuning word in a float, so the real step was not 1 Hz (up to 3.73 Hz on n = 7, 9). |
-| sequence | air → deionised water → glucose 5 % → 7.5 % → 10 % (w/v), poured in sequence, one acquisition |
-| replicas | three raw sweep sets per phase, overtones 1, 3, 5, 7, 9; −12 kHz/+6 kHz at 1 Hz, 18 001 points; 75 sweeps |
-| sensor temperature | 24.95–25.02 °C in the datalog (Peltier set-point 25 °C) |
-| liquid temperature | **not measured** |
-| glucose | the 5 % w/v solution is a commercial glucose solution for infusion (Galenica Senese s.r.l., Italy, AIC 029863065): 55 g/L pharmaceutical-grade D-glucose monohydrate (= 50 g/L anhydrous glucose) in water for injections, theoretical osmolarity 277 mOsm/L, pH 3.5–6.5, sterile, pyrogen-free (endotoxins < 0.25 EU/mL), terminally sterilised by moist heat (Eur. Ph.). The 7.5 % and 10 % w/v solutions were prepared in the same way (Marco, 2026-10-07). |
-| open/short/50 Ω sweeps of this board | none |
+| Date | 2024-05-29, 14:22–16:01 |
+| Instrument | openQCM NEXT, **board not recorded**. DDS clock 125 MHz, from the rounding of the frequencies in the raw sweeps (`run_frequency_grid.py`) |
+| Crystal | 5 MHz, **not recorded** |
+| Firmware | `0.1.5`: it carries the two small known effects described in [`firmware/README.md`](../../firmware/README.md), the first one checked by Marco in the sketch |
+| Software | 0.1.5 of 2024, amplitude method, *Multiscan*, overtones 1, 3, 5, 7, 9 |
+| Media | air → deionised water → glucose 5 % → 7.5 % → 10 % w/v, poured in sequence, one acquisition |
+| Glucose | 5 % and 10 % w/v: commercial solutions for infusion; 7.5 %: their 1:1 mixture by volume (Marco, 2026-12-18). The 5 % is Galenica Senese, AIC 029863065: 55 g/L of D-glucose monohydrate, equal to 50 g/L anhydrous, in water for injections, 277 mOsm/L, pH 3.5–6.5 |
+| Temperature | control at 25 °C, logged 24.95–25.02 °C. Temperature of the liquids: not measured |
+| Raw sweeps | three per medium: 75 sweeps of 18 001 points, 1 Hz apart |
 
 ## Files
 
-- `data/sweep_raw_2024-05-29.npz` — the 75 `<n>.txt` sweeps exactly as written by software 0.1.5 (18 001 × 3, byte-exact
-  round trip with `np.savetxt(fmt='%.18e')` checked when packing), key `<phase>_<rr>/<n>`, phase in `air water gluc05 gluc075
-  gluc10`, rr in `00 01 02`, n in `1 3 5 7 9`; `<phase>_<rr>/<n>/mtime` is the file's write time. Pack/unpack:
-  `python research/paper/analysis/pack_glucose.py pack|unpack …`.
-- `data/2024-May-29_14-21-38_multi_.csv` — the session's datalog, **production amplitude method of `main` 0.1.5** (f = maximum
-  of the fitted magnitude; "Dissipation" = full width 0.3 dB below the maximum, in MHz). 541 rows, 14:22:29–16:00:57, 9 s
-  spacing, 75 rows exact duplicates of the previous one.
-- `data/2024-May-29_14-21-38_multi_2_extract.csv` — an extract of the same datalog (15:00:32–16:00:57, 386 rows), as
-  supplied; kept for completeness, not analysed.
+| File | Content |
+|---|---|
+| `data/sweep_raw_2024-05-29.npz` | the 75 raw sweeps as written by the software, in the units of the detector, **attenuator not removed**. [Format](../../software/docs/DATA_FORMAT_sweep_data.md); keys `<phase>_<rr>/<n>`, phase `air`, `water`, `gluc05`, `gluc075`, `gluc10`, rr `00`–`02`; `…/mtime` is the time of the file |
+| `data/2024-May-29_14-21-38_multi_.csv` | the whole datalog, 541 rows, amplitude method: f [Hz], full width at −0.3 dB [MHz] under the name `Dissipation`. [Format](../../software/docs/DATA_FORMAT_datalog.md) |
+| `data/2024-May-29_14-21-38_multi_2_extract.csv` | part of the same datalog, 15:00:32–16:00:57, 386 rows, as it was supplied. Every row is in the whole file |
 
-**`<n>.txt` format** (software 0.1.5, `software/docs/DATA_FORMAT_sweep_data.md`): column 1 frequency [Hz]; column 2
-`(counts·3.3/4096/2 − 0.9)/0.03`, i.e. the magnitude channel in dB **with the INPB attenuator not undone**; column 3
-`(counts·3.3/4096/1.5 − 0.9)/0.01 = 90 − |Δφ|`. The paper's loader (`research/paper/analysis/data.py`, `glucose_0529()`) converts
-with `V_MAG = 0.9 + 0.03·col2 − 0.610692` and `V_PHS = 0.9 + 0.01·col3`; the firmware carry-over is undone on the quantities
-proportional to the counts (`qcmchain.undo_firmware_carry`).
+`research/paper/data/glucose-2024-05-29/` holds a copy of the sweeps and of the extract, used by the scripts if this folder is missing.
 
-**Why the `g<n>.txt` of the archive are not kept.** In software 0.1.5 they are `[f, V_MAG_uncompensated − 0.600, V_PHS]` — the
-same two channels with the *wrong* attenuator constant (0.600 V instead of 0.610692 V, corrected on 2026-07-28), not a
-conductance. Verified on all 75 pairs: `g[:,1] = 0.9 + 0.03·col2 − 0.600` and `g[:,2] = V_PHS` to 2.2·10⁻¹⁶
-(`data.check_g_identity_2024`). They carry no information beyond `<n>.txt` and would invite the 4 % error on M.
+## Results
 
-## Timing of the replicas against the datalog
+Water, shifts from air, overtones 3–9, measured over Kanazawa–Gordon at 25 °C:
 
-**File mtimes are UTC; the datalog clock is local CEST (UTC+2).** The archive stores both for every file (DOS local time
+| Estimator | Frequency | Half bandwidth |
+|---|---|---|
+| maximum and half width of G | 1.20 – 1.36 | 0.96 – 1.00 |
+| **phase-shifted Lorentzian** | **1.06 – 1.13** | **0.96 – 1.05** |
+
+Glucose: tables in [`glucose_tables_asis.md`](../paper/analysis/results/glucose_tables_asis.md), discussion in the
+[Supporting Information](../paper/arxiv/si.pdf), S9.
+
+## Limits
+
+- No return to water between the solutions, and one series only: a drift cannot be told from a real departure from the line.
+- No sweep of this board on known terminations.
+- 75 rows of the datalog repeat the values of the previous one: drop them before computing a standard deviation.
+
+## Notes on the data
+
+**Conversion.** The two channels in volts, attenuator removed, are `V_MAG = 0.9 + 0.03·col2 − 0.610692` and `V_PHS = 0.9 + 0.01·col3`
+(`glucose_0529()` in [`data.py`](../paper/analysis/data.py)).
+
+**Files `g<n>.txt` of the original archive.** Not kept: software 0.1.5 wrote in them the same two channels with a wrong constant of the attenuator, 0.600 V. They
+add nothing to `<n>.txt`, checked on all the 75 pairs.
+
+**Time of the sweeps against the datalog.** **File mtimes are UTC; the datalog clock is local CEST (UTC+2).** The archive stores both for every file (DOS local time
 14:49:34 and UTC 12:49:34 in the 0x5455 extra field, confirmed by Marco, 2026-10-07); the datalog writes the local time as
 text without a time zone. With the +2 h every replica falls inside its phase of the datalog, and the last sweep of each
 phase precedes the first frequency step of the next pour by the margin below (resolution ≈ 9 s, the datalog row spacing):
@@ -58,12 +75,9 @@ phase precedes the first frequency step of the next pour by the margin below (re
 
 Write times are those of the last file of each replica set (`1.txt` … `9.txt` are written within 2 s of each other).
 
-## Other material in the archive, not kept
+**Source.** Archive supplied by Marco on 2026-10-07 (`glucose_2024-05-29_part1.zip`, `_part2.zip`); the whole datalog was added on 2026-12-23. A file of the same archive, `README_WATER_GLUCOSE_2024-05-27`, holds shifts of another day and of
+another chain: it is not a reference for these data and is not kept.
 
-`README_WATER_GLUCOSE_2024-05-27`: shift values of another day, taken with another chain — not a reference for this dataset
-(Marco, 2026-10-07).
+## Reproduce
 
-## Analysis
-
-`research/paper/analysis/run_glucose.py` (all estimators of the paper, as-is and firmware-corrected), results in
-`research/paper/analysis/results/glucose_*`; figures 5, 6, 12–14 of the paper.
+`run_glucose.py`, in the pipeline of the manuscript: [`paper/`](../paper/README.md). `pack_glucose.py unpack` writes the sweeps back as text files.

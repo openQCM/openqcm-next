@@ -35,7 +35,7 @@ nominal with a spread of 0.75–1.05 V over 17 000 units (TPC 36).*
 
 *The sd is shown only where the replicas differ beyond rounding. In water at n = 3 the third replica
 (13:15:28) is shifted by about −100 Hz on both channels relative to the first two, the same instant at which
-the datalog's 3rd overtone changed state (see README.md).*
+the datalog's 3rd overtone changed state (see `datalog-as-acquired.md`).*
 
 ## Figures
 

@@ -1,5 +1,7 @@
 # Air → water → isopropanol on board 1920, 2026-09-11: the impedance datalog as acquired
 
+*Conditions, files and result in short: [`README.md`](README.md).*
+
 > ⚠️ *Note of 2026-10-02: acquired with firmware 0.1.5c or earlier, whose sweep average carried 1/500 of the
 > previous point into each point (+0.2 % on the ADC counts of both channels; fixed in 0.1.5d). The numbers
 > on this page contain it. `HANDOFF.md` §3, "Firmware 0.1.5d".*
