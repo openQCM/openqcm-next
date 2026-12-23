@@ -832,9 +832,11 @@ Keep it aligned when a constant of § 9's table, the protocol or the chain chang
   chain or of a constant means regenerating them and updating the table of § 7.5.
 - **`screenshot_multiscan.png`** (2026-12-23): the measurement of fig4 and fig5, air → water only, shifts not divided by n (Marco's choices), replayed
   in the real `Worker` and `MainWindow` without a board, 20 min shown. `docs/figures/make_gui_screenshot.py <dump directory>`: same directory as
-  fig1–fig5, a temporary folder, about 10 s, on a desktop session. It prints the shifts of the window next to those of the sweeps of fig5: within
-  0.5 % for n = 1–7; n = 9 reads −3988 against −3822 Hz, because the recorded trace jumps by about 170 Hz now and then. fig5b is the change of the
-  band in Hz, the window shows D = band / F in ppm. Run it again when the main window changes.
+  fig1–fig5, a temporary folder, about 10 s, on a desktop session. The traces are smoothed for
+  display (Marco's choice, said in the caption): running median and mean of 31 rows, in air and in water separately. As recorded, n = 9 jumps by
+  about 170 Hz now and then. The script prints the shifts of the window next to those of the sweeps of fig5: within 0.4 % of Δf and 1.6 ppm of ΔD.
+  ⚠️ fig5b is the change of the band in **Hz** and grows with n (398 … 3711 Hz in water); the window shows D = band / F in **ppm** (79.6, 51.8, 49.8,
+  60.5, 82.6): same data, another order of the overtones. Run it again when the main window changes.
 - **The other two screenshots**, Raw and Peak Data View: board 1886, 2026-11-11, real MainWindow on screen in a private cwd, TEC at
   25.00 °C, SET REF + N-SCALE at 100 s, grab at 7 min. ⚠️ **STOP switches the TEC off**
   (`Temperature Control OFF` on every stop): a harness that stops a warm-up run and starts the measured

@@ -7,8 +7,8 @@ Conventional Commits. Versions are marked by Git tags.
 
 ### Docs — README, main window with the data of Fig. 5 (2026-12-23)
 
-`docs/figures/screenshot_multiscan.png` is back, with the measurement of Fig. 5: 20 min around air → water, 2026-09-11, board 1920, shifts not divided by n. Recorded data
-replayed in the real window by `docs/figures/make_gui_screenshot.py`, which also prints the comparison with Fig. 5. No file under `software/` changes.
+`docs/figures/screenshot_multiscan.png` is back, with the measurement of Fig. 5: 20 min around air → water, 2026-09-11, board 1920, shifts not divided by n. Recorded data,
+smoothed for display, replayed in the real window by `docs/figures/make_gui_screenshot.py`, which also prints the comparison with Fig. 5. No file under `software/` changes.
 
 ### Software — one copy of the application icon (2026-12-23)
 
