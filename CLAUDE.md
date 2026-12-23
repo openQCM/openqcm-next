@@ -2,8 +2,7 @@
 
 Instructions for Claude Code sessions in this repository. ONE file, identical on `main` and
 `impedance-analysis`, carried between them by cherry-pick like any shared change. It is a
-shortcut: the sources are `HANDOFF.md`, the `## [Unreleased]` entries of `CHANGELOG.md` and
-`docs/SESSION_PROMPT.md`. Read the file before changing it — never trust memory of the code.
+shortcut: the sources are `HANDOFF.md` and the `## [Unreleased]` entries of `CHANGELOG.md`. Read the file before changing it — never trust memory of the code.
 
 ## Working language and style
 
@@ -11,6 +10,9 @@ shortcut: the sources are `HANDOFF.md`, the `## [Unreleased]` entries of `CHANGE
 - Concise answers. Non-trivial change: plan first, execute after Marco's ok; several changes
   requested together are done one at a time.
 - Measure instead of deducing; if an earlier result turns out wrong, say so with the numbers.
+- One sample is not a measurement: check how many data there are before concluding.
+- The open points in `HANDOFF.md` are an inventory, not a work queue: wait for Marco to name the work.
+- Reports produced during the work are markdown files with the figures embedded.
 - A feature with a fallback that reaches the same correct outcome needs a numeric observable
   that tells the two paths apart, or it cannot be verified.
 
