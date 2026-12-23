@@ -56,8 +56,9 @@ DATALOG_0529 = "2024-May-29_14-21-38_multi_.csv"      # in the repository since 
 
 
 def glucose_datalog(variant, kg_w):
-    """Plateaus of the production amplitude datalog of the same session (software 0.1.5, main's estimator): last
-    PLATEAU_MIN minutes of each phase, duplicate rows dropped. Without the file this section is skipped and reported as absent; no
+    """Plateaus of the datalog of the same session: last PLATEAU_MIN minutes of each phase, duplicate rows dropped. It holds
+    the maximum of G and its left half width at half height [MHz], from the first impedance code (approximate G); see the README
+    of the study. Without the file this section is skipped and reported as absent; no
     other number of this script depends on it. Returns (rows, info)."""
     paths = [os.path.join(root, "data", DATALOG_0529) for root in (data.GLUC, data.GLUC_COPY)]
     path = next((p for p in paths if os.path.exists(p)), None)
@@ -76,34 +77,34 @@ def glucose_datalog(variant, kg_w):
         if (b - starts[-1]).total_seconds() > 60: starts.append(b)
     ends = starts[1:] + [dl.t.iloc[-1] + pd.Timedelta(seconds=1)]
     PLATEAU_MIN = 8.0
-    amp = {}
+    logged = {}
     for ph, t0, t1 in zip(data.GLUC_PHASES, starts, ends):
         sel = (dl.t >= t1 - pd.Timedelta(minutes=PLATEAU_MIN)) & (dl.t < t1) & (dl.t >= t0)
         F = np.column_stack([dl["Frequency_%d" % k][sel] for k in range(5)]).astype(float); W = np.column_stack([dl["Dissipation_%d" % k][sel] for k in range(5)]).astype(float) * 1e6
-        amp[ph] = dict(n=int(sel.sum()), t0=str(dl.t[sel].min().time()), t1=str(dl.t[sel].max().time()), f=F.mean(0), f_sd=F.std(0, ddof=1), w03=W.mean(0), w03_sd=W.std(0, ddof=1))
+        logged[ph] = dict(n=int(sel.sum()), t0=str(dl.t[sel].min().time()), t1=str(dl.t[sel].max().time()), f=F.mean(0), f_sd=F.std(0, ddof=1), gamma=W.mean(0), gamma_sd=W.std(0, ddof=1))
     dl_rows = []
     for liq in ("water", "gluc05", "gluc075", "gluc10"):
         for i, n in enumerate(N.astype(int)):
-            dfm = amp[liq]["f"][i] - amp["air"]["f"][i]
-            row = dict(variant=variant, liquid=liq, n=n, df_mag=dfm, df_mag_sd=float(np.hypot(amp[liq]["f_sd"][i], amp["air"]["f_sd"][i])), dw03=amp[liq]["w03"][i] - amp["air"]["w03"][i],
-                       df_mag_vs_water=amp[liq]["f"][i] - amp["water"]["f"][i])
-            if liq == "water": row["eps_f_mag"] = dfm / kg_w[i] - 1.0
+            dfm = logged[liq]["f"][i] - logged["air"]["f"][i]
+            row = dict(variant=variant, liquid=liq, n=n, df_log=dfm, df_log_sd=float(np.hypot(logged[liq]["f_sd"][i], logged["air"]["f_sd"][i])), dG_log=logged[liq]["gamma"][i] - logged["air"]["gamma"][i],
+                       df_log_vs_water=logged[liq]["f"][i] - logged["water"]["f"][i])
+            if liq == "water": row["eps_f_log"] = dfm / kg_w[i] - 1.0
             dl_rows.append(row)
     dlr = pd.DataFrame(dl_rows); dlr.to_csv(os.path.join(R, "glucose_datalog_%s.csv" % variant), index=False)
-    datalog_info = dict(rows=int(len(dl)), duplicates_dropped=int(dup.sum()), plateau_min=PLATEAU_MIN, phases={ph: dict(n=amp[ph]["n"], window=[amp[ph]["t0"], amp[ph]["t1"]]) for ph in amp},
-                        air_w03_Hz=amp["air"]["w03"].tolist())
+    datalog_info = dict(rows=int(len(dl)), duplicates_dropped=int(dup.sum()), plateau_min=PLATEAU_MIN, phases={ph: dict(n=logged[ph]["n"], window=[logged[ph]["t0"], logged[ph]["t1"]]) for ph in logged},
+                        air_gamma_Hz=logged["air"]["gamma"].tolist())
     return dlr, datalog_info
 
 
 def datalog_markdown(dlr, datalog_info):
     """Markdown lines of the datalog section, or one line saying why it is missing."""
     if "absent" in datalog_info:
-        return ["\n## The production amplitude datalog of the same session: not regenerated (%s is absent)\n" % datalog_info["absent"]]
+        return ["\n## The datalog of the same session: not regenerated (%s is absent)\n" % datalog_info["absent"]]
     L = []
-    L.append("\n## The production amplitude datalog of the same session (software 0.1.5): plateaus = last %.0f min of each phase, %d rows, %d duplicates dropped\n" % (datalog_info["plateau_min"], datalog_info["rows"], datalog_info["duplicates_dropped"]))
-    L.append("| solution | n | Δf (magnitude max) [Hz] | Δf/Δf_KG (water) | Δw(−0.3 dB) [Hz] | Δf vs water [Hz] |\n|---|---|---|---|---|---|")
+    L.append("\n## The datalog of the same session (experimental version of 0.1.5, maximum and half width of the approximate G): plateaus = last %.0f min of each phase, %d rows, %d duplicates dropped\n" % (datalog_info["plateau_min"], datalog_info["rows"], datalog_info["duplicates_dropped"]))
+    L.append("| solution | n | Δf (max of approximate G) [Hz] | Δf/Δf_KG (water) | ΔΓ (left half width) [Hz] | Δf vs water [Hz] |\n|---|---|---|---|---|---|")
     for _, r in dlr.iterrows():
-        L.append("| %s | %d | %.0f ± %.0f | %s | %.0f | %+.0f |" % (r.liquid, r.n, r.df_mag, r.df_mag_sd, ("%.3f" % (r.eps_f_mag + 1)) if r.liquid == "water" else "—", r.dw03, r.df_mag_vs_water))
+        L.append("| %s | %d | %.0f ± %.0f | %s | %.0f | %+.0f |" % (r.liquid, r.n, r.df_log, r.df_log_sd, ("%.3f" % (r.eps_f_log + 1)) if r.liquid == "water" else "—", r.dG_log, r.df_log_vs_water))
     return L
 
 
@@ -257,7 +258,7 @@ def run(variant, d):
             res_rows.append(row)
     rs = pd.DataFrame(res_rows); rs.to_csv(os.path.join(R, "glucose_resolution_%s.csv" % variant), index=False)
 
-    # --- the production amplitude datalog of the same session (software 0.1.5, main's estimator), plateaus by the step
+    # --- the datalog of the same session (maximum and half width of the approximate G), plateaus by the step
     #     times of the fundamental: last PLATEAU_MIN minutes of each phase, duplicate rows dropped
     dlr, datalog_info = glucose_datalog(variant, kg_w)
     L_dl = datalog_markdown(dlr, datalog_info)

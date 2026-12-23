@@ -56,7 +56,7 @@ the environment of the software plus pandas, see [`research/README.md`](../READM
 estimator) and `software/openQCM/core/constants.py` (plot palettes, read by `palette.py`, the one place
 where the colours of the figures are defined). Fig. 1 is drawn by hand
 (`figures_v2/fig01_measurement_circuit.svg`, exported with Inkscape). The full DS-3 datalog
-feeds one section only, the DS-3 production datalog in `results/glucose_tables_<variant>.md`; no number of the manuscript uses it.
+feeds one section only, the DS-3 datalog in `results/glucose_tables_<variant>.md`; no number of the manuscript uses it.
 
 Checked on 2026-12-21: from a copy with `results/` empty the pipeline completes, and two clean runs give identical
 results. Against the v0.4 results, DS-2 agrees to 1.4e-4 Hz; on DS-3 two air sweeps at n = 3 (phase near the fold,
