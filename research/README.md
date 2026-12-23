@@ -42,7 +42,7 @@ The folder names give the media and the date. In the run of 2026-09-11 the order
 | `cal_*.txt` | raw survey sweep, 1–51 MHz, attenuator not removed | [page of the study](osl-125MHz-2026-09-03/characterisation.md) |
 | `*_multi.csv` ([format](../software/docs/DATA_FORMAT_datalog.md)) | datalog of 2026-09-10 and 2026-09-11: frequency of the maximum of G [Hz], D = 2Γ/f [10⁻⁶] | [what the datalogs record](../docs/impedance-analysis/datalog-quantities-2026-09-10.md) |
 | `*_multi_amplitude.csv` | same instants, amplitude method: frequency [Hz], full width at −0.3 dB [MHz], under the name `Dissipation` | same document |
-| `2024-May-29_*_multi_.csv`, `*_multi_2_extract.csv` | datalog of 2024-05-29 and a part of it, amplitude method, same quantities | [README of the study](glucose-2024-05-29/README.md) |
+| `2024-May-29_*_multi_.csv`, `*_multi_2_extract.csv` | datalog of 2024-05-29 and a part of it, maximum of G [Hz] and half bandwidth Γ [MHz], under the name `Dissipation` | [README of the study](glucose-2024-05-29/README.md) |
 
 `Frequency_0` … `Frequency_4` are the overtones 1, 3, 5, 7, 9. The files in `data/` and the `.txt` sweeps are raw and are never
 edited; tables, figures and `results/` are computed from them.

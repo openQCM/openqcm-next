@@ -18,7 +18,7 @@ is 2–5 % below the tabulated √(ρη), and the mean deficit grows with the co
 | Instrument | openQCM NEXT, **board not recorded**. DDS clock 125 MHz, from the rounding of the frequencies in the raw sweeps (`run_frequency_grid.py`) |
 | Crystal | 5 MHz, **not recorded** |
 | Firmware | `0.1.5`: it carries the two small known effects described in [`firmware/README.md`](../../firmware/README.md), the first one checked by Marco in the sketch |
-| Software | 0.1.5 of 2024, amplitude method, *Multiscan*, overtones 1, 3, 5, 7, 9 |
+| Software | an experimental version of 0.1.5, maximum and half bandwidth of G, *Multiscan*, overtones 1, 3, 5, 7, 9 |
 | Media | air → deionised water → glucose 5 % → 7.5 % → 10 % w/v, poured in sequence, one acquisition |
 | Glucose | 5 % and 10 % w/v: commercial solutions for infusion; 7.5 %: their 1:1 mixture by volume (Marco, 2026-12-18). The 5 % is Galenica Senese, AIC 029863065: 55 g/L of D-glucose monohydrate, equal to 50 g/L anhydrous, in water for injections, 277 mOsm/L, pH 3.5–6.5 |
 | Temperature | control at 25 °C, logged 24.95–25.02 °C. Temperature of the liquids: not measured |
@@ -29,7 +29,7 @@ is 2–5 % below the tabulated √(ρη), and the mean deficit grows with the co
 | File | Content |
 |---|---|
 | `data/sweep_raw_2024-05-29.npz` | the 75 raw sweeps as written by the software, in the units of the detector, **attenuator not removed**. [Format](../../software/docs/DATA_FORMAT_sweep_data.md); keys `<phase>_<rr>/<n>`, phase `air`, `water`, `gluc05`, `gluc075`, `gluc10`, rr `00`–`02`; `…/mtime` is the time of the file |
-| `data/2024-May-29_14-21-38_multi_.csv` | the whole datalog, 541 rows, amplitude method: f [Hz], full width at −0.3 dB [MHz] under the name `Dissipation`. [Format](../../software/docs/DATA_FORMAT_datalog.md) |
+| `data/2024-May-29_14-21-38_multi_.csv` | the whole datalog, 541 rows, f = maximum of G [Hz], half bandwidth Γ [MHz] under the name `Dissipation`, see [Notes](#notes-on-the-data). [Format](../../software/docs/DATA_FORMAT_datalog.md) |
 | `data/2024-May-29_14-21-38_multi_2_extract.csv` | part of the same datalog, 15:00:32–16:00:57, 386 rows, as it was supplied. Every row is in the whole file |
 
 `research/paper/data/glucose-2024-05-29/` holds a copy of the sweeps and of the extract, used by the scripts if this folder is missing.
@@ -56,6 +56,11 @@ Glucose: tables in [`glucose_tables_asis.md`](../paper/analysis/results/glucose_
 
 **Conversion.** The two channels in volts, attenuator removed, are `V_MAG = 0.9 + 0.03·col2 − 0.610692` and `V_PHS = 0.9 + 0.01·col3`
 (`glucose_0529()` in [`data.py`](../paper/analysis/data.py)).
+
+**What the datalog holds.** Until 2026-12-23 this page said *amplitude method, width at −0.3 dB*. It is not: the sweeps, processed again with the
+first impedance code of this repository (`7cf7726`: G ≈ cos φ / |Z|, attenuator 0.600 V, left half width at half height), give the logged frequency within
+1 Hz in air and 0–43 Hz in water, and the logged width within 10 % in air and 3 % in water. The amplitude peak is 250–1350 Hz below the logged frequency
+in water on overtones 3–9. In water this Γ is 1.17–1.33 times the one of the exact formula.
 
 **Files `g<n>.txt` of the original archive.** Not kept: software 0.1.5 wrote in them the same two channels with a wrong constant of the attenuator, 0.600 V. They
 add nothing to `<n>.txt`, checked on all the 75 pairs.
