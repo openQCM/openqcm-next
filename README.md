@@ -28,6 +28,9 @@ Made with <a href="docs/figures/make_gui_screenshot.py"><code>make_gui_screensho
 > [measurements and analyses](https://github.com/openQCM/openqcm-next/tree/impedance-analysis/research). The first release, `1.0.0`, will come from that branch.
 > How to cite: [`CITATION.cff`](CITATION.cff).
 
+> **Software manual**: installation, operation, verification of the sweeps, datalog and troubleshooting, step by step with screenshots:
+> [read it here](docs/guide/manual.md) or [download the PDF](docs/guide/openQCM_NEXT_Software_Manual_v0.1.5.pdf).
+
 The README is written for two readers: whoever **uses** the instrument (§ 1–5) and whoever
 **reads or modifies** the code (§ 6–9).
 
@@ -519,6 +522,7 @@ openqcm-next/
 │   └── docs/                       sweep file format, license
 ├── firmware/                       Teensy 4.0 sketches
 ├── docs/
+│   ├── guide/                      software manual (markdown and PDF), its source and build script
 │   ├── figures/                    README figures and their generator
 │   └── datasheet/                  AD8302, AD9851, AD5251/52, MTD415T, Teensy 4.0
 ├── archive/                        superseded firmware, prototypes and plans
