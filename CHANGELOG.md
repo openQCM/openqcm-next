@@ -5,9 +5,20 @@ Conventional Commits. Versions are marked by Git tags.
 
 ## [Unreleased] — `main`
 
+### Release — version 0.1.6, the last one with the amplitude method (2026-12-28)
+
+Marco's decision; `1.0.0` is the version with the impedance analysis. `0.1.5` was already the tag of 2026-07-15.
+
+- `85cdf0f`: `Constants.app_version = '0.1.6'`; the window title reads it (it was a separate text, `0.1.6 DEVELOPMENT`).
+- `b114069`: update check carried from `impedance-analysis` (`b3ab3ee`): only a newer version is announced; no network or no page is a console line, not an error. pandas, used
+  by this check alone, is no longer a dependency. `tests/test_update_check.py`.
+- `85cdf0f`: `accept_test_firmware = False`: a board with a `-TEST` firmware gets the update warning at each connection.
+- `820bdfe`: software manual and `README.md` at version 0.1.6.
+- Open before the tag `v0.1.6`: a run on a board with firmware `0.1.5e`.
+
 ### Docs — software manual, PDF and markdown (2026-12-28)
 
-- `fe5f94f`: `docs/guide/manual.md` and `openQCM_NEXT_Software_Manual_v0.1.5.pdf`, 31 pages, both made from `manual.html` by `build_manual.py`. Ten chapters and three appendices on the
+- `fe5f94f`: `docs/guide/manual.md` and `openQCM_NEXT_Software_Manual_v0.1.5.pdf`, 31 pages (now `v0.1.6`), both made from `manual.html` by `build_manual.py`. Ten chapters and three appendices on the
   model of the manual of `impedance-analysis`, with the method of this branch: maximum of the amplitude, band 0.3 dB below it, D = band / 1e6. Linked from `README.md`.
 - Screenshots with simulated data; graphs from the sweeps of 2026-09-11 and from the electrical model. No file under `software/` changes.
 - Checked: every page looked at; quoted texts found in the code; links and anchors of the markdown. Not checked: the procedures on the board.

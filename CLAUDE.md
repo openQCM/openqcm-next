@@ -87,6 +87,8 @@ shortcut: the sources are `HANDOFF.md` and the `## [Unreleased]` entries of `CHA
 
 ## Before a production build
 
-- `Constants.accept_test_firmware` → `False` (both branches).
+- `main` closes with `0.1.6`, the last version with the amplitude method; `1.0.0` comes from `impedance-analysis`, where
+  `docs/VERIFICATION_1.0.0.md` says what is checked and what is open.
+- `Constants.accept_test_firmware` is `False` on both branches: `True` only while working on the no-TEC prototype.
 - `Constants.environment` is at the production value 8 (both branches).
 - Branch only: `Constants.plot_reassert_yrange_freq_diss` → `True` once the F/D vertical axis is fixed.

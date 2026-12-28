@@ -101,7 +101,8 @@ Things about the chain that surprise people, all commented in the module:
 
 ## 2. Branches
 
-- **`main`**: development line. Reconstructed history (`v0.1.5` → `v0.1.6-dev` → `v0.1.6-dev-073`)
+- **`main`**: the amplitude method. Marco's decision (2026-12-28): it closes with version **`0.1.6`**, the last one of this line; a later fix would be `0.1.7`.
+  The tag `v0.1.6` is not set yet: first a run on a board with firmware `0.1.5e`. Reconstructed history (`v0.1.5` → `v0.1.6-dev` → `v0.1.6-dev-073`)
   plus all current development (entry point, serial connection, dependencies, README, fixes).
 - **`impedance-analysis`** (tag `v0.1.6G-test`): conductance-based impedance analysis. It is *ahead*
   of `main` on that feature and aligned with `main` on everything else.
@@ -843,6 +844,14 @@ Keep it aligned when a constant of § 9's table, the protocol or the chain chang
   (`Temperature Control OFF` on every stop): a harness that stops a warm-up run and starts the measured
   one must send ON again in between, or the second run is uncontrolled (first attempt: 26.0 → 26.4 °C).
 
+### Version number and update check (2026-12-28)
+
+`Constants.app_version` is the only place of the version: title bar, About and update check read it. The manual has it on the cover, in `manual.css` and in the name of the PDF.
+
+The check (`common/updateCheck.py`, the commit `b3ab3ee` of `impedance-analysis`) announces only a **newer** version; until 2026-12-28 any difference was an update, so `0.1.6` would have
+offered `0.1.5`, which is what the website publishes today. ⚠️ The website has one table for both lines: when it says `1.0.0`, every `0.1.6` announces it at each start,
+without saying that the measurement method is another one. Open, Marco to decide before the tag.
+
 ### Software manual (2026-12-28)
 
 `fe5f94f`. Same structure, style and build as the manual of `impedance-analysis`, written for the amplitude method of this branch. The two are separate texts: a change that
@@ -856,7 +865,7 @@ command, a message or a window goes into `manual.html`, then both are built agai
   numbered marks are explained in the captions.
 - ⚠️ Text that depends on open points: START without a Peak Detection (sections 5.3, 10.3), firmware update (9.5), Windows, Linux and firmware `0.1.5e` on a board (1.1,
   B.3). Update it when they close.
-- ⚠️ Behaviour of the program the manual has to explain, code not changed: the window title says `0.1.6 DEVELOPMENT` and `Constants.app_version` is `0.1.5`; a band truncated by
+- ⚠️ Behaviour of the program the manual has to explain, code not changed: a band truncated by
   the window is extrapolated, averaged and logged without a mark in the datalog (6.4); the axis label "/ n" is not reliable (7.3); the warnings of single mode say
   `-3dB` and the threshold is 0.3 dB (10.3).
 - Numbers of A.4, sweeps of 2026-09-11, one board and one crystal, 3 sweeps per point: Δf from air is 1.17–1.89 (water) and 1.19–1.91 (isopropanol) times Kanazawa–Gordon, from
@@ -1131,9 +1140,9 @@ prototype board answers `0.1.5e-TEST` once reflashed (`0.1.5d-TEST` until 2026-1
 it speaks the whole protocol. The suffix says which board is on the bench, not that the firmware is
 older.
 
-⚠️ **`accept_test_firmware` is a development switch — set it to `False` before a production build.**
+⚠️ **`accept_test_firmware` is a development switch.** `False` since 2026-12-28 (version 0.1.6); `True` only while working on the prototype.
 A shipped instrument must not accept a prototype firmware without saying so. It sits next to
-`FW_VERSION` in `constants.py`, under a banner, and turning it off is one line: the check then
+`FW_VERSION` in `constants.py`, under a banner, and it is one line: when off, the check
 rejects `-TEST` and everything else that is not an exact match.
 
 ⚠️ The copy of the programmer in the Q-1 repository is still **v2.0**, which writes the same bytes
