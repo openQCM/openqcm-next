@@ -25,11 +25,11 @@ Made with <a href="docs/figures/make_gui_screenshot.py"><code>make_gui_screensho
 > **Paper, data and impedance analysis** are on the branch
 > [`impedance-analysis`](https://github.com/openQCM/openqcm-next/tree/impedance-analysis), where frequency and dissipation come from the electrical admittance of the crystal:
 > [manuscript (draft)](https://github.com/openQCM/openqcm-next/blob/impedance-analysis/research/paper/arxiv/main.pdf),
-> [measurements and analyses](https://github.com/openQCM/openqcm-next/tree/impedance-analysis/research). The first release, `1.0.0`, will come from that branch.
+> [measurements and analyses](https://github.com/openQCM/openqcm-next/tree/impedance-analysis/research). Release `1.0.0` will come from that branch; `0.1.6`, on this one, is the last version with the amplitude method.
 > How to cite: [`CITATION.cff`](CITATION.cff).
 
 > **Software manual**: installation, operation, verification of the sweeps, datalog and troubleshooting, step by step with screenshots:
-> [read it here](docs/guide/manual.md) or [download the PDF](docs/guide/openQCM_NEXT_Software_Manual_v0.1.5.pdf).
+> [read it here](docs/guide/manual.md) or [download the PDF](docs/guide/openQCM_NEXT_Software_Manual_v0.1.6.pdf).
 
 The README is written for two readers: whoever **uses** the instrument (§ 1–5) and whoever
 **reads or modifies** the code (§ 6–9).

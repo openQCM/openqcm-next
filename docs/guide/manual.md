@@ -8,12 +8,12 @@ Quartz crystal microbalance with dissipation monitoring
 
 |  |  |
 | --- | --- |
-| Software version | 0.1.5, branch `main` |
+| Software version | 0.1.6, branch `main` |
 | Firmware version | 0.1.5e |
 | Date | 28 December 2026 |
 | Publisher | openQCM / Novaetech S.r.l. |
 
-This manual is also available as a [PDF](openQCM_NEXT_Software_Manual_v0.1.5.pdf).
+This manual is also available as a [PDF](openQCM_NEXT_Software_Manual_v0.1.6.pdf).
 
 ## Contents
 
@@ -114,7 +114,7 @@ The manual applies only to the versions listed in [Table 1](#t-versions). The so
 
 | Item | Value |
 | --- | --- |
-| Software | 0.1.5, as shown by **Help → About openQCM NEXT**. The title bar of the window shows `version 0.1.6 DEVELOPMENT` |
+| Software | 0.1.6, as shown in the title bar of the window and by **Help → About openQCM NEXT** |
 | Firmware | 0.1.5e |
 | Crystals | 5 MHz, overtones 1, 3, 5, 7, 9; 10 MHz, overtones 1, 3, 5 |
 | Operating system | macOS. Installation instructions are given also for Windows and Linux, where this version has not been tested |
@@ -465,7 +465,7 @@ The field `T` shows the temperature read by the controller. The field `S` shows 
 | **Tools → Check Firmware Version** | Reads the firmware version ([Section 9.5](#s-firmware)). Connected, no run in progress |
 | **Tools → Check Board Serial Number** | Reads the serial number of the board ([Section 9.6](#s-serialnumber)). Connected, no run in progress |
 | **Help → Website**, **Email Support** | Opens the web page of the software, or a message to the support |
-| **Help → Check for Updates…** | Compares the version of the program with the published one |
+| **Help → Check for Updates…** | Reports whether a newer version of the program has been published. The same check is made at the start of the program |
 | **Help → About openQCM NEXT** | Version of the program |
 
 <a id="s-availability"></a>
@@ -882,7 +882,7 @@ where f<sub>k</sub> are the published frequencies in the window and N is the num
 
 ### 8.5 Reading the datalog with Python
 
-The following example calculates Δf and ΔW between two time intervals for the five overtones of a multiscan datalog.
+The following example calculates Δf and ΔW between two time intervals for the five overtones of a multiscan datalog. It requires the package `pandas`, which is not included in the environment of the program.
 
 ```python
 import pandas as pd

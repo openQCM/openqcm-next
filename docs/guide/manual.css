@@ -1,6 +1,6 @@
 @page { size: A4; margin: 22mm 22mm 20mm 24mm;
   @top-left { content: "openQCM NEXT – Software Manual"; font: 8pt Arial; color: #666; }
-  @top-right { content: "Version 0.1.5"; font: 8pt Arial; color: #666; }
+  @top-right { content: "Version 0.1.6"; font: 8pt Arial; color: #666; }
   @bottom-right { content: counter(page); font: 9pt Arial; color: #222; } }
 @page :first { @top-left { content: none; } @top-right { content: none; } @bottom-right { content: none; } }
 * { box-sizing: border-box; }
