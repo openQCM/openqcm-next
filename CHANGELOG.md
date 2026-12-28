@@ -5,6 +5,13 @@ Conventional Commits. Versions are marked by Git tags.
 
 ## [Unreleased] — `main`
 
+### Docs — software manual, PDF and markdown (2026-12-28)
+
+- `fe5f94f`: `docs/guide/manual.md` and `openQCM_NEXT_Software_Manual_v0.1.5.pdf`, 31 pages, both made from `manual.html` by `build_manual.py`. Ten chapters and three appendices on the
+  model of the manual of `impedance-analysis`, with the method of this branch: maximum of the amplitude, band 0.3 dB below it, D = band / 1e6. Linked from `README.md`.
+- Screenshots with simulated data; graphs from the sweeps of 2026-09-11 and from the electrical model. No file under `software/` changes.
+- Checked: every page looked at; quoted texts found in the code; links and anchors of the markdown. Not checked: the procedures on the board.
+
 ### Changed — D is the band / 1e6 again, shown in Hz (2026-12-23)
 
 Marco's decision: the change of 2026-12-18 below (D = band / F in ppm) was a misunderstanding. The original NEXT software divides the −0.3 dB band by a

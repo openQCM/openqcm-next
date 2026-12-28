@@ -2,7 +2,7 @@
 
 > Technical starting point to continue development of the software and of the
 > `impedance-analysis` branch. Working language: Italian in chat, English in the repo.
-> Last updated: 2026-12-23.
+> Last updated: 2026-12-28.
 >
 > Starting a new session: `CLAUDE.md` is read automatically; then read this file and the `## [Unreleased]` entries of
 > `CHANGELOG.md`.
@@ -842,6 +842,25 @@ Keep it aligned when a constant of § 9's table, the protocol or the chain chang
   25.00 °C, SET REF + N-SCALE at 100 s, grab at 7 min. ⚠️ **STOP switches the TEC off**
   (`Temperature Control OFF` on every stop): a harness that stops a warm-up run and starts the measured
   one must send ON again in between, or the second run is uncontrolled (first attempt: 26.0 → 26.4 °C).
+
+### Software manual (2026-12-28)
+
+`fe5f94f`. Same structure, style and build as the manual of `impedance-analysis`, written for the amplitude method of this branch. The two are separate texts: a change that
+concerns both goes into both. `docs/guide/manual.html` with `manual.css` is the only source; `manual.md` and the PDF beside it are made from it, never edited. A change to a
+command, a message or a window goes into `manual.html`, then both are built again and committed with it.
+
+- Build: `python docs/guide/build_manual.py`, needs Google Chrome. The file name takes the version from the cover; the page header has it in `manual.css`. An equation is
+  written twice, MathML and LaTeX in its `alttext`: change the two together.
+- Pictures, in `docs/guide/figures/`, all run from `software/`: screenshots by `make_manual_figures.py` (simulated data, never quote their numbers; a normal desktop
+  session), schematic by `make_manual_schematics.py`, graphs by `make_manual_graphs.py <dump directory>` (2026-09-11, same directory as fig1–fig5 of the README). The
+  numbered marks are explained in the captions.
+- ⚠️ Text that depends on open points: START without a Peak Detection (sections 5.3, 10.3), firmware update (9.5), Windows, Linux and firmware `0.1.5e` on a board (1.1,
+  B.3). Update it when they close.
+- ⚠️ Behaviour of the program the manual has to explain, code not changed: the window title says `0.1.6 DEVELOPMENT` and `Constants.app_version` is `0.1.5`; a band truncated by
+  the window is extrapolated, averaged and logged without a mark in the datalog (6.4); the axis label "/ n" is not reliable (7.3); the warnings of single mode say
+  `-3dB` and the threshold is 0.3 dB (10.3).
+- Numbers of A.4, sweeps of 2026-09-11, one board and one crystal, 3 sweeps per point: Δf from air is 1.17–1.89 (water) and 1.19–1.91 (isopropanol) times Kanazawa–Gordon, from
+  n = 1 to n = 9. In the electrical model with C0 = 14 pF the maximum of the amplitude is 0.14 kHz (n = 1) and 2.55 kHz (n = 9) below the series resonance, 0 without C0.
 
 ### Asking the board a question while it may still be talking
 
