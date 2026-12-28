@@ -18,7 +18,6 @@ dependencies:
   - numpy=1.21.5
   - scipy=1.7.3
   - pyserial=3.5
-  - pandas=1.4.2
   - matplotlib=3.5.1
   - pip
   - pip:
