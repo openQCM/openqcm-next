@@ -26,6 +26,7 @@ import webbrowser
 from PyQt5 import QtCore, QtGui, QtWidgets
 from pyqtgraph import GraphicsLayoutWidget
 
+from openQCM.core.constants import Constants
 from openQCM.ui.widgets import (ChevronComboBox,
                                 ChevronDoubleSpinBox, ElidedLabel)
 
@@ -71,7 +72,7 @@ class Ui_MainWindow(object):
             icon.addPixmap(QtGui.QPixmap(APP_ICON),
                            QtGui.QIcon.Normal, QtGui.QIcon.Off)
         MainWindow.setWindowIcon(icon)
-        MainWindow.setWindowTitle("openQCM NEXT - version 0.1.6 DEVELOPMENT")
+        MainWindow.setWindowTitle("openQCM NEXT - version " + Constants.app_version)
 
         self.centralwidget = QtWidgets.QWidget(MainWindow)
         self.centralwidget.setObjectName("centralwidget")

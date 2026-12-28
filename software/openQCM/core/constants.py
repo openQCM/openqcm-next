@@ -53,8 +53,9 @@ class Constants:
 
     # ---- application and firmware ----
     app_title = "openQCM Next Python SW"
-    # the string compared by the software-update check
-    app_version = '0.1.5'
+    # Software version (window title, About, update check), "X.Y.Z" or, for a
+    # release candidate, "X.Y.Z-rc.N" (common/updateCheck.version_key).
+    app_version = '0.1.6'
     # labels of the Source combo box, in SourceType order
     app_sources = ["Peak Detection", "Single Measurement", "Multiscan Measurement"]
     app_encoding = "utf-8"
@@ -82,16 +83,14 @@ class Constants:
     serial_stop_sweep = b'Q\n'
 
     # ------------------------------------------------------------------------
-    # ⚠️ DEV ONLY -- SET accept_test_firmware = False BEFORE A PRODUCTION
-    # BUILD. The no-TEC prototype board runs the TEST firmware, which reports
-    # '<FW_VERSION>-TEST'. The version check is exact string equality, so
-    # without this the prototype raises the firmware-update warning on every
-    # connect. The variant answers every command the production firmware
-    # does -- the suffix says which board is on the bench, not that the
-    # protocol is older. A shipped instrument must not accept it silently.
+    # The no-TEC prototype board runs the TEST firmware, which reports
+    # '<FW_VERSION>-TEST' and answers every command the production one does.
+    # False (release value): it raises the firmware-update warning on every
+    # connect, because a shipped instrument must not accept it silently.
+    # ⚠️ Set True only while working on the prototype.
     # ------------------------------------------------------------------------
     FW_VERSION_TEST_SUFFIX = '-TEST'
-    accept_test_firmware = True
+    accept_test_firmware = False
 
     # ---- plots ----
 
